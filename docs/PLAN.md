@@ -12,7 +12,7 @@ Two repositories:
 | Repo | What it is |
 |---|---|
 | `automotive-pieces-auto` | Next.js 16 storefront + owner admin + `/api/v1` for the app. Prisma 6 on **Neon** Postgres (pooled `DATABASE_URL`, direct `DATABASE_URL_UNPOOLED` for migrations). Live. |
-| `automotive-pieces-auto-mobile` (this one) | Expo SDK 57 / React Native 0.86 app, Expo Router, New Architecture, Reanimated 4. Talks to the shop only through `/api/v1`. |
+| `automotive-pieces-auto-mobile` (this one) | Expo SDK 58 / React Native 0.88 app, Expo Router, New Architecture, Reanimated 4. Talks to the shop only through `/api/v1`. |
 
 ---
 

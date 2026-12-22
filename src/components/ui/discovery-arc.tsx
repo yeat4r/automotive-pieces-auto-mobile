@@ -2,13 +2,13 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ViewStyle,
+  type ScrollViewInstance,
 } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -160,7 +160,7 @@ export function DiscoveryArc({ items }: { items: DiscoveryItem[] }) {
     [slide],
   );
 
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   /**
    * Tab-focusing a card off the edge scrolls it into view.
    *

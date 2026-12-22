@@ -52,11 +52,11 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
     const start = rtl ? i === lengths - 1 : i === 0;
     const end = rtl ? i === 0 : i === lengths - 1;
     const colour = foregroundStyle(driven ? GOLD : tinted ? '#ffffff40' : '#2c4576');
-    const size = frame({ maxWidth: 1000, height: 7 });
+    const size = [frame({ height: 7 }), frame({ maxWidth: 1000 })];
     return start || end ? (
-      <UnevenRoundedRectangle key={i} topLeadingRadius={start ? 3.5 : 0} bottomLeadingRadius={start ? 3.5 : 0} topTrailingRadius={end ? 3.5 : 0} bottomTrailingRadius={end ? 3.5 : 0} modifiers={[colour, size]} />
+      <UnevenRoundedRectangle key={i} topLeadingRadius={start ? 3.5 : 0} bottomLeadingRadius={start ? 3.5 : 0} topTrailingRadius={end ? 3.5 : 0} bottomTrailingRadius={end ? 3.5 : 0} modifiers={[colour, ...size]} />
     ) : (
-      <Rectangle key={i} modifiers={[colour, size]} />
+      <Rectangle key={i} modifiers={[colour, ...size]} />
     );
   };
   const truck = (

@@ -73,10 +73,7 @@ type Box = Pick<ViewStyle, 'width' | 'height' | 'position' | 'top' | 'left'>;
 
 function sizes(style: Style): Box {
   const one = (v: unknown) => (v === 'match_parent' ? '100%' : v === 'wrap_content' ? undefined : (v as number | undefined));
-  const out: Box = {};
-  if ('width' in style) out.width = one(style.width);
-  if ('height' in style) out.height = one(style.height);
-  return out;
+  return { ...('width' in style ? { width: one(style.width) } : null), ...('height' in style ? { height: one(style.height) } : null) };
 }
 
 /** Top left to bottom right, the only direction the faces use. */

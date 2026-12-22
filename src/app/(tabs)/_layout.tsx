@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { NativeTabs } from 'expo-router/unstable-native-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 
 import { SYSTEM_TAB_BAR, TabBar } from '@/components/tab-bar';
 import { Brand, familyFor } from '@/constants/theme';

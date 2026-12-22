@@ -1,4 +1,4 @@
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 
 import { clearCache, onStaticChanged } from './client';
 
@@ -18,7 +18,7 @@ type Listener = () => Promise<void>;
 const listeners = new Set<Listener>();
 
 let watching = false;
-let last: AppStateStatus = AppState.currentState;
+let last = AppState.currentState;
 
 function watchForeground() {
   if (watching) return;

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import { C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
@@ -27,7 +27,7 @@ export function FilterField({
   placeholder: string;
 }) {
   const { rtl, t } = useI18n();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
 
   return (
     <View style={[styles.wrap, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>

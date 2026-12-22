@@ -1,5 +1,5 @@
 import { forwardRef, useState } from 'react';
-import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
 
 import { Border, C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
@@ -19,7 +19,7 @@ import { Text } from './text';
  * the web build drew a gold ring the shop's palette reserves for buttons.
  */
 export const FormField = forwardRef<
-  TextInput,
+  TextInputInstance,
   TextInputProps & {
     label: string;
     hint?: string | null;

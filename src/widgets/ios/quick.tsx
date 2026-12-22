@@ -47,7 +47,7 @@ export const QuickWidgetIOS = (props: QuickFace, env: WidgetEnvironment) => {
   ];
   const doors = props.actions.map((a) => (
     <Link key={a.icon} destination={a.url} modifiers={[accessibilityLabel(a.label)]}>
-      <VStack spacing={4} modifiers={[frame({ maxWidth: 1000, height: 62 }), background(tile, shapes.roundedRectangle({ cornerRadius: 16 }))]}>
+      <VStack spacing={4} modifiers={[frame({ height: 62 }), frame({ maxWidth: 1000 }), background(tile, shapes.roundedRectangle({ cornerRadius: 16 }))]}>
         <Image systemName={symbols[a.icon]} size={18} color={ink} />
         <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.8)]}>{a.label}</Text>
       </VStack>

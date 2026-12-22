@@ -38,8 +38,8 @@ export function ProductGrid({
     <FlatList
       data={rows}
       keyExtractor={(pair) => pair[0]!.id}
-      ListHeaderComponent={header}
-      ListFooterComponent={footer}
+      ListHeaderComponent={header ?? undefined}
+      ListFooterComponent={footer ?? undefined}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.6}
       refreshControl={refreshControl}

@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { Tabs } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, View, type HostInstance } from 'react-native';
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -105,7 +105,7 @@ export function tabBarFootprint(insetBottom: number) {
  * keeps the bar's footprint clear at its end (useTabBarSpace,
  * `tabBarFootprint`), and the basket's checkout bar sits above it.
  */
-export function TabBar({ state, descriptors, navigation }: TabBarProps) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { rtl } = useI18n();
   const [width, setWidth] = useState(0);
@@ -118,7 +118,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
   // 0 the pill at rest, 1 the lens in flight.
   const grow = useSharedValue(0);
   const placed = useRef<{ slot: number } | null>(null);
-  const barRef = useRef<View>(null);
+  const barRef = useRef<HostInstance>(null);
   const barLeft = useRef(0);
   const dragging = useRef(false);
   // The tab the sliding lens is over, so each new one is felt once.
@@ -150,14 +150,14 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
 
   const open = (index: number) => {
     const route = state.routes[index];
-    const event = navigation.emit({
+    const event = emitter.emit({
       type: 'tabPress',
       target: route.key,
       canPreventDefault: true,
     });
     if (state.index !== index && !event.defaultPrevented) {
       feel.tick();
-      navigation.navigate(route.name, route.params);
+      navigateToTab(route.key);
     }
   };
 
@@ -255,7 +255,7 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
                     grow={grow}
                     rtl={rtl}
                     onPress={() => open(index)}
-                    onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                    onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
                   />
                 );
               })}

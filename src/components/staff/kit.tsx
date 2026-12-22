@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { Border, Brand, C, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
@@ -43,7 +43,7 @@ export function FilterChips<K extends string>({
 }) {
   const { rtl } = useI18n();
   const ordered = rtl ? [...options].reverse() : options;
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   return (
     <ScrollView
       ref={scroller}

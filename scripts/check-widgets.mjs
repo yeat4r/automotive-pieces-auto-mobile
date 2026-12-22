@@ -36,7 +36,7 @@ if (!existsSync(bundle)) {
   if (!existsSync(bundle)) throw new Error(`the widget runtime did not build:\n${built.stdout}\n${built.stderr}`);
 }
 const runtime = readFileSync(bundle, 'utf8');
-const native = readFileSync(path.join(lib, 'ios/Widgets/DynamicView.swift'), 'utf8');
+const native = readFileSync(path.join(lib, 'ios/Widgets/ViewRenderer.swift'), 'utf8');
 const TAGS = new Set([...native.matchAll(/case "([A-Za-z.]+)":/g)].map((m) => m[1]).filter((t) => t !== 'RedBoxView'));
 const MODIFIERS = new Set(
   [path.join(ui, 'ios/Modifiers/ViewModifierRegistry.swift'), path.join(lib, 'ios/Widgets/WidgetModifiers.swift')].flatMap((f) =>

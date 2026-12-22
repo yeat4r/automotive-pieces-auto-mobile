@@ -106,7 +106,8 @@ try {
     return m ? Number(m[1].replace(/\s/g, '').replace(',', '.')) : null;
   };
   const t1 = await totalOf();
-  const plus = page.getByRole('button', { name: 'Un de plus' }).first();
+  // The part's page stays mounted in its own tab, `inert` and under this one: its stepper is not the basket's.
+  const plus = page.locator('[role="button"][aria-label="Un de plus"]:not([inert] *), button[aria-label="Un de plus"]:not([inert] *)').first();
   if (await plus.count()) {
     await plus.click();
     await page.waitForTimeout(1800);

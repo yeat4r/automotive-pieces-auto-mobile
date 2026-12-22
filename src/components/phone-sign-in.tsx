@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -53,7 +53,7 @@ export function PhoneSignIn({
   const [error, setError] = useState<DictKey | null>(null);
   const [fieldError, setFieldError] = useState<{ field: 'phone' | 'code' | 'name' | 'email'; key: DictKey } | null>(null);
   const [wait, setWait] = useState(0);
-  const codeRef = useRef<TextInput>(null);
+  const codeRef = useRef<TextInputInstance>(null);
   const digits = tunisianDigits(phone);
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
 

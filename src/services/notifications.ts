@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { track } from '@/services/analytics';
 
@@ -39,9 +40,9 @@ async function ensureChannels() {
   if (channelsReady || Platform.OS !== 'android') return;
   channelsReady = true;
   await Promise.all([
-    Notifications.setNotificationChannelAsync(CHANNELS.orders, { name: 'Commandes', importance: Notifications.AndroidImportance.HIGH }),
-    Notifications.setNotificationChannelAsync(CHANNELS.stock, { name: 'Retours en stock', importance: Notifications.AndroidImportance.DEFAULT }),
-    Notifications.setNotificationChannelAsync(CHANNELS.reminders, { name: 'Rappels véhicule', importance: Notifications.AndroidImportance.DEFAULT }),
+    Notifications.setNotificationChannelAsync(CHANNELS.orders, { name: 'Commandes', importance: AndroidImportance.HIGH }),
+    Notifications.setNotificationChannelAsync(CHANNELS.stock, { name: 'Retours en stock', importance: AndroidImportance.DEFAULT }),
+    Notifications.setNotificationChannelAsync(CHANNELS.reminders, { name: 'Rappels véhicule', importance: AndroidImportance.DEFAULT }),
   ]).catch(() => undefined);
 }
 

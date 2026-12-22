@@ -62,7 +62,7 @@ export default function StaffOrders() {
             <OrderCard order={item} onPress={() => router.push({ pathname: '/gestion/commandes/[id]', params: { id: item.id } })} />
           )}
           ListFooterComponent={
-            hasMore ? <Button label={t('staff.more')} variant="secondary" onPress={loadMore} loading={loadingMore} /> : null
+            hasMore ? <Button label={t('staff.more')} variant="secondary" onPress={loadMore} loading={loadingMore} /> : undefined
           }
         />
       )}

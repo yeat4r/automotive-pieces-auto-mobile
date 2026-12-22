@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { accountApi, type SavedAddress } from '@/api/account';
@@ -725,8 +725,8 @@ function ContactFields({
   onDone: () => void;
 }) {
   const { t } = useI18n();
-  const phone = useRef<TextInput>(null);
-  const email = useRef<TextInput>(null);
+  const phone = useRef<TextInputInstance>(null);
+  const email = useRef<TextInputInstance>(null);
   return (
     <ScrollView keyboardDismissMode="on-drag" style={styles.sheetBody} keyboardShouldPersistTaps="handled">
       <View style={styles.fields}>

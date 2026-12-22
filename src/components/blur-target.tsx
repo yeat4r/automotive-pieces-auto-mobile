@@ -1,7 +1,7 @@
 import { BlurTargetView } from 'expo-blur';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { type HostInstance, Platform, StyleSheet } from 'react-native';
 import { create } from 'zustand';
 
 import { LIQUID, LiquidBackdrop } from '@/components/liquid';
@@ -21,14 +21,14 @@ import { LIQUID, LiquidBackdrop } from '@/components/liquid';
  */
 export const LIVE_BLUR = Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version >= 31;
 
-type Target = RefObject<View | null>;
+type Target = RefObject<HostInstance | null>;
 
 /** The open tab's wrapper: a ref for the blur, a name for the liquid glass. */
 export const useBlurTarget = create<{ target: Target | null; name: string | null }>()(() => ({ target: null, name: null }));
 
 /** One tab's content, as something the bar can blur. Elsewhere, just the content. */
 export function TabBlurTarget({ children }: { children: ReactNode }) {
-  const ref = useRef<View | null>(null);
+  const ref = useRef<HostInstance | null>(null);
   const name = useId();
   const focused = useIsFocused();
   useEffect(() => {

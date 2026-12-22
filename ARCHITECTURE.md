@@ -2224,8 +2224,8 @@ where a `null` throws. Then each phone draws its own way:
 | Days left | thirty entries ahead, counting by themselves | worked out at each redraw |
 | Order's state | when the app is open, and when iOS wakes it (`register.ios`, best effort) | every half hour (`register.android`), the shortest Android allows |
 
-`expo-widgets` also has an Android half; in SDK 57 it is off by default and
-marked experimental, so it is not used. A promised day already past is not
+`expo-widgets` also has an Android half; it is off by default and not used, so
+`package.json` keeps it out of the Android build (`expo.autolinking`). A promised day already past is not
 repeated; "Livrée" stays a day.
 
 An iPhone widget's function sees nothing outside itself. A constant from the
@@ -2249,8 +2249,7 @@ tabs it passes over.
 
 **Its shaders, not its dependency.** Backdrop is a Jetpack Compose library:
 it bends what Compose draws, and this app is drawn by React Native. Its
-current version is also built with a newer Kotlin and Android SDK than Expo
-SDK 57 uses. So `modules/liquid-glass`, a local Expo module, carries its
+current version is also built with a newer Kotlin than Expo's own modules. So `modules/liquid-glass`, a local Expo module, carries its
 shaders and follows its `LiquidBottomTabs` (order of the effects, sizes,
 strengths) on plain Android views. Apache License 2.0; the notice and the
 licence are in the module.
@@ -2281,3 +2280,27 @@ changed, nothing is redrawn while nothing moves, a backdrop can leave and come
 back, a glass inside its own backdrop does not loop. That runtime has no
 refraction effect, so the shaders were compiled and drawn apart, in CanvasKit,
 over the app's screens, dark ones included. Not seen on a phone yet.
+
+## 39. Expo SDK 58 (December 22, 2026)
+
+Apple lets an iPhone hold only the current Expo Go, and that one opens only
+its own SDK: the day the store's version moved to 58, an SDK 57 app stopped
+opening. SDK 58 is React Native 0.88 and React 19.3. **The same will happen at
+each SDK** (Expo has announced early January 2027 for SDK 59); a build of our own (`eas build`, `expo run:ios`) does not depend
+on Expo Go and keeps working.
+
+What it changed in the code:
+
+- **Headers.** An iOS 26 header is see-through by default and the page starts
+  under it. Ours are white: `headerTransparent: false` is said in
+  `components/stack-options` and in the staff stack.
+- **The drawn tab bar** is handed `emitter` and `navigateToTab` instead of
+  `navigation`.
+- **A tab out of sight** is `inert` on the web, no longer `display: none`: a
+  test must look for a button outside `[inert]`.
+- **SwiftUI frames.** `frame()` takes a fixed size or a flexible one, not both;
+  the widgets ask for each in turn. `scripts/check-widgets.mjs` reads the list
+  of tags from `ViewRenderer.swift`, where it moved.
+- **Types.** A ref is typed by its instance (`TextInputInstance`,
+  `ScrollViewInstance`, `HostInstance`), styles are read-only.
+- **Node** 22.13, 24.3 or 26 is the oldest that runs the tools.

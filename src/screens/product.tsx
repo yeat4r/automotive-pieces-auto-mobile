@@ -2,7 +2,7 @@ import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -161,7 +161,7 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
   // owner, October 2026: when the add button turned into "Voir le panier",
   // customers lost the way to the basket); the island says the add itself.
   const launch = useFlight((s) => s.launch);
-  const addButton = useRef<View>(null);
+  const addButton = useRef<HostInstance>(null);
   const { width: screenWidth } = useWindowDimensions();
   const commit = () => {
     if (!addToCart(product, qty, { silent: true })) return;
@@ -708,7 +708,7 @@ function FitsToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
  * (components/add-flight). One product page is in front at a time; a page
  * leaving clears it only if it is still its own.
  */
-const cartSpot: { current: View | null } = { current: null };
+const cartSpot: { current: HostInstance | null } = { current: null };
 
 /**
  * The basket's count, and whether a part went in a moment ago: the island

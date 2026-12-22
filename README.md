@@ -20,6 +20,10 @@ npm run start:dev       # the Android development build (expo-dev-client)
 npx expo start --web    # or in a browser
 ```
 
+Node 22.13, 24.3 or later. If the iPhone says *Project is incompatible with
+this version of Expo Go*, the store has moved Expo Go to the next SDK and this
+app must follow (ARCHITECTURE §39).
+
 ### On an Android phone, as a real app (push included)
 
 ```bash

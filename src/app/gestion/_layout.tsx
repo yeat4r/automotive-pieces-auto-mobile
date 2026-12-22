@@ -36,6 +36,7 @@ export default function StaffLayout() {
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: C.background },
+        headerTransparent: false,
         headerTintColor: C.text,
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: familyFor('heading', rtl), fontSize: 18 },

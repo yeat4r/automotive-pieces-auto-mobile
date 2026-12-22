@@ -56,7 +56,7 @@ export default function StaffStock() {
           renderItem={({ item }) => (
             <ProductCard product={item} onPress={() => router.push({ pathname: '/gestion/stock/[id]', params: { id: item.id } })} />
           )}
-          ListFooterComponent={hasMore ? <Button label={t('staff.more')} variant="secondary" onPress={loadMore} loading={loadingMore} /> : null}
+          ListFooterComponent={hasMore ? <Button label={t('staff.more')} variant="secondary" onPress={loadMore} loading={loadingMore} /> : undefined}
         />
       )}
     </View>

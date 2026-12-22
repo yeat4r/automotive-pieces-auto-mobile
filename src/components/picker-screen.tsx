@@ -260,7 +260,7 @@ export function PickerScreen<T>({
                 columnWrapperStyle={grid ? styles.gridRow : undefined}
                 renderItem={renderItem}
                 ItemSeparatorComponent={Gap}
-                ListHeaderComponent={header && !needle ? <View style={styles.header}>{header}</View> : null}
+                ListHeaderComponent={header && !needle ? <View style={styles.header}>{header}</View> : undefined}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 contentContainerStyle={styles.list}

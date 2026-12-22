@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -55,7 +55,7 @@ export default function SignInScreen() {
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<SignupField, DictKey>>>({});
   const [error, setError] = useState<DictKey | null>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const switchTo = (next: Mode) => {
     setMode(next);

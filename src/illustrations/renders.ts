@@ -1,4 +1,3 @@
-import type { ImageSourcePropType } from 'react-native';
 
 /**
  * The photographic pictures the app ships with — studio renders of real
@@ -13,7 +12,7 @@ import type { ImageSourcePropType } from 'react-native';
  * screen says "Illustration" on it (see PartImage). A photograph uploaded
  * in /admin always wins.
  */
-const FAMILY: Record<string, ImageSourcePropType> = {
+const FAMILY: Record<string, number> = {
   'allumage-prechauffage': require('../../assets/renders/allumage-prechauffage.webp'),
   'capteurs-et-sondes': require('../../assets/renders/capteurs-et-sondes.webp'),
   'cardan-et-transmission': require('../../assets/renders/cardan-et-transmission.webp'),
@@ -33,13 +32,13 @@ const FAMILY: Record<string, ImageSourcePropType> = {
 };
 
 /** The family's render, or null for a family nobody has shot yet. */
-export function familyRender(slug: string | null | undefined): ImageSourcePropType | null {
+export function familyRender(slug: string | null | undefined): number | null {
   return slug ? (FAMILY[slug] ?? null) : null;
 }
 
 export const RENDERS = {
   /** Home: a drilled disc under a gold caliper, on a dark studio floor. */
-  hero: require('../../assets/renders/hero.webp') as ImageSourcePropType,
+  hero: require('../../assets/renders/hero.webp') as number,
   /** "J'ai la référence": the magnifier. */
-  magnifier: require('../../assets/renders/magnifier.webp') as ImageSourcePropType,
+  magnifier: require('../../assets/renders/magnifier.webp') as number,
 };

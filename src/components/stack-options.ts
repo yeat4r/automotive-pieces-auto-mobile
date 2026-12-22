@@ -25,6 +25,9 @@ export function useStackOptions() {
   return useMemo(
     () => ({
       headerStyle: { backgroundColor: C.background },
+      // Said outright: since SDK 58 an iOS 26 header is see-through unless
+      // told otherwise, and the page would start underneath it.
+      headerTransparent: false,
       headerTintColor: C.text,
       headerShadowVisible: false,
       headerTitleStyle: { fontFamily: familyFor('heading', rtl), fontSize: 18 },

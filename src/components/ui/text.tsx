@@ -66,13 +66,12 @@ export function Text({ variant = 'body', tone, style, ...rest }: Props) {
     // label sat a pixel or two low in every pill and button. Off, it sits
     // where it does on the iPhone.
     includeFontPadding: false,
+    // Uppercase is applied here rather than to the string, so the same
+    // dictionary entry can be shouted in one place and spoken in another — and
+    // because `toUpperCase()` on Arabic is a no-op that would have left the
+    // Arabic labels looking unstyled beside the French ones.
+    ...(variant === 'label' && !rtl ? { textTransform: 'uppercase' as const } : null),
   };
-
-  // Uppercase is applied here rather than to the string, so the same
-  // dictionary entry can be shouted in one place and spoken in another — and
-  // because `toUpperCase()` on Arabic is a no-op that would have left the
-  // Arabic labels looking unstyled beside the French ones.
-  if (variant === 'label' && !rtl) base.textTransform = 'uppercase';
 
   return <RNText {...rest} style={StyleSheet.compose(base, style)} />;
 }

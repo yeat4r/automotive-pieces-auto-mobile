@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -95,7 +95,7 @@ export default function SearchScreen() {
   // "bosch" makes no sense for "filtre huile". Filed under the query too.
   const [narrowing, setNarrowing] = useState<{ q: string; scope: Scope; fitsOnly: boolean }>({ q: '', scope: 'all', fitsOnly: false });
   const submitted = useRef(false);
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
 
   const trimmed = query.trim();
   const reference = params.mode === 'reference';

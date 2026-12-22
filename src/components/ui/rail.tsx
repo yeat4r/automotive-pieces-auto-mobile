@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { ScrollView, type ScrollViewProps } from 'react-native';
+import { ScrollView, type ScrollViewProps, type ScrollViewInstance } from 'react-native';
 
 import { useI18n } from '@/i18n/provider';
 
@@ -14,7 +14,7 @@ import { useI18n } from '@/i18n/provider';
  */
 export function Rail({ onContentSizeChange, ...props }: ScrollViewProps) {
   const { rtl } = useI18n();
-  const ref = useRef<ScrollView>(null);
+  const ref = useRef<ScrollViewInstance>(null);
   return (
     <ScrollView
       ref={ref}
