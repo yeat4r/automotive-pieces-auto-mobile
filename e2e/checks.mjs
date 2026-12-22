@@ -180,8 +180,8 @@ for (const width of SCREEN_VIEWPORTS) {
     await page.waitForTimeout(2500);
     await scrollTo(page, 0);
 
-    const link = await page.evaluate(() => document.body.innerText.includes('كيف نجد قطعتك؟'));
-    check(link, 'rtl: the ways link is in Arabic');
+    const search = await page.evaluate(() => document.body.innerText.includes('ابحث عن قطعة أو مرجع…'));
+    check(search, 'rtl: the search field is in Arabic');
 
     const r = await inspect(page, 390);
     if (r.hScroll || r.clipped.length || r.small.length || errors.length) fail('rtl: layout', { ...r, errors });

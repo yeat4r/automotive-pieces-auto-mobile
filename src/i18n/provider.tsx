@@ -5,11 +5,12 @@ import { I18nManager, Platform } from 'react-native';
 
 import { refreshAll } from '@/api/refresh';
 import { setDataLocale } from './data-locale';
-import { dictionary, type DictKey } from './dictionaries';
-import { pluralize } from './plural';
+import type { DictKey } from './dictionaries';
 import { DEFAULT_LOCALE, isRTL, pickLocale, type Locale } from './locales';
+import { translator } from './translate';
 
-const STORAGE_KEY = 'apa-locale';
+/** Where the chosen language is kept; a widget redrawn with the app closed reads it too (src/widgets). */
+export const LOCALE_KEY = 'apa-locale';
 
 type I18n = {
   locale: Locale;
@@ -17,40 +18,40 @@ type I18n = {
   rtl: boolean;
   t: (key: DictKey, vars?: Record<string, string | number>) => string;
   setLocale: (locale: Locale) => void;
-  /**
-   * The chosen locale is Arabic but the native layout is still left-to-right
-   * (or the other way round). Only ever true on a device that has not been
-   * restarted since the switch — see below.
-   */
+  /** The system is mirroring this run on top of the app — once, after an update from a version that asked it to. */
   needsRestartForRTL: boolean;
 };
 
 const Ctx = createContext<I18n | null>(null);
 
 /**
+ * The app turns itself round for Arabic; the system must not do it as well.
+ *
+ * Every row here writes its own direction from `rtl`, and every `left` its
+ * `right`. React Native can also mirror a whole app by itself, from the
+ * phone's language or because it was told to (`forceRTL`), and it was told
+ * to: once restarted, each row was turned twice and stood the French way
+ * round again, the logo and "Accueil" on the left of an Arabic screen
+ * (found December 2026). One of the two has to go, and the app's own
+ * works the moment the language is picked, with no restart.
+ *
+ * The same is set in the native projects (expo-localization in app.json);
+ * these calls are for Expo Go, and undo what an earlier version stored.
+ */
+if (Platform.OS !== 'web') {
+  I18nManager.allowRTL(false);
+  I18nManager.forceRTL(false);
+}
+
+/**
  * Language, and the one genuinely awkward thing about it.
  *
  * Translating text is the easy half. Arabic also flips the layout: the back
  * chevron points the other way, a list row's chevron moves to the left, and
- * every `marginLeft` in the app has to become a `marginRight`. React Native
- * does that for you through `I18nManager` — but only at startup, because the
- * native view system reads the direction once when it is created. Calling
- * `forceRTL` mid-session changes the flag and not the screen, and the app is
- * then in the state where half the layout has flipped and half has not, which
- * looks like a bug in every screen at once.
- *
- * So this does two things rather than pretend:
- *
- *   it writes `writingDirection` and `flexDirection` from the `rtl` flag in
- *   the components themselves, which works immediately and covers text and
- *   the rows this app is made of;
- *
- *   and where the native flag genuinely disagrees, it says so — `lang.rtlRestart`
- *   asks the customer to restart, once, in the language they just picked.
- *
- * The alternative, reloading the app out from under someone who has just
- * tapped a menu item, is what several apps do and it loses whatever they were
- * in the middle of.
+ * every `marginLeft` in the app has to become a `marginRight`. The
+ * components do that themselves from the `rtl` flag — `writingDirection`,
+ * `flexDirection`, `textAlign` — so a language switch is seen at once, in
+ * the middle of whatever the customer was doing.
  */
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   // Arabic on an Arabic phone, French otherwise (locales.pickLocale). A
@@ -71,6 +72,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     if (typeof document === 'undefined') return;
     document.documentElement.lang = locale;
     document.documentElement.dir = isRTL(locale) ? 'rtl' : 'ltr';
+    // The page says how it reads; the boxes in it are the app's to turn (see above).
+    document.body.style.direction = 'ltr';
   }, [locale]);
   const first = useRef(true);
   useEffect(() => {
@@ -83,7 +86,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    AsyncStorage.getItem(STORAGE_KEY)
+    AsyncStorage.getItem(LOCALE_KEY)
       .then((saved) => {
         if (cancelled) return;
         if (saved === 'fr' || saved === 'ar' || saved === 'en') setLocaleState(saved);
@@ -102,34 +105,12 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    AsyncStorage.setItem(STORAGE_KEY, next).catch(() => undefined);
-    // Ask the native side for the direction it should have on next launch.
-    // `allowRTL` has to be on or `forceRTL` is ignored outright.
-    I18nManager.allowRTL(true);
-    I18nManager.forceRTL(isRTL(next));
+    AsyncStorage.setItem(LOCALE_KEY, next).catch(() => undefined);
   }, []);
 
   const value = useMemo<I18n>(() => {
-    const strings = dictionary(locale);
     const rtl = isRTL(locale);
-    return {
-      locale,
-      rtl,
-      setLocale,
-      needsRestartForRTL: needsRestart(rtl),
-      t: (key, vars) => {
-        const base = strings[key];
-        if (!vars) return base;
-        // Plural forms first (i18n/plural): Arabic's six, French/English "(s)".
-        const raw = pluralize(base, locale, vars);
-        // `{n}` and friends. A variable with no value is left as it was
-        // written rather than rendered as "undefined" — a visible `{n}` is a
-        // bug report, and "undefined pièces" is a lie about the catalogue.
-        return raw.replace(/\{(\w+)\}/g, (whole, name: string) =>
-          name in vars ? String(vars[name]) : whole,
-        );
-      },
-    };
+    return { locale, rtl, setLocale, needsRestartForRTL: needsRestart(), t: translator(locale) };
   }, [locale, setLocale]);
 
   // Until storage has answered, render nothing. The gap is one frame or two,
@@ -141,23 +122,15 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Does the native layout direction disagree with the language on screen?
+ * Is the system still mirroring this run of the app? Only on a phone whose
+ * last launch asked for it, by an earlier version: the next launch is right.
  *
- * Two traps here, and the first one shipped before it was caught.
- *
- * `I18nManager.isRTL` does not exist on react-native-web — the web shim
- * exposes only `getConstants()`. Reading the property gave `undefined`, and
- * `false !== undefined` is true, so every web session displayed "l'arabe se
- * lit de droite à gauche, redémarrez l'app" underneath a screen that was in
- * English. `getConstants().isRTL` is defined on all three platforms.
- *
- * And on the web there is nothing to restart. The browser re-lays-out the
- * moment `direction` changes, so the prompt is never right there whatever the
- * flag says. It is a native-only question.
+ * `I18nManager.isRTL` does not exist on react-native-web, which exposes only
+ * `getConstants()`; and a browser has nothing to restart.
  */
-function needsRestart(rtl: boolean): boolean {
+function needsRestart(): boolean {
   if (Platform.OS === 'web') return false;
-  return rtl !== I18nManager.getConstants().isRTL;
+  return I18nManager.getConstants().isRTL;
 }
 
 /** The same, or null outside the provider — for the error screen, which may replace it. */

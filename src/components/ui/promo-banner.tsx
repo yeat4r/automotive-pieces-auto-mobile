@@ -113,7 +113,7 @@ function Slide({ promo, page }: { promo: Promo; page: number }) {
   const route = appRouteFor(promo.href);
 
   const art = (
-    <View style={[styles.slide, { width: page - Spacing.four * 2, height: (page - Spacing.four * 2) / ASPECT }]}>
+    <View style={[styles.slide, { width: page - Spacing.three * 2, height: (page - Spacing.three * 2) / ASPECT }]}>
       <Image
         source={{ uri: `${API_BASE_URL}${promo.imageUrl}` }}
         style={StyleSheet.absoluteFill}
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   slide: {
-    marginHorizontal: Spacing.four,
+    marginHorizontal: Spacing.three,
     borderRadius: Radius.card,
     overflow: 'hidden',
     backgroundColor: C.surface,

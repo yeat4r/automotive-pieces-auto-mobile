@@ -47,6 +47,51 @@ export function careDue(care: VehicleCare | undefined, today = new Date()): Care
   return out.sort((a, b) => Number(b.overdue) - Number(a.overdue));
 }
 
+/** Close enough to say out loud: overdue, a date within a month, an oil change within 1 000 km. */
+export function isSoon(due: CareDue): boolean {
+  return due.overdue || (due.kind === 'oil' ? due.km <= 1000 : due.days <= 30);
+}
+
+/**
+ * One due item as a dial: how much is left, from full to empty, like the
+ * fuel gauge it is drawn after.
+ *
+ * The oil's dial is full right after a change and empty at the owner's own
+ * interval. A date's dial spans one year, the way a renewal comes round:
+ * more than a year away reads full. Overdue is empty, and its number says by
+ * how much. The scale is only how the dial is drawn — nothing here claims
+ * how often a car must be inspected.
+ */
+export type Dial = {
+  kind: CareDue['kind'];
+  /** Kilometres or days, left or overdue. */
+  amount: number;
+  unit: 'km' | 'days';
+  /** 0 empty – 1 full. */
+  share: number;
+  tone: 'fine' | 'soon' | 'late';
+};
+
+const YEAR_DAYS = 365;
+
+export function careDials(care: VehicleCare | undefined, today = new Date()): Dial[] {
+  const order: CareDue['kind'][] = ['oil', 'inspection', 'insurance'];
+  return careDue(care, today)
+    .map((d): Dial => {
+      const amount = d.kind === 'oil' ? d.km : d.days;
+      const span = d.kind === 'oil' ? (care?.oilIntervalKm ?? 0) : YEAR_DAYS;
+      const share = d.overdue || !span ? 0 : Math.min(1, amount / span);
+      return { kind: d.kind, amount, unit: d.kind === 'oil' ? 'km' : 'days', share, tone: d.overdue ? 'late' : isSoon(d) ? 'soon' : 'fine' };
+    })
+    .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+}
+
+/** The dial closest to empty — the one thing to say when there is room for one. */
+export function mostPressing(dials: Dial[]): Dial | null {
+  const rank = { late: 0, soon: 1, fine: 2 };
+  return [...dials].sort((a, b) => rank[a.tone] - rank[b.tone] || a.share - b.share)[0] ?? null;
+}
+
 /** "25/12/2026" → ISO date, or null. Days first, as Tunisia writes them. */
 export function parseDate(text: string): string | null {
   const m = text.trim().match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);

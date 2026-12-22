@@ -38,6 +38,35 @@ package `tn.automotivepiecesauto.app.dev`, put its `google-services.json` at
 the root of this repository, and upload the service-account key with
 `eas credentials` (Android → FCM V1). Rebuild after adding the file.
 
+### On your own iPhone, with a free Apple ID (seven days at a time)
+
+Needs a Mac with Xcode, the iPhone plugged in, and *Developer Mode* on
+(Settings → Privacy & Security). No paid account: Apple then refuses push
+notifications, so this build leaves them out; the widgets are in it.
+
+```bash
+APP_ENV=production IOS_FREE_TEAM=1 npx expo run:ios --device --configuration Release
+```
+
+Xcode asks once for your Apple ID (Settings → Accounts) and for your team on
+both targets, the app and `ExpoWidgetsTarget`. This build reads the live
+shop. After a week it stops opening: run the command again. The native
+folders it creates (`ios/`) are not committed; delete them before a build
+with other settings.
+
+### Widgets
+
+Three of them, iPhone and Android: *Ma commande*, *Mon véhicule*,
+*Raccourcis*. They are part of the installed app, so they need a new build
+(`eas build`, or the command above) and never appear in Expo Go; Compte →
+Widgets shows them there all the same. The simulator has them too:
+`npx expo run:ios`.
+
+```bash
+npm run widgets:check                 # the iPhone widgets, run in the engine iOS gives them
+node scripts/make-widget-previews.mjs # the pictures in Android's widget gallery
+```
+
 **The app reads a website; it has no data of its own.** Start the website
 first — see its `HANDOVER.md` for `db:migrate`, `db:seed` and `dev`. The app
 finds it on its own in every normal case:

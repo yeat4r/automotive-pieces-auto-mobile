@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Glass } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { MakeLogo } from '@/components/ui/make-logo';
+import { LiveOrderCard } from '@/components/ui/live-order-card';
 import { MakeRail } from '@/components/ui/make-rail';
 import { useVehicleLine } from '@/components/ui/vehicle-card';
 import { Brand, C, Elevation, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -46,7 +47,7 @@ const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
  * of the car on the evening road, "Votre voiture. Les bonnes pièces.", the
  * line under it, and the search with its gold arrow.
  *
- * On the white sheet: every family, most parts first, the car makes (a door
+ * On the white sheet: the order on its way while there is one, every family, most parts first, the car makes (a door
  * into the picker at each), the shop's own campaigns when it runs one, the
  * parts makers the shop carries, and "Besoin d'un conseil ?".
  *
@@ -210,6 +211,9 @@ export default function HomeScreen() {
 
         {/* The white sheet, pulled up over the road. */}
         <View style={[styles.sheet, { paddingBottom: tabBarSpace }]}>
+          {/* The order on its way, first while there is one. */}
+          <LiveOrderCard />
+
           <View style={styles.column}>
             <View style={[styles.sectionHead, row]}>
               <Text style={[styles.sectionTitle, { fontFamily: familyFor('heading', rtl) }]}>{t('look.browse')}</Text>
@@ -318,7 +322,8 @@ const styles = StyleSheet.create({
   sectionHead: { alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 20, lineHeight: 26, color: C.text },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
-  rail: { gap: Spacing.two, paddingHorizontal: Spacing.four - 4, paddingTop: Spacing.two, paddingBottom: Spacing.one },
+  // The first disc stands under the title's first letter: 6 is the room a disc has inside its cell.
+  rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 6, paddingTop: Spacing.two, paddingBottom: Spacing.one },
   cat: { width: 84, alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   catPressed: { backgroundColor: C.surface },
   catDisc: {

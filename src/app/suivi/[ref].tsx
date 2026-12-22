@@ -15,7 +15,7 @@ import { deliveryDelay } from '@/lib/checkout';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, C, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { PartImage } from '@/components/ui/part-image';
 import { formatDate, formatDT } from '@/lib/format';
@@ -25,9 +25,12 @@ import { useOrders } from '@/store/orders';
 import { useQuestions } from '@/store/questions';
 import { useToast } from '@/store/toast';
 import { track } from '@/services/analytics';
+import { noteOrder } from '@/services/live-orders';
+import { Night } from '@/components/ui/night';
 import { OrderNotify } from '@/components/ui/order-notify';
 import { OrderRating } from '@/components/ui/order-rating';
 import { OrderReturns } from '@/components/ui/order-returns';
+import { OrderRoad } from '@/components/ui/order-road';
 
 
 /**
@@ -53,7 +56,9 @@ export default function TrackingScreen() {
     async (signal: AbortSignal) => {
       const token = await tokenFor(ref);
       if (!token) throw new ApiError({ kind: 'unauthorized' }, 'no token on this phone');
-      return ordersApi.get(ref, token, signal);
+      const read = await ordersApi.get(ref, token, signal);
+      void noteOrder(read);
+      return read;
     },
     [ref, tokenFor],
   );
@@ -102,6 +107,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
   const router = useRouter();
   const toast = useToast((s) => s.show);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
 
   const cancelled = order.status === 'CANCELLED';
   // The shop's own flow (website ORDER_STATUS_FLOW), without "Expédiée" for
@@ -173,11 +179,29 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
       refreshControl={<RefreshControl refreshing={false} onRefresh={onRefresh} />}
     >
       <View style={styles.column}>
-        <View style={[styles.statusCard, cancelled && styles.statusCancelled]}>
-          <Text variant="label">{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
-          <Text variant="sectionTitle">{t(statusWord(order.status, order.deliveryMethod))}</Text>
-          <Text variant="hint">{t('orders.ref', { ref: order.ref })}</Text>
-        </View>
+        {cancelled ? (
+          <View style={[styles.statusCard, styles.statusCancelled]}>
+            <Text variant="label">{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
+            <Text variant="sectionTitle">{t(statusWord(order.status, order.deliveryMethod))}</Text>
+            <Text variant="hint">{t('orders.ref', { ref: order.ref })}</Text>
+          </View>
+        ) : (
+          // The state, the day it should arrive and where it is on the road:
+          // the same card as on the phone's home screen (src/widgets), so the
+          // tap that opened this lands on what it was looking at.
+          <View style={styles.hero} testID="track-hero">
+            <Night rtl={rtl} />
+            <View style={[row, styles.heroHead]}>
+              <Text style={[styles.heroSmall, styles.flexText, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
+              <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
+            </View>
+            <View>
+              <Text style={[styles.heroStatus, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(statusWord(order.status, order.deliveryMethod))}</Text>
+              {arrivalLine ? <Text style={[styles.heroLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{arrivalLine}</Text> : null}
+            </View>
+            <OrderRoad step={reached} steps={FLOW.length} ground="dark" icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
+          </View>
+        )}
 
         {/* Waiting at the counter: where and when to come, in green. */}
         {readyToCollect(order.status, order.deliveryMethod) && settings.status === 'loaded' && settings.data.pickup ? (
@@ -226,14 +250,6 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
             <Feather name="alert-circle" size={IconSize.large} color={C.caution} />
             <Text variant="body" tone={C.text} style={styles.flexText}>
               {t(order.status === 'SHIPPED' ? 'eta.lateShipped' : 'eta.late')}
-            </Text>
-          </View>
-        ) : null}
-        {arrivalLine ? (
-          <View style={[styles.arrival, row]}>
-            <Feather name="truck" size={IconSize.medium} color={C.text} />
-            <Text variant="body" tone={C.text} style={styles.flexText}>
-              {arrivalLine}
             </Text>
           </View>
         ) : null}
@@ -348,7 +364,11 @@ const styles = StyleSheet.create({
   cancelLink: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: Spacing.one, minHeight: Tap.min, paddingHorizontal: Spacing.three, marginTop: Spacing.four },
   cancelText: { textDecorationLine: 'underline' },
   scroll: { paddingBottom: Spacing.six },
-  arrival: { alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface, marginTop: Spacing.three },
+  hero: { overflow: 'hidden', gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: Brand.navy900, ...Elevation.lifted },
+  heroHead: { alignItems: 'center', gap: Spacing.two },
+  heroSmall: { fontSize: 12, lineHeight: 17, color: Brand.navy300 },
+  heroStatus: { fontSize: 30, lineHeight: 37, letterSpacing: -0.4, color: Brand.white },
+  heroLine: { fontSize: 14, lineHeight: 20, color: Brand.gold400 },
   late: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -389,7 +409,7 @@ const styles = StyleSheet.create({
   timeline: {
     paddingTop: Spacing.three,
     paddingBottom: Spacing.one,
-    paddingHorizontal: Spacing.one,
+    paddingHorizontal: Spacing.two,
   },
   step: {
     gap: Spacing.three,

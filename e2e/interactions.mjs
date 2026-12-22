@@ -258,8 +258,9 @@ try {
   // The owner, October 2026: back to the garage, no list of parts on top.
   check(page.url().endsWith('/garage') && !page.url().includes('/pieces-compatibles'), 'picker: a new car lands on the garage, not on a parts list', page.url());
   check((await says(page, 'Renault Clio IV')) && (await page.locator('[style*="width: 18px"]').count()) >= 0, 'garage: shows the new principal');
-  const cards = await page.evaluate(() => (document.body.innerText.match(/Pièces compatibles/g) ?? []).length);
-  check(cards >= 2, 'garage: a carousel of both cars', cards);
+  // The main car is the dark card; the others stand side by side under it.
+  const rest = await page.getByTestId('garage-other').allTextContents();
+  check(((await page.getByTestId('garage-hero').textContent()) ?? '').includes('Clio IV') && rest.length === 1 && rest[0].includes('Série 1'), 'garage: the main car, then the other one under it', rest);
   await page.getByRole('button', { name: 'Rendre principal' }).first().click();
   await page.waitForTimeout(800);
   await go('/');

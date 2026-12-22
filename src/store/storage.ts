@@ -60,3 +60,14 @@ export const secrets = {
       ? Promise.resolve(deviceStorage.removeItem(key)).then(() => undefined)
       : SecureStore.deleteItemAsync(key),
 };
+
+/** Resolves once a persisted store has read its saved state back — a read before that sees it empty, and a reset would be undone by it. */
+export function whenHydrated(store: { persist: { hasHydrated: () => boolean; onFinishHydration: (fn: () => void) => () => void } }) {
+  return new Promise<void>((resolve) => {
+    if (store.persist.hasHydrated()) return resolve();
+    const off = store.persist.onFinishHydration(() => {
+      off();
+      resolve();
+    });
+  });
+}

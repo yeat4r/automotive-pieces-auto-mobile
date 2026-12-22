@@ -35,6 +35,8 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - name: iPhone widgets, drawn in the runtime iOS gives them
+        run: npm run widgets:check
       - name: Bundle iOS, Android and web (production environment)
         run: APP_ENV=production npx expo export --platform all --output-dir dist
       - name: Refuse a preview build that points at the live shop

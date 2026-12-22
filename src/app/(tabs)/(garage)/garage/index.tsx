@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Button } from '@/components/ui/button';
-import { CareDueStrip } from '@/components/ui/care-due';
+import { CarePanel } from '@/components/ui/care-panel';
 import { initials, MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
 import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
@@ -29,7 +29,8 @@ const ROAD_RATIO = 1672 / 941;
  * Mon garage — the customer's car, the way the owner's references show a
  * thing worth having (October 2026): a dark card that is the car, its
  * facts large on the evening road and one gold action; three tiles for what
- * a customer does next; then the other cars, side by side.
+ * a customer does next; the car's dashboard; then the other cars, side by
+ * side.
  *
  * The road is the owner's photograph, framed on its mountains and lake: the
  * car in it is not the customer's, and the card never shows a car that is
@@ -46,7 +47,7 @@ export default function GarageScreen() {
   const hydrated = useGarage((s) => s.hydrated);
   const setActive = useGarage((s) => s.setActive);
   const isFull = useGarage((s) => s.isFull);
-  const mileage = useVehicleCare((s) => (active ? s.byEngine[active.engineId]?.mileageKm : undefined));
+  const care = useVehicleCare((s) => (active ? s.byEngine[active.engineId] : undefined));
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   if (!hydrated) return <View style={styles.root} />;
@@ -72,7 +73,7 @@ export default function GarageScreen() {
   return (
     <ScrollView style={styles.root} contentContainerStyle={[styles.scroll, { paddingBottom: tabBarSpace }]} showsVerticalScrollIndicator={false}>
       <View style={styles.column}>
-        <Hero vehicle={active} mileage={mileage} />
+        <Hero vehicle={active} mileage={care?.mileageKm} />
 
         {/* What a customer does next, as the references' three tiles: the dark one first. */}
         <View style={[row, styles.tiles]}>
@@ -92,10 +93,12 @@ export default function GarageScreen() {
           />
           <Tile icon="plus" accent label={t('look.bento.add')} disabled={full} onPress={() => router.push('/garage/ajouter')} testID="garage-tile-add" />
         </View>
+
+        {/* What is left before the oil, the inspection and the insurance — the owner's own numbers. */}
+        <Text style={[styles.section, styles.dashboard, { textAlign: rtl ? 'right' : 'left', fontFamily: familyFor('heading', rtl) }]}>{t('car.upkeep')}</Text>
+        <CarePanel care={care} onPress={() => router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } })} />
       </View>
 
-      {/* What its owner's own dates say is coming up; nothing when nothing is. */}
-      <CareDueStrip />
 
       {others.length ? (
         <>
@@ -421,6 +424,7 @@ const styles = StyleSheet.create({
 
   sectionHead: { alignItems: 'center', justifyContent: 'space-between', marginBottom: -Spacing.two },
   section: { fontSize: 19, lineHeight: 25, color: C.text },
+  dashboard: { marginTop: Spacing.two, marginBottom: -Spacing.one },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
   rail: { gap: Spacing.two + 4, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   other: {

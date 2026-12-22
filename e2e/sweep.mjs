@@ -22,8 +22,8 @@ const ALL_ROUTES = [
   '/recherche', '/recherche?q=filtre', '/recherche?mode=reference',
   '/famille/freinage', '/famille/filtres', '/marque/bosch',
   `/produit/${fits}`, `/produit/${misfit}`, '/pieces-compatibles',
-  '/garage/ajouter', '/garage/ajouter/bmw', '/garage/vin', '/garage/vehicules', '/trouver',
-  '/compte/commandes', '/compte/parametres', '/compte/adresses', '/compte/retrouver', '/compte/connexion', '/bienvenue',
+  '/garage/ajouter', '/garage/ajouter/bmw', '/garage/vin', '/garage/vehicules', `/garage/vehicule/${engine}`, '/trouver',
+  '/compte/commandes', '/compte/parametres', '/compte/adresses', '/compte/widgets', '/compte/retrouver', '/compte/connexion', '/bienvenue',
   '/aide', '/commande/livraison', '/demande', '/demande?photo=1', '/compte/questions',
 ];
 // ONLY=/catalogue,/panier re-checks a few screens after a fix.

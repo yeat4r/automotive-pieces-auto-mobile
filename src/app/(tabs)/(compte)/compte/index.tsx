@@ -22,6 +22,7 @@ import { unreadAnswers, useQuestions } from '@/store/questions';
 import { useStaff } from '@/store/staff';
 import { useProfilePhoto } from '@/store/profile-photo';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { host as widgets } from '@/widgets/host';
 
 /**
  * Mon compte — the reference's list, row for row.
@@ -188,6 +189,8 @@ export default function AccountScreen() {
             />
           ) : null}
           <Row icon="help" label={t('account.helpContact')} onPress={() => router.push('/aide')} />
+          {/* Only where the phone can have them; in development, everywhere, to look at. */}
+          {widgets.available || __DEV__ ? <Row icon="widgets" label={t('widget.title')} onPress={() => router.push('/compte/widgets')} /> : null}
           <Row
             icon="language"
             label={t('lang.title')}

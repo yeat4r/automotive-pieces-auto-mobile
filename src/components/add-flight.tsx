@@ -120,7 +120,7 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
     <Animated.View
       entering={FadeInUp.duration(200).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)}
-      style={[styles.said, rtl ? { left: Spacing.three } : { right: Spacing.three }, { top: at.y + 30 }]}
+      style={[styles.said, { right: Spacing.three, top: at.y + 30 }]}
     >
       <Pressable
         accessibilityRole="button"

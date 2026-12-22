@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 
 /**
  * Three environments, one codebase: development, preview, production.
@@ -56,10 +57,85 @@ function apiBaseUrl(env: AppEnv): string | undefined {
   return given || undefined;
 }
 
+/** The phone's home screen: what the galleries call each widget. The drawings are in src/widgets. */
+const WIDGETS = [
+  { name: 'OrderWidget', label: 'Ma commande', about: 'Où en est votre commande, et quand elle arrive.' },
+  { name: 'CarWidget', label: 'Mon véhicule', about: 'Vidange, contrôle technique et assurance, en un coup d’œil.' },
+  { name: 'QuickWidget', label: 'Raccourcis', about: 'Rechercher une pièce, envoyer une photo, ouvrir le garage.' },
+] as const;
+
+/** iPhone (expo-widgets): an extension of the app, sharing one App Group with it. */
+function iosWidgets(id: string): NonNullable<ExpoConfig['plugins']>[number] {
+  const lock = { OrderWidget: ['accessoryRectangular', 'accessoryInline'], CarWidget: ['accessoryCircular', 'accessoryRectangular'], QuickWidget: [] };
+  return [
+    'expo-widgets',
+    {
+      bundleIdentifier: `${id}.widgets`,
+      groupIdentifier: `group.${id}`,
+      widgets: WIDGETS.map((w) => ({
+        name: w.name,
+        displayName: w.label,
+        description: w.about,
+        supportedFamilies: ['systemSmall', 'systemMedium', ...lock[w.name]],
+        // The cards run to the edge and keep their own margins.
+        contentMarginsDisabled: true,
+      })),
+    },
+  ];
+}
+
+/** Android (react-native-android-widget): one receiver each, with the app's own type. */
+function androidWidgets(): NonNullable<ExpoConfig['plugins']>[number] {
+  const cells = { OrderWidget: [4, 2], CarWidget: [2, 2], QuickWidget: [4, 2] } as const;
+  const face = (family: string, weight: string) => `./node_modules/@expo-google-fonts/${family}/${weight}/${family === 'cairo' ? 'Cairo' : 'Montserrat'}_${weight}.ttf`;
+  return [
+    'react-native-android-widget',
+    {
+      fonts: [
+        ...['500Medium', '600SemiBold', '800ExtraBold'].map((w) => face('montserrat', w)),
+        ...['400Regular', '700Bold', '800ExtraBold'].map((w) => face('cairo', w)),
+      ],
+      widgets: WIDGETS.map((w) => ({
+        name: w.name,
+        label: w.label,
+        description: w.about,
+        minWidth: `${cells[w.name][0] * 73 - 16}dp`,
+        minHeight: w.name === 'QuickWidget' ? '50dp' : '110dp',
+        targetCellWidth: cells[w.name][0],
+        targetCellHeight: cells[w.name][1],
+        previewImage: `./assets/widgets/${w.name}.png`,
+        resizeMode: 'horizontal|vertical',
+        // Half an hour is the shortest Android allows. The shortcuts never change by themselves.
+        updatePeriodMillis: w.name === 'QuickWidget' ? 0 : 30 * 60_000,
+      })),
+    },
+  ];
+}
+
+/**
+ * `IOS_FREE_TEAM=1`: a build signed with a free Apple ID, for the owner's
+ * own iPhone, seven days at a time. Apple refuses that account the push
+ * entitlement, and one refused entitlement fails the whole build, so it is
+ * taken out. Everything else is the same app, widgets included. Never set
+ * for a store build.
+ *
+ * First in the plugin list on purpose: the last to run, after every plugin
+ * that asks for push has asked.
+ */
+const withoutPush: ConfigPlugin = (config) =>
+  withEntitlementsPlist(config, (mod) => {
+    delete mod.modResults['aps-environment'];
+    return mod;
+  });
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = appEnv();
   const suffix = env === 'production' ? '' : `.${env === 'development' ? 'dev' : 'preview'}`;
   const api = apiBaseUrl(env);
+  const freeTeam = process.env.IOS_FREE_TEAM === '1';
+  // Its own identifier: Apple ties one to the account that first uses it, and the store's must stay free for the paid one.
+  const id = `${BASE_ID}${suffix}${freeTeam ? '.perso' : ''}`;
+  if (freeTeam && process.env.EAS_BUILD) throw new Error('IOS_FREE_TEAM is for a build on your own Mac, not for EAS.');
 
   return {
     ...config,
@@ -67,7 +143,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     slug: config.slug!,
     ios: {
       ...config.ios,
-      bundleIdentifier: `${BASE_ID}${suffix}`,
+      bundleIdentifier: id,
       supportsTablet: true,
       // The app uses HTTPS only, which is exempt; saying so skips the
       // export-compliance question on every TestFlight upload.
@@ -75,12 +151,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       ...config.android,
-      package: `${BASE_ID}${suffix}`,
+      package: id,
       // Push on Android goes through Firebase (FCM). The owner downloads
       // google-services.json from their Firebase project and drops it at the
       // root; without it the build still works, only push stays off.
       ...(existsSync(GOOGLE_SERVICES) ? { googleServicesFile: GOOGLE_SERVICES } : {}),
     },
+    plugins: [...(freeTeam ? [withoutPush as unknown as string] : []), ...(config.plugins ?? []), 'expo-background-task', iosWidgets(id), androidWidgets()],
     extra: {
       ...config.extra,
       appEnv: env,

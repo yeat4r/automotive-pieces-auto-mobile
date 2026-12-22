@@ -7,7 +7,7 @@ import { setAnalyticsAccount, track } from '@/services/analytics';
 import { useCheckout } from './checkout';
 import { useOrders } from './orders';
 import { useQuestions } from './questions';
-import { deviceStorage, secrets } from './storage';
+import { deviceStorage, secrets, whenHydrated } from './storage';
 import { useStaff } from './staff';
 import { appLocale } from '@/i18n/data-locale';
 import { pushAvailable, pushToken } from '@/services/notifications';
@@ -102,24 +102,13 @@ function firstName(name: string) {
   return name.trim().split(/\s+/)[0] ?? '';
 }
 
-/** Resolves once a persisted store has read its saved state back — a reset before that would be undone by it. */
-function hydrated(store: { persist: { hasHydrated: () => boolean; onFinishHydration: (fn: () => void) => () => void } }) {
-  return new Promise<void>((resolve) => {
-    if (store.persist.hasHydrated()) return resolve();
-    const off = store.persist.onFinishHydration(() => {
-      off();
-      resolve();
-    });
-  });
-}
-
 /**
  * A phone with no session holds nobody's details: no checkout name, number
  * or address, no account's orders or questions. Guest orders from before
  * accounts were required stay stored, unseen, to be claimed at sign-in.
  */
 async function clearGuestTraces() {
-  await Promise.all([hydrated(useCheckout), hydrated(useOrders), hydrated(useQuestions)]);
+  await Promise.all([whenHydrated(useCheckout), whenHydrated(useOrders), whenHydrated(useQuestions)]);
   useCheckout.getState().forget();
   await useOrders.getState().dropAccountOrders();
   await useQuestions.getState().dropAccountQuestions();
@@ -257,6 +246,15 @@ async function claimAndSync(token: string, get: () => AccountState) {
   }
   if (held.length) await accountApi.claim(token, held.slice(0, 50)).catch(() => undefined);
   await get().syncOrders();
+}
+
+/**
+ * The session token, read from the phone's secret store when the app has not
+ * been opened yet: a widget redrawn in the background runs no `restore`.
+ * Null when signed out, or when a locked phone will not give it.
+ */
+export async function savedAccountToken(): Promise<string | null> {
+  return useAccount.getState().token ?? (await secrets.get(KEY).catch(() => null));
 }
 
 /** The session token, for a request that should carry it when there is one. */

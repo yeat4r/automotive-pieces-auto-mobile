@@ -168,7 +168,7 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
     feel.done();
     setQty(1);
     // The part flies from the button to the basket up in the header (components/add-flight).
-    const fallback = { x: rtl && SYSTEM_GLASS ? 38 : screenWidth - 38, y: insets.top + (Platform.OS === 'ios' ? 22 : 28) };
+    const fallback = { x: screenWidth - 38, y: insets.top + (Platform.OS === 'ios' ? 22 : 28) };
     const fly = (to: { x: number; y: number }) =>
       addButton.current?.measureInWindow((x, y, w, h) =>
         launch({

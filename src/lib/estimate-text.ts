@@ -39,6 +39,21 @@ export function estimateDays(e: DeliveryEstimate, locale: Locale): string {
   return locale === 'fr' ? `entre ${from} et ${to}` : locale === 'en' ? `between ${from} and ${to}` : `بين ${from} و${to}`;
 }
 
+/** The days in few letters, for a widget or a card: "mar. 13 oct.", "8–10 oct.", "30 oct. – 2 nov.". */
+export function estimateShort(e: DeliveryEstimate, locale: Locale): string {
+  const at = (iso: string, o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(TAG[locale], { ...o, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  try {
+    if (e.from === e.to) return at(e.from, { weekday: 'short', day: 'numeric', month: 'short' });
+    const end = at(e.to, { day: 'numeric', month: 'short' });
+    return e.from.slice(0, 7) === e.to.slice(0, 7) && locale !== 'ar'
+      ? `${Number(e.from.slice(8))}–${end}`
+      : `${at(e.from, { day: 'numeric', month: 'short' })} – ${end}`;
+  } catch {
+    return e.from === e.to ? e.from : `${e.from} – ${e.to}`;
+  }
+}
+
 /** The courier's hours, "10 h–18 h", or null when the shop gave none. */
 export function estimateHours(e: DeliveryEstimate, locale: Locale): string | null {
   return e.window ? `${clockText(e.window.start, locale)}–${clockText(e.window.end, locale)}` : null;

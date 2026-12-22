@@ -51,6 +51,11 @@ export function amountText(value: number): string {
   return value.toFixed(3).replace('.', ',');
 }
 
+/** Arabic that opens on a figure ("22 ديسمبر 2026") would be read left to right wherever the box does not say otherwise: a widget. */
+export function rtlText(text: string): string {
+  return text ? `\u200f${text}` : text;
+}
+
 /**
  * A date as the customer reads it, in their language.
  *

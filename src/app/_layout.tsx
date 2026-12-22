@@ -17,6 +17,7 @@ import { useStackOptions } from '@/components/stack-options';
 import { NotificationRouter } from '@/components/notification-router';
 import { OrderWatch } from '@/components/order-watch';
 import { Preloader } from '@/components/preloader';
+import { WidgetSync } from '@/components/widget-sync';
 import { setAnalyticsContext, track } from '@/services/analytics';
 import { installCrashReporting } from '@/services/crash';
 import { installNotificationHandler } from '@/services/notifications';
@@ -24,6 +25,12 @@ import { useRemoteUpdates } from '@/services/updates';
 import { useAccount } from '@/store/account';
 import { useGarage } from '@/store/garage';
 import { appLocale } from '@/i18n/data-locale';
+
+/**
+ * A link straight to a page — a widget, a notification, an address typed —
+ * opens it over the tabs, so there is always a way back into the shop.
+ */
+export const unstable_settings = { anchor: '(tabs)' };
 
 SplashScreen.preventAutoHideAsync();
 /**
@@ -125,6 +132,8 @@ function Shell({ launching }: { launching: boolean }) {
       <AuthMoment />
       {/* Orders that moved and answers that came, said while the app is open. */}
       <OrderWatch />
+      {/* What the home-screen widgets show, kept in step with the app. */}
+      <WidgetSync />
       {Platform.OS !== 'web' ? <NotificationRouter /> : null}
     </>
   );

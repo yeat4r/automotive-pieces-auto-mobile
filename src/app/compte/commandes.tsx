@@ -18,6 +18,7 @@ import { NoOrdersArt } from '@/illustrations/empty-art';
 import { formatDate, formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
 import { useAccount } from '@/store/account';
+import { noteOrder } from '@/services/live-orders';
 import { useOrders, type PlacedOrder } from '@/store/orders';
 
 /**
@@ -53,6 +54,7 @@ export default function OrdersScreen() {
             if (!token) return;
             try {
               out[ref] = await ordersApi.get(ref, token, signal);
+              void noteOrder(out[ref]);
             } catch {
               // This card keeps what the phone remembers.
             }
@@ -179,7 +181,7 @@ function FindRow({ onPress }: { onPress: () => void }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
-  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.four, paddingTop: Spacing.three, gap: Spacing.three },
+  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, gap: 4 },
   card: {
     backgroundColor: C.background,

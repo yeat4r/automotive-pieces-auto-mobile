@@ -16,7 +16,7 @@ import { useI18n } from '@/i18n/provider';
  * Android gets the iPhone's manners, so the two builds are one app: titles
  * centred, and a page that slides in from the side over the one it came
  * from (react-native-screens' `ios_from_right`) instead of Material's fade
- * up from the bottom. In Arabic it slides in from the other side.
+ * up from the bottom.
  */
 const android = Platform.OS === 'android';
 
@@ -34,7 +34,7 @@ export function useStackOptions() {
       headerBackTitle: t('common.back'),
       contentStyle: { backgroundColor: C.background },
       ...(android
-        ? { headerTitleAlign: 'center' as const, animation: rtl ? ('ios_from_left' as const) : ('ios_from_right' as const) }
+        ? { headerTitleAlign: 'center' as const, animation: 'ios_from_right' as const }
         : {}),
     }),
     [rtl, t],

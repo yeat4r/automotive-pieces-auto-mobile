@@ -90,11 +90,11 @@ export function MakeRail() {
 
 const styles = StyleSheet.create({
   wrap: { paddingTop: Spacing.four },
-  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.four },
+  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
   head: { alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, lineHeight: 26, color: C.text },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
-  rail: { gap: Spacing.two, paddingHorizontal: Spacing.four - 4, paddingTop: Spacing.two, paddingBottom: Spacing.two },
+  rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 8, paddingTop: Spacing.two, paddingBottom: Spacing.two },
   badge: { width: 80, alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   skeleton: { width: 64, height: 64, borderRadius: 32 },
   name: { textAlign: 'center' },

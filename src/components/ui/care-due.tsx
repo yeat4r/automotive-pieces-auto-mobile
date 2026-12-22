@@ -3,12 +3,14 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { C, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { C, Elevation, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
-import { careDue, type CareDue } from '@/lib/care';
+import { careDials, careDue, isSoon, type CareDue } from '@/lib/care';
+import { dialFace } from '@/lib/widget-faces';
 import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { useVehicleCare } from '@/store/vehicle-care';
+import { Dial } from './dial';
 import { Text } from './text';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -22,14 +24,10 @@ export function dueText(t: T, due: CareDue): string {
       : t(due.overdue ? 'car.due.insuranceLate' : 'car.due.insurance', { days: due.days });
 }
 
-/** Close enough to say on the home screen: overdue, a date within a month, an oil change within 1 000 km. */
-export function isSoon(due: CareDue): boolean {
-  return due.overdue || (due.kind === 'oil' ? due.km <= 1000 : due.days <= 30);
-}
-
 /**
- * One line on the home screen when the main car has something coming up —
- * from the dates and mileage its owner entered, never a schedule the app
+ * One card on the home screen when the main car has something coming up: its
+ * dial, as on the car's own dashboard (care-panel), and the sentence — from
+ * the dates and mileage its owner entered, never a schedule the app
  * assumed. Nothing entered, or nothing close: nothing shown.
  */
 export function CareDueStrip() {
@@ -46,6 +44,7 @@ export function CareDueStrip() {
   }, [shown]);
   if (!active || soon.length === 0) return null;
   const first = soon[0];
+  const dial = careDials(care).find((d) => d.kind === first.kind);
   return (
     <View style={styles.column}>
       <Pressable
@@ -54,13 +53,10 @@ export function CareDueStrip() {
           track('reminder_tapped', { engineId: active.engineId, kind: first.kind, overdue: Boolean(first.overdue) });
           router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } });
         }}
-        style={({ pressed }) => [
-          styles.strip,
-          { flexDirection: rtl ? 'row-reverse' : 'row', backgroundColor: first.overdue ? C.dangerSurface : C.cautionSurface },
-          pressed && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.strip, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
+        testID="care-strip"
       >
-        <Feather name={first.kind === 'oil' ? 'droplet' : first.kind === 'inspection' ? 'clipboard' : 'shield'} size={18} color={first.overdue ? C.danger : C.text} />
+        {dial ? <Dial dial={dialFace(dial, t)} size={62} /> : null}
         <View style={styles.flex}>
           <Text variant="hint">{`${active.makeName} ${active.modelName}`}</Text>
           <Text variant="body" tone={first.overdue ? C.danger : C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
@@ -75,7 +71,7 @@ export function CareDueStrip() {
 
 const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  strip: { alignItems: 'center', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile },
-  pressed: { opacity: 0.8 },
+  strip: { alignItems: 'center', gap: Spacing.three, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.background, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
+  pressed: { backgroundColor: C.surface },
   flex: { flex: 1, gap: 2 },
 });

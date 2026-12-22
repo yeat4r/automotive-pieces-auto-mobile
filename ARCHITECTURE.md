@@ -2173,3 +2173,69 @@ with a tab bar like the iPhone's liquid glass.
   rows.
 - expo-blur and expo-haptics are native: the Android development build must
   be made again (`eas build --platform android --profile development`).
+
+## 37. A dashboard, in the app and on the home screen (December 22, 2026)
+
+The owner asked for widgets and a better-looking app. Both came out of one
+idea, the car's dashboard: **dials** for the upkeep and a **road** for the
+order, drawn once (`lib/dashboard-art`) and used on the screens and on the
+phone's home screen alike.
+
+**In the app**
+
+- **Dials** (`ui/dial`, `ui/care-panel`): oil, inspection, insurance, what is
+  left of each, from the owner's own numbers. On the garage and the car's
+  page, and the pressing one on Accueil. One not filled in is an empty dial
+  with a plus. A date's dial spans one year: that is how it is drawn, not a
+  claim about how often a car is inspected.
+- **Tracking** opens on a night card: state, day, and the truck driving to
+  where the order is. The dated steps stay under it.
+- **Accueil** starts with the order on its way while there is one
+  (`ui/live-order-card`); the owner's blue part is untouched.
+- Sections, rails and the campaign banner stand on one 16pt gutter.
+- "Retirer du garage" is a quiet red line, no longer a red bar under
+  "Enregistrer".
+- A page opened by a link has the tabs behind it (`anchor` in app/_layout),
+  so a widget or a notification never lands on a dead end.
+
+**Arabic was turned twice.** Rows write their own direction from `rtl`; the
+system also mirrored the app (`forceRTL`, and `dir="rtl"` on the web), which
+stood every row the French way round again. The system's half is off
+(expo-localization in app.json, `I18nManager` in i18n/provider, `direction`
+on the web's body). A language switch needs no restart any more. The system
+headers and iOS 26's own tab bar therefore stay left-to-right in Arabic.
+
+**One live state per order.** `store/live-orders` keeps what the shop last
+said of each order; every screen that reads one tells it (`noteOrder`), the
+watch and the widgets read it (`refreshLiveOrders`). What is kept is in
+`lib/live-order`: state, method, day, hour read. Never a name, number,
+address, price or part: a widget is on a locked phone. An order that leaves
+"Mes commandes", signing out included, leaves here and the home screen too.
+
+**The widgets** (`src/widgets`). What each says is worked out in one place,
+`lib/widget-faces` (tested), as plain strings and numbers: iOS stores them
+where a `null` throws. Then each phone draws its own way:
+
+| | iPhone | Android |
+|---|---|---|
+| Library | `expo-widgets` (SwiftUI) | `react-native-android-widget` |
+| Drawn by | `widgets/ios/*`, text run by iOS with the app closed | `widgets/faces`, also the preview in Compte → Widgets |
+| Sizes | small, medium, lock screen | 2×2 to 4×2, resizable |
+| Days left | thirty entries ahead, counting by themselves | worked out at each redraw |
+| Order's state | when the app is open, and when iOS wakes it (`register.ios`, best effort) | every half hour (`register.android`), the shortest Android allows |
+
+`expo-widgets` also has an Android half; in SDK 57 it is off by default and
+marked experimental, so it is not used. A promised day already past is not
+repeated; "Livrée" stays a day.
+
+An iPhone widget's function sees nothing outside itself. A constant from the
+file, or a tag iOS lacks, is an empty tile on the customer's phone and no
+error anywhere, so `scripts/check-widgets.mjs` compiles each as the app does
+and runs it in the runtime `expo-widgets` ships, in every size, language and
+state (CI runs it). It found one on its first day: `Gauge`'s labels do not
+exist in a widget.
+
+**Not done.** The Live Activity (the order in the Dynamic Island): with the
+app closed only an APNs push can move it, which needs the paid Apple account
+and the website to speak to Apple; without that it would sit on a state that
+is no longer true. Names in the two galleries are French only.

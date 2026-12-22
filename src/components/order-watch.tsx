@@ -1,17 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { ordersApi, type OrderStatus } from '@/api/orders';
 import { questionsApi } from '@/api/questions';
 import { useI18n } from '@/i18n/provider';
+import { statusWord } from '@/lib/order-status';
+import { refreshLiveOrders } from '@/services/live-orders';
 import { mayNotify, pushAvailable } from '@/services/notifications';
-import { useAccount } from '@/store/account';
-import { useOrders } from '@/store/orders';
 import { useQuestions } from '@/store/questions';
-import { deviceStorage } from '@/store/storage';
 import { useToast } from '@/store/toast';
 
 /**
@@ -26,22 +22,10 @@ import { useToast } from '@/store/toast';
  * still on their way and of the questions not answered yet, and says so in
  * a toast with the way to look. Where push already said it, it stays quiet.
  *
- * It remembers the last status it saw for each order (this file's store),
- * so it only speaks about a change — never about the first look.
+ * The last state seen of each order is kept (store/live-orders), so it only
+ * speaks about a change — never about the first look.
  */
 const EVERY_MS = 90_000;
-const RECENT_MS = 90 * 24 * 60 * 60_000;
-const DONE: OrderStatus[] = ['DELIVERED', 'CANCELLED'];
-
-const useSeen = create<{ statuses: Record<string, OrderStatus>; see: (ref: string, s: OrderStatus) => void }>()(
-  persist(
-    (set, get) => ({
-      statuses: {},
-      see: (ref, s) => set({ statuses: { ...get().statuses, [ref]: s } }),
-    }),
-    { name: 'apa-order-watch', storage: createJSONStorage(() => deviceStorage) },
-  ),
-);
 
 export function OrderWatch() {
   const { t } = useI18n();
@@ -65,22 +49,10 @@ export function OrderWatch() {
         const say = (message: string, open: () => void) =>
           useToast.getState().show({ message, tone: 'neutral', action: { label: tRef.current('watch.open'), onPress: open } });
 
-        const seen = useSeen.getState();
-        // Orders are the account's: signed out, there are none to watch.
-        const signedIn = useAccount.getState().status === 'signedIn';
-        const orders = (signedIn ? useOrders.getState().orders : [])
-          .filter((o) => Date.now() - Date.parse(o.placedAt) < RECENT_MS && !DONE.includes(seen.statuses[o.ref]))
-          .slice(0, 10);
-        for (const o of orders) {
-          const key = await useOrders.getState().tokenFor(o.ref);
-          if (!key) continue;
-          const order = await ordersApi.get(o.ref, key).catch(() => null);
-          if (!order) continue;
-          const before = useSeen.getState().statuses[o.ref];
-          useSeen.getState().see(o.ref, order.status);
+        for (const { order, before } of await refreshLiveOrders()) {
           if (before && before !== order.status && !pushed) {
-            say(tRef.current('watch.order', { ref: o.ref, status: tRef.current(`status.${order.status}`) }), () =>
-              router.push({ pathname: '/suivi/[ref]', params: { ref: o.ref } }),
+            say(tRef.current('watch.order', { ref: order.ref, status: tRef.current(statusWord(order.status, order.deliveryMethod)) }), () =>
+              router.push({ pathname: '/suivi/[ref]', params: { ref: order.ref } }),
             );
           }
         }

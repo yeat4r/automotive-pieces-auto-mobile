@@ -38,6 +38,7 @@ import { accountToken, useAccount } from '@/store/account';
 import { useCart } from '@/store/cart';
 import { useCheckout } from '@/store/checkout';
 import { useGarage, vehicleLabel } from '@/store/garage';
+import { noteOrder } from '@/services/live-orders';
 import { useOrders } from '@/store/orders';
 
 /**
@@ -204,6 +205,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
         result.token,
       );
       justPlaced.set(result.ref, result.order);
+      void noteOrder(result.order);
       track('purchase', {
         ref: result.ref,
         total: result.order.total,
