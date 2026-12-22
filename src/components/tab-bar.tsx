@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { Tabs } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   type SharedValue,
@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { LIVE_BLUR, useBlurTarget } from '@/components/blur-target';
+import { LIQUID, LiquidBackdrop, LiquidGlass } from '@/components/liquid';
 import { Text } from '@/components/ui/text';
 import { Brand, C, familyFor, Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
@@ -41,6 +42,8 @@ const SPRING = { damping: 20, stiffness: 260, mass: 0.7 };
 const SWELL_IN = { duration: 120 };
 const SWELL_OUT = { duration: 280 };
 const LANDING = 160;
+/** What the liquid lens calls the bar it slides over. */
+const BAR_BACKDROP = 'tab-bar';
 
 /** Apple's own tab bar where the system has liquid glass (app/(tabs)/_layout); asked once. */
 export const SYSTEM_TAB_BAR = Platform.OS === 'ios' && isLiquidGlassAvailable();
@@ -75,12 +78,14 @@ export function tabBarFootprint(insetBottom: number) {
  * slide: the lens swells under it, follows it, and the tab it is let go over
  * opens.
  *
- * The bar is glass. On Android 12 and later it is blurred live, by the
- * system, over the open tab's content (components/blur-target): what scrolls
- * under it shows through, softened and lightened, with a line of light along
- * its top edge and a soft navy shadow under it — not the grey slab Android's
- * elevation draws. On the web it is a backdrop blur; on older Androids a
- * near-opaque frost.
+ * The bar is glass. On Android 13 and later it is liquid glass
+ * (components/liquid), over the open tab's content (components/blur-target):
+ * what scrolls under it shows through, softened, and bends at the bar's
+ * edge; the lens bends the page, the bar and the tabs it passes over, their
+ * colours parting a little at its corners. Android 12 blurs it live, with a
+ * line of light along its top edge. Either way a soft navy shadow lies under
+ * it — not the grey slab Android's elevation draws. On the web it is a
+ * backdrop blur; on older Androids a near-opaque frost.
  *
  * ## What the hand feels (Android, and iPhones before 26)
  *
@@ -218,40 +223,50 @@ export function TabBar({ state, descriptors, navigation }: TabBarProps) {
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, GAP) }]}>
       <View pointerEvents="box-none" style={styles.line}>
         <View ref={barRef} style={styles.bar} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          <Skin />
-          {width ? (
-            <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
-              <Animated.View style={[StyleSheet.absoluteFill, styles.pill, pillFill]} />
-              <Animated.View style={[StyleSheet.absoluteFill, glass]}>
-                <Lens width={lensW} />
+          <Surface>
+            <Skin />
+            {width ? (
+              <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
+                <Animated.View style={[StyleSheet.absoluteFill, styles.pill, pillFill]} />
+                {LIQUID ? null : (
+                  <Animated.View style={[StyleSheet.absoluteFill, glass]}>
+                    <Lens width={lensW} />
+                  </Animated.View>
+                )}
               </Animated.View>
+            ) : null}
+            <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]} {...pan.panHandlers}>
+              {state.routes.map((route, index) => {
+                const { options } = descriptors[route.key];
+                const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : (options.title ?? route.name);
+                return (
+                  <Tab
+                    key={route.key}
+                    label={label}
+                    accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+                    testID={options.tabBarButtonTestID}
+                    focused={state.index === index}
+                    badge={options.tabBarBadge}
+                    icon={options.tabBarIcon}
+                    place={rtl ? count - 1 - index : index}
+                    slot={slot}
+                    lensW={lensW}
+                    x={x}
+                    grow={grow}
+                    rtl={rtl}
+                    onPress={() => open(index)}
+                    onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+                  />
+                );
+              })}
+            </View>
+          </Surface>
+          {LIQUID && width ? (
+            <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
+              <Animated.View style={[StyleSheet.absoluteFill, styles.lensShadow, glass]} />
+              <LiquidLens />
             </Animated.View>
           ) : null}
-          <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]} {...pan.panHandlers}>
-            {state.routes.map((route, index) => {
-              const { options } = descriptors[route.key];
-              const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : (options.title ?? route.name);
-              return (
-                <Tab
-                  key={route.key}
-                  label={label}
-                  accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-                  testID={options.tabBarButtonTestID}
-                  focused={state.index === index}
-                  badge={options.tabBarBadge}
-                  icon={options.tabBarIcon}
-                  place={rtl ? count - 1 - index : index}
-                  slot={slot}
-                  lensW={lensW}
-                  x={x}
-                  grow={grow}
-                  rtl={rtl}
-                  onPress={() => open(index)}
-                  onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-                />
-              );
-            })}
-          </View>
         </View>
       </View>
     </View>
@@ -327,13 +342,41 @@ function Tab({
   );
 }
 
+/** The bar and its tabs, as something the liquid lens can bend. Elsewhere, just the bar and its tabs. */
+function Surface({ children }: { children: ReactNode }) {
+  if (!LIQUID) return <>{children}</>;
+  return (
+    <LiquidBackdrop backdropName={BAR_BACKDROP} style={StyleSheet.absoluteFill}>
+      {children}
+    </LiquidBackdrop>
+  );
+}
+
 /**
- * The bar's material: on Android 12 and later the system's live blur of the
- * open tab, lightened, with a line of light along the top; elsewhere the
- * frost.
+ * The bar's material: liquid glass on Android 13 and later, the system's live
+ * blur of the open tab on Android 12, lightened, with a line of light along
+ * the top; elsewhere the frost.
  */
 function Skin() {
   const target = useBlurTarget((s) => s.target);
+  const page = useBlurTarget((s) => s.name);
+  const behind = useMemo(() => (page ? [page] : []), [page]);
+  if (LIQUID) {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <LiquidGlass
+          behind={behind}
+          radius={BAR / 2}
+          blur={8}
+          saturation={1.5}
+          refractionHeight={24}
+          refractionAmount={24}
+          tint="rgba(250,250,252,0.6)"
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+    );
+  }
   if (LIVE_BLUR && target) {
     return (
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.glassClip]}>
@@ -352,7 +395,26 @@ function Skin() {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: BAR / 2 }, styles.frost]} />;
 }
 
-/** The lens in flight: white glass with a rim of colour and a shine along its top. */
+/** The lens in flight, in liquid glass: flat and unseen while the pill rests, bending as it swells. */
+function LiquidLens() {
+  const page = useBlurTarget((s) => s.name);
+  const behind = useMemo(() => (page ? [page, BAR_BACKDROP] : [BAR_BACKDROP]), [page]);
+  return (
+    <LiquidGlass
+      behind={behind}
+      swell={SWELL_X}
+      radius={PILL_H / 2}
+      refractionHeight={10}
+      refractionAmount={14}
+      dispersion
+      innerShadow={8}
+      tint="rgba(255,255,255,0.12)"
+      style={StyleSheet.absoluteFill}
+    />
+  );
+}
+
+/** The lens in flight, drawn: white glass with a rim of colour and a shine along its top. */
 function Lens({ width }: { width: number }) {
   const r = PILL_H / 2;
   return (
@@ -439,6 +501,7 @@ const styles = StyleSheet.create({
   },
   lens: { position: 'absolute', top: INSET, left: 0, height: PILL_H },
   pill: { borderRadius: PILL_H / 2, backgroundColor: 'rgba(15,35,82,0.08)' },
+  lensShadow: { borderRadius: PILL_H / 2, boxShadow: '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object,
   lensGlass: {
     ...(Platform.OS === 'web'
       ? ({

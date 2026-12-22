@@ -2239,3 +2239,45 @@ exist in a widget.
 app closed only an APNs push can move it, which needs the paid Apple account
 and the website to speak to Apple; without that it would sit on a state that
 is no longer true. Names in the two galleries are French only.
+
+## 38. Liquid glass on Android (December 22, 2026)
+
+The owner asked for [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+("Backdrop") on Android. The tab bar is made of it: the page bends at the
+bar's edge, and the lens that slides to a tab bends the page, the bar and the
+tabs it passes over.
+
+**Its shaders, not its dependency.** Backdrop is a Jetpack Compose library:
+it bends what Compose draws, and this app is drawn by React Native. Its
+current version is also built with a newer Kotlin and Android SDK than Expo
+SDK 57 uses. So `modules/liquid-glass`, a local Expo module, carries its
+shaders and follows its `LiquidBottomTabs` (order of the effects, sizes,
+strengths) on plain Android views. Apache License 2.0; the notice and the
+licence are in the module.
+
+- `LiquidBackdropView` records its children in a `RenderNode`; the open tab
+  is one (components/blur-target), the bar and its tabs another
+  (components/tab-bar). `LiquidGlassView` draws the backdrops it names,
+  through blur, colour, refraction, shade and rim. JavaScript names them; it
+  draws nothing and is not called while the glass moves.
+- The glass looks before each frame: something new in a backdrop, or either
+  of them moved, and it redraws in that frame. Nothing moves, nothing is
+  asked for.
+- The lens needs no animated prop: it reads how far the view is scaled. At
+  its own size it is flat and draws nothing; at `1 + swell` it is glass.
+- A glass inside a backdrop it names would draw itself without end: that
+  backdrop is skipped. So nothing *in* a page can be glass over that page;
+  only what floats above it.
+- The bar's white (60 %) keeps navy labels above 4.5:1 over black.
+
+**Where.** Android 13 and later, in a build that has the module. Android 12
+keeps the live blur of §36, older ones and Expo Go the drawn frost. iPhones
+are not concerned: theirs is Apple's.
+
+**Checked here** without an Android SDK or a phone. The Kotlin compiles
+against the framework's own classes, and ran under Robolectric with its
+native graphics: the glass draws where it should, a flat lens leaves no pixel
+changed, nothing is redrawn while nothing moves, a backdrop can leave and come
+back, a glass inside its own backdrop does not loop. That runtime has no
+refraction effect, so the shaders were compiled and drawn apart, in CanvasKit,
+over the app's screens, dark ones included. Not seen on a phone yet.

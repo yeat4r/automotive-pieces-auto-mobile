@@ -33,6 +33,10 @@ the website with `npm run dev:lan`, and `npx expo start` here; the app finds
 both on the Wi-Fi. Start Metro with `npm run start:dev` for this build; `npm start` serves Expo
 Go (the iPhone).
 
+On Android 13 and later the tab bar is liquid glass (`modules/liquid-glass`).
+It is native code: an APK made before it was added, and Expo Go, show the
+frosted bar instead. Make a new one with the command above.
+
 Push on Android needs Firebase: create a project, add an Android app with the
 package `tn.automotivepiecesauto.app.dev`, put its `google-services.json` at
 the root of this repository, and upload the service-account key with
