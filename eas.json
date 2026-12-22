@@ -16,6 +16,11 @@
       "android": { "buildType": "apk" },
       "env": { "APP_ENV": "preview" }
     },
+    "apk": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "APP_ENV": "production" }
+    },
     "production": {
       "autoIncrement": true,
       "env": { "APP_ENV": "production" }

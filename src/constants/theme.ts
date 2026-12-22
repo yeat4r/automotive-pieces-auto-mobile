@@ -339,7 +339,7 @@ export const Elevation = {
  * screens should use that rather than this constant directly.
  *
  * The bar (components/tab-bar) is 66 tall, with 4 above it and at least 12
- * below — the room that lets it read as lifted off the edge.
+ * below, more on Android — the room that lets it read as lifted off the edge.
  */
 export const TabBarHeight = 82;
 

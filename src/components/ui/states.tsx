@@ -1,6 +1,7 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { ApiFailure } from '@/api/client';
+import { API_BASE_URL, APP_ENV } from '@/constants/config';
 import { C, Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -74,6 +75,13 @@ export function Failed({ failure, onRetry }: { failure: ApiFailure; onRetry: () 
       <Text variant="hint" style={styles.centred}>
         {t(body)}
       </Text>
+      {/* A build that reads the shop on the developer's machine says where it
+          looked: it is nearly always the website that is not running. */}
+      {APP_ENV === 'development' && title === 'state.offlineTitle' ? (
+        <Text variant="hint" selectable style={styles.centred}>
+          {`${API_BASE_URL}\nnpm run dev:lan`}
+        </Text>
+      ) : null}
       <Button label={t('state.retry')} onPress={onRetry} variant="secondary" style={styles.retry} />
     </View>
   );

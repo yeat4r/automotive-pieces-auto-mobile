@@ -2304,3 +2304,21 @@ What it changed in the code:
 - **Types.** A ref is typed by its instance (`TextInputInstance`,
   `ScrollViewInstance`, `HostInstance`), styles are read-only.
 - **Node** 22.13, 24.3 or 26 is the oldest that runs the tools.
+
+## 40. An Android app that stands on its own (December 22, 2026)
+
+The owner installed the APK and got no shop and no widgets. The only APK this
+repository could make was the development one, which fetches its code from a
+computer; the production profile makes a Play Store bundle, which a phone
+cannot install.
+
+- `apk` in `eas.json`: the production app, as an installable file. Same
+  identifier, same live shop.
+- `google-services.json` is used only when it names the build's identifier
+  (`app.config.ts`): Gradle refuses the whole build otherwise.
+- A development build that cannot reach the shop shows the address it tried.
+
+**The bar was too low.** It rested on Android's navigation, touching the three
+buttons. It now floats 12 above them, never less than 28 from the edge, with
+iOS 26's 21 at the sides (16 under 360 wide). `tabBarFootprint` carries it to
+every screen; the toast reads it too.

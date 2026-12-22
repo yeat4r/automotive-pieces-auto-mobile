@@ -24,7 +24,21 @@ Node 22.13, 24.3 or later. If the iPhone says *Project is incompatible with
 this version of Expo Go*, the store has moved Expo Go to the next SDK and this
 app must follow (ARCHITECTURE §39).
 
-### On an Android phone, as a real app (push included)
+### On an Android phone, as a real app: without a computer
+
+```bash
+npx eas-cli build --platform android --profile apk
+```
+
+Open the link EAS gives on the phone and install. Everything is inside: the
+code, the widgets, the liquid glass. It reads **the live shop**, so an order
+placed in it is a real order; nothing needs to run at home.
+
+### On an Android phone, for development (push included)
+
+A shell: its code comes from Metro and its shop from the website on the same
+computer. With neither running it opens on nothing, and its widgets stay
+empty, because a widget is drawn by that same code.
 
 ```bash
 npm install -g eas-cli && eas login

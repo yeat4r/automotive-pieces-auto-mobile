@@ -2,7 +2,7 @@ import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { Tabs } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, View, type HostInstance } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -28,6 +28,14 @@ type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tab
 export const BAR = 66;
 export const GAP = 12;
 export const TOP = Spacing.one;
+/**
+ * The least room under the bar on Android. An iPhone keeps its home
+ * indicator's 34pt there; an Android phone may report nothing at all.
+ */
+const LOW = 28;
+/** iOS 26's own margin at the sides; a phone too narrow for it keeps 16. */
+const SIDE = 21;
+const NARROW = 360;
 /** The pill's inset from the bar's edge, all round, at rest. */
 const INSET = 4;
 const PILL_H = BAR - INSET * 2;
@@ -59,7 +67,20 @@ export const SYSTEM_TAB_BAR = Platform.OS === 'ios' && isLiquidGlassAvailable();
  */
 export function tabBarFootprint(insetBottom: number) {
   if (SYSTEM_TAB_BAR) return insetBottom;
-  return TOP + BAR + Math.max(insetBottom, GAP);
+  return TOP + BAR + barLift(insetBottom);
+}
+
+/**
+ * How far the drawn bar sits from the bottom of the screen.
+ *
+ * On an iPhone the inset is already generous (34pt), and the bar rests on it.
+ * Android's is exactly its navigation — a line, or three buttons 48dp tall —
+ * so a bar resting on it touched the buttons (the owner, December 2026: "so
+ * low in Android, unlike iPhone"). There it floats a gap above them.
+ */
+function barLift(insetBottom: number) {
+  if (Platform.OS === 'ios') return Math.max(insetBottom, GAP);
+  return Math.max(insetBottom + GAP, LOW);
 }
 
 /**
@@ -107,6 +128,7 @@ export function tabBarFootprint(insetBottom: number) {
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
   const { rtl } = useI18n();
   const [width, setWidth] = useState(0);
   const count = state.routes.length;
@@ -220,7 +242,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
   const glass = useAnimatedStyle(() => ({ opacity: grow.value }));
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, GAP) }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: barLift(insets.bottom), paddingHorizontal: screen.width < NARROW ? Spacing.three : SIDE }]}>
       <View pointerEvents="box-none" style={styles.line}>
         <View ref={barRef} style={styles.bar} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
           <Surface>
@@ -456,7 +478,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: Spacing.three,
     paddingTop: TOP,
   },
   line: {

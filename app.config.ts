@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
@@ -18,7 +18,8 @@ import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
  *   preview     — internal builds for testers, against a staging shop on its
  *                 own Neon branch. API_BASE_URL is required, and refused if
  *                 it is the production address.
- *   production  — the store builds. The live shop, always.
+ *   production  — the store builds, and the installable copy of the same app
+ *                 (`apk` in eas.json). The live shop, always.
  *
  * Each environment has its own bundle identifier, so a tester can hold the
  * preview and the store app side by side and never confuse their data.
@@ -31,6 +32,19 @@ import { withEntitlementsPlist, type ConfigPlugin } from 'expo/config-plugins';
 const PRODUCTION_API = 'https://automotive-pieces-auto.vercel.app';
 const BASE_ID = 'tn.automotivepiecesauto.app';
 const GOOGLE_SERVICES = './google-services.json';
+
+/**
+ * Firebase's file, when it knows this build's identifier. The development app
+ * and the shop's have one each; Gradle stops the whole build on a file that
+ * lacks the one it is building, so such a file is left out and push with it.
+ */
+function googleServices(id: string): { googleServicesFile?: string } {
+  if (!existsSync(GOOGLE_SERVICES)) return {};
+  const file = JSON.parse(readFileSync(GOOGLE_SERVICES, 'utf8')) as { client?: { client_info?: { android_client_info?: { package_name?: string } } }[] };
+  if (file.client?.some((c) => c.client_info?.android_client_info?.package_name === id)) return { googleServicesFile: GOOGLE_SERVICES };
+  console.warn(`google-services.json does not know ${id}: this build has no push. Add the app in Firebase and download the file again.`);
+  return {};
+}
 
 type AppEnv = 'development' | 'preview' | 'production';
 
@@ -155,7 +169,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // Push on Android goes through Firebase (FCM). The owner downloads
       // google-services.json from their Firebase project and drops it at the
       // root; without it the build still works, only push stays off.
-      ...(existsSync(GOOGLE_SERVICES) ? { googleServicesFile: GOOGLE_SERVICES } : {}),
+      ...googleServices(id),
     },
     plugins: [...(freeTeam ? [withoutPush as unknown as string] : []), ...(config.plugins ?? []), 'expo-background-task', iosWidgets(id), androidWidgets()],
     extra: {

@@ -4,6 +4,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SYSTEM_TAB_BAR, tabBarFootprint } from '@/components/tab-bar';
 import { Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, TabBarHeight, Tap, ZIndex } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
 import { useToast } from '@/store/toast';
@@ -44,7 +45,7 @@ export function ToastHost() {
   if (!toast) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { bottom: insets.bottom + TabBarHeight + Spacing.two }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { bottom: (SYSTEM_TAB_BAR ? insets.bottom + TabBarHeight : tabBarFootprint(insets.bottom)) + Spacing.two }]}>
       <Animated.View
         key={toast.id}
         entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
