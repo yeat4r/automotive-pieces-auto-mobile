@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { C, Radius, Spacing, Tap } from '@/constants/theme';
+import { Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
@@ -44,6 +45,8 @@ export function ListRow({
   /** Marks the row the app currently answers for. Not a hover state. */
   selected?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
 
   return (
@@ -51,7 +54,7 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={[title, subtitle, note].filter(Boolean).join(', ')}
       onPress={onPress}
-      android_ripple={{ color: 'rgba(15,35,82,0.08)', foreground: true }}
+      android_ripple={{ color: C.ripple, foreground: true }}
       style={({ pressed }) => [
         styles.row,
         { flexDirection: rtl ? 'row-reverse' : 'row' },
@@ -85,7 +88,7 @@ export function ListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   row: {
     minHeight: 64,
     alignItems: 'center',
@@ -104,7 +107,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
     borderRadius: Radius.chip,
-    backgroundColor: C.background,
+    backgroundColor: C.raised,
   },
   selected: {
     borderWidth: 1.5,
@@ -113,6 +116,6 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: C.surfacePressed,
   },
-});
+}));
 
 export const ROW_MIN_HEIGHT = Math.max(64, Tap.min);

@@ -2,18 +2,19 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiError, type ApiFailure } from '@/api/client';
 import { staffApi, type ProductDetail, type Supply } from '@/api/staff';
-import { Card, FilterChips, Tag, ToggleRow, staffStyles } from '@/components/staff/kit';
+import { Card, FilterChips, Tag, ToggleRow, useStaffStyles } from '@/components/staff/kit';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, C, Radius, Spacing, Tap } from '@/constants/theme';
+import { Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -59,6 +60,9 @@ function parseCount(raw: string): number | null {
 }
 
 function Editor({ product, onChange }: { product: ProductDetail; onChange: (p: ProductDetail) => void }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const toast = useToast((s) => s.show);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
@@ -197,7 +201,7 @@ function Editor({ product, onChange }: { product: ProductDetail; onChange: (p: P
                   <Image source={{ uri: `${API_BASE_URL}${img.url}` }} style={styles.photoImg} contentFit="cover" />
                   {i === 0 ? (
                     <View style={styles.primaryBadge}>
-                      <Text variant="hint" tone={Brand.navy900}>
+                      <Text variant="hint" tone={C.onAccent}>
                         {t('staff.p.primary')}
                       </Text>
                     </View>
@@ -346,6 +350,8 @@ function moveLabel(reason: string, t: (k: DictKey) => string) {
 }
 
 function StepButton({ icon, label, onPress }: { icon: 'minus' | 'plus'; label: string; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -358,7 +364,7 @@ function StepButton({ icon, label, onPress }: { icon: 'minus' | 'plus'; label: s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   between: { justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   gap: { gap: Spacing.two },
@@ -373,7 +379,7 @@ const styles = StyleSheet.create({
     borderRadius: Tap.primary / 2,
     borderWidth: 1,
     borderColor: C.border,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 2,
@@ -382,4 +388,4 @@ const styles = StyleSheet.create({
   moves: { gap: 4, marginTop: Spacing.one },
   ltr: { writingDirection: 'ltr' },
   sheet: { gap: Spacing.two, paddingBottom: Spacing.two },
-});
+}));

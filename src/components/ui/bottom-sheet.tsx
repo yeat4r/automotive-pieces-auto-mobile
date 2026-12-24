@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } fr
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Border, C, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
@@ -46,6 +47,8 @@ export function BottomSheet({
   title: string;
   children: React.ReactNode;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { t, rtl } = useI18n();
   const flat = useReduceMotion();
@@ -132,6 +135,8 @@ export function SheetAction({
   tone?: 'default' | 'danger';
   separated?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const colour = tone === 'danger' ? C.danger : C.text;
 
@@ -161,7 +166,7 @@ export function SheetAction({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   backdrop: {
     position: 'absolute',
     top: 0,
@@ -170,7 +175,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     // Navy rather than black: the shop's own dark, so the sheet reads as part
     // of the app rather than as an OS dialog dropped on top of it.
-    backgroundColor: 'rgba(8, 22, 51, 0.45)',
+    backgroundColor: C.scrim,
   },
   dock: {
     flex: 1,
@@ -180,7 +185,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     borderTopLeftRadius: Radius.sheet,
     borderTopRightRadius: Radius.sheet,
     paddingHorizontal: Spacing.three,
@@ -224,4 +229,4 @@ const styles = StyleSheet.create({
   },
   actionPressed: { backgroundColor: C.surface },
   actionLabel: { flex: 1 },
-});
+}));

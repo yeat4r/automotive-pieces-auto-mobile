@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { PinMap } from '@/components/ui/pin-map';
 import { Text } from '@/components/ui/text';
-import { C, Spacing, Tap } from '@/constants/theme';
+import { Spacing, Tap } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { describe, locate, type Place } from '@/lib/locate';
@@ -33,6 +34,7 @@ export function PinPicker({
   onConfirm: (pin: LatLng, place: Place | null) => void;
   onRemove?: () => void;
 }) {
+  const { C } = useTheme();
   const { t, rtl } = useI18n();
   const [center, setCenter] = useState<LatLng>(initial ?? (governorate ? GOVERNORATE_CENTRES[governorate] : undefined) ?? GOVERNORATE_CENTRES.Tunis);
   const [region, setRegion] = useState<string | null>(null);

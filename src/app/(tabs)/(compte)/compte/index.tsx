@@ -2,14 +2,15 @@ import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { AccountIcon, type AccountIconName } from '@/illustrations/account-icons';
 import { localeMeta, locales } from '@/i18n/locales';
@@ -42,6 +43,8 @@ import { host as widgets } from '@/widgets/host';
  * app's version, which that screen also showed, sits at the foot.
  */
 export default function AccountScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const tabBarSpace = useTabBarSpace();
   const { t, rtl, locale, setLocale, needsRestartForRTL } = useI18n();
   const router = useRouter();
@@ -322,6 +325,8 @@ function Row({
   onPress: () => void;
   last?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
@@ -349,7 +354,7 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -379,7 +384,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Brand.gold500,
     borderWidth: 2,
-    borderColor: Brand.white,
+    borderColor: C.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -411,4 +416,4 @@ const styles = StyleSheet.create({
   },
   policies: { textAlign: 'center', paddingTop: Spacing.four },
   sheet: { gap: Spacing.three, paddingBottom: Spacing.two },
-});
+}));

@@ -9,7 +9,8 @@ import { Screen } from '@/components/ui/screen';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Tile } from '@/components/ui/tile';
-import { C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /**
@@ -106,6 +107,8 @@ export function PickerScreen<T>({
    */
   lead?: React.ReactNode;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const [filter, setFilter] = useState('');
 
@@ -278,10 +281,11 @@ export function PickerScreen<T>({
 
 /** Air between cards. Replaces the hairline the rows used to be split by. */
 function Gap() {
+  const styles = useStyles();
   return <View style={styles.gap} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: {
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
@@ -321,7 +325,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.two,
   },
-});
+}));
 
 /**
  * A guided setup, not a form: three segments that fill as the customer goes
@@ -330,6 +334,8 @@ const styles = StyleSheet.create({
  * chosen and take the customer back to it.
  */
 function StepProgress({ steps }: { steps: TrailStep[] }) {
+  const { C } = useTheme();
+  const progress = useProgress();
   const { t, rtl } = useI18n();
   const at = Math.max(0, steps.findIndex((s) => s.state === 'current'));
   const shown = rtl ? [...steps].reverse() : steps;
@@ -347,9 +353,9 @@ function StepProgress({ steps }: { steps: TrailStep[] }) {
   );
 }
 
-const progress = StyleSheet.create({
+const useProgress = themed(({ C }) => ({
   wrap: { gap: Spacing.one, paddingBottom: Spacing.two },
   bar: { gap: 6 },
   seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.border },
   segOn: { backgroundColor: C.accent },
-});
+}));

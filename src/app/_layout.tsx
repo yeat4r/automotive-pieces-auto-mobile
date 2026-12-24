@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '@/components/ui/toast';
 import { AddFlightHost } from '@/components/add-flight';
 import { useAppFonts } from '@/hooks/use-app-fonts';
+import { ThemeProvider, useTheme } from '@/hooks/use-theme';
 import { I18nProvider } from '@/i18n/provider';
 import { catalogueApi } from '@/api/catalogue';
 import { promotionsApi } from '@/api/promotions';
@@ -23,6 +24,7 @@ import { installCrashReporting } from '@/services/crash';
 import { installNotificationHandler } from '@/services/notifications';
 import { useRemoteUpdates } from '@/services/updates';
 import { useAccount } from '@/store/account';
+import { useAppearance } from '@/store/appearance';
 import { useGarage } from '@/store/garage';
 import { appLocale } from '@/i18n/data-locale';
 
@@ -51,20 +53,25 @@ installNotificationHandler();
  * a screen rendered before the fonts land comes up in the system face and
  * re-flows a moment later, and one rendered before the locale is read comes
  * up in French and re-flows into Arabic. The splash screen stays up until
- * both are done, which is the one thing it is for.
+ * both are done, which is the one thing it is for. Day or night is the same:
+ * read before the first screen, or an app kept dark opens on a white flash.
  */
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <I18nProvider>
-        <App />
-      </I18nProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <App />
+        </I18nProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
 function App() {
-  const fontsSettled = useAppFonts();
+  const fontsIn = useAppFonts();
+  const hourKnown = useAppearance((s) => s.hydrated);
+  const settled = fontsIn && hourKnown;
   useRemoteUpdates();
   const [launched, setLaunched] = useState(automated);
   const [warm, setWarm] = useState(false);
@@ -80,8 +87,8 @@ function App() {
   // Without the launch screen, the native splash goes when the fonts are in;
   // with it, the launch screen takes over on its first frame (onShown below).
   useEffect(() => {
-    if (automated && fontsSettled) void SplashScreen.hideAsync();
-  }, [fontsSettled]);
+    if (automated && settled) void SplashScreen.hideAsync();
+  }, [settled]);
 
   // Once per launch: is the saved account still signed in, and the funnel's first step.
   useEffect(() => {
@@ -96,14 +103,14 @@ function App() {
   }, []);
 
   const preloader = !launched ? (
-    <Preloader ready={fontsSettled && warm} onShown={() => void SplashScreen.hideAsync()} onDone={() => setLaunched(true)} />
+    <Preloader ready={settled && warm} onShown={() => void SplashScreen.hideAsync()} onDone={() => setLaunched(true)} />
   ) : null;
 
   // The launch screen keeps one place in the tree from the first frame to
   // the last, so the app arriving underneath it does not restart it.
   return (
     <>
-      {fontsSettled ? <Shell launching={!launched} /> : null}
+      {settled ? <Shell launching={!launched} /> : null}
       {preloader}
     </>
   );
@@ -111,13 +118,15 @@ function App() {
 
 function Shell({ launching }: { launching: boolean }) {
   const stackOptions = useStackOptions();
+  const { dark } = useTheme();
   return (
     <>
-      {/* Headers are white, as in the reference, so the clock is dark. The
-          home screen's night road asks for light while it is focused. While
-          the launch screen is still over the app, its night wins: this one
-          mounts after the launch screen's and would otherwise be on top. */}
-      <StatusBar style={launching ? 'light' : 'dark'} />
+      {/* By day headers are white, as in the reference, so the clock is
+          dark. The home screen's evening road asks for light while it is
+          focused. While the launch screen is still over the app, its night
+          wins: this one mounts after the launch screen's and would
+          otherwise be on top. */}
+      <StatusBar style={launching || dark ? 'light' : 'dark'} />
       <Stack screenOptions={stackOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         {/* The staff screens bring their own stack and headers. */}

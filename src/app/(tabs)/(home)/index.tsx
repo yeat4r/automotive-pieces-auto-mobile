@@ -21,7 +21,8 @@ import { MakeLogo } from '@/components/ui/make-logo';
 import { LiveOrderCard } from '@/components/ui/live-order-card';
 import { MakeRail } from '@/components/ui/make-rail';
 import { useVehicleLine } from '@/components/ui/vehicle-card';
-import { Brand, C, Elevation, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { NavCar } from '@/illustrations/vehicle';
@@ -55,6 +56,8 @@ const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
  * are some (its dot), the orders and their steps otherwise.
  */
 export default function HomeScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const onboarded = useOnboarding((s) => s.done);
   const onboardingRead = useOnboarding((s) => s.hydrated);
   const router = useRouter();
@@ -160,7 +163,7 @@ export default function HomeScreen() {
                   <MakeLogo name={active.makeName} slug={active.makeSlug} size={38} lifted={false} />
                 ) : (
                   <View style={styles.vehicleIcon}>
-                    <NavCar size={18} color={Brand.navy900} />
+                    <NavCar size={18} color={C.text} />
                   </View>
                 )}
                 <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
@@ -275,7 +278,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: Brand.navy950 },
   flex: { flex: 1, minWidth: 0 },
   hero: { overflow: 'hidden', backgroundColor: Brand.navy950 },
@@ -331,7 +334,7 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     overflow: 'hidden',
-    backgroundColor: Brand.white,
+    backgroundColor: C.disc,
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
@@ -342,4 +345,4 @@ const styles = StyleSheet.create({
   catName: { textAlign: 'center' },
   adviceWrap: { marginTop: Spacing.four },
   block: { paddingTop: Spacing.four },
-});
+}));

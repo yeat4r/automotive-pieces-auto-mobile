@@ -3,6 +3,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { SYSTEM_TAB_BAR, TabBar } from '@/components/tab-bar';
 import { Brand, familyFor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { TabIcon } from '@/illustrations/tab-icons';
 import { useI18n } from '@/i18n/provider';
 import { useCartCount } from '@/store/cart';
@@ -48,26 +49,37 @@ import { useCartCount } from '@/store/cart';
  * pass used `disc`, a brake rotor, and nobody read it as a garage — and a
  * set mixing Feather with two drawings of our own never quite matched.
  * The system's bar takes pictures, so the same drawings are rendered to PNG
- * (scripts/make-tab-icons.mjs) and shown in their own colours.
+ * (scripts/make-tab-icons.mjs) and shown in their own colours — two sets of
+ * them, for the day and for the night.
  */
 
 /** Apple's own tab bar where the system has liquid glass (components/tab-bar). */
 const SYSTEM_BAR = SYSTEM_TAB_BAR;
 
-const ICONS = {
+const DAY_ICONS = {
   home: { default: require('@/assets/images/tabs/home.png'), selected: require('@/assets/images/tabs/home-on.png') },
   catalogue: { default: require('@/assets/images/tabs/catalogue.png'), selected: require('@/assets/images/tabs/catalogue-on.png') },
   garage: { default: require('@/assets/images/tabs/garage.png'), selected: require('@/assets/images/tabs/garage-on.png') },
   cart: { default: require('@/assets/images/tabs/cart.png'), selected: require('@/assets/images/tabs/cart-on.png') },
   account: { default: require('@/assets/images/tabs/account.png'), selected: require('@/assets/images/tabs/account-on.png') },
 };
+const NIGHT_ICONS: typeof DAY_ICONS = {
+  home: { default: require('@/assets/images/tabs/home-night.png'), selected: require('@/assets/images/tabs/home-on-night.png') },
+  catalogue: { default: require('@/assets/images/tabs/catalogue-night.png'), selected: require('@/assets/images/tabs/catalogue-on-night.png') },
+  garage: { default: require('@/assets/images/tabs/garage-night.png'), selected: require('@/assets/images/tabs/garage-on-night.png') },
+  cart: { default: require('@/assets/images/tabs/cart-night.png'), selected: require('@/assets/images/tabs/cart-on-night.png') },
+  account: { default: require('@/assets/images/tabs/account-night.png'), selected: require('@/assets/images/tabs/account-on-night.png') },
+};
+
 export default function TabsLayout() {
   return SYSTEM_BAR ? <SystemTabs /> : <DrawnTabs />;
 }
 
 /** iOS 26 and later: the system's tab bar. */
 function SystemTabs() {
+  const { C, dark } = useTheme();
   const { t, rtl } = useI18n();
+  const ICONS = dark ? NIGHT_ICONS : DAY_ICONS;
   const cartCount = useCartCount();
   const tabs = [
     { name: '(home)', label: t('tab.home'), icon: ICONS.home },
@@ -79,12 +91,12 @@ function SystemTabs() {
 
   return (
     <NativeTabs
-      tintColor={Brand.navy900}
+      tintColor={C.text}
       // White figures on the shop's red: iOS sets a badge's text in white, and white on gold would not read.
       badgeBackgroundColor={Brand.red600}
       labelStyle={{
-        default: { color: Brand.navy900, fontFamily: familyFor('bodyMedium', rtl), fontSize: 11 },
-        selected: { color: Brand.navy900, fontFamily: familyFor('display', rtl), fontSize: 11 },
+        default: { color: C.text, fontFamily: familyFor('bodyMedium', rtl), fontSize: 11 },
+        selected: { color: C.text, fontFamily: familyFor('display', rtl), fontSize: 11 },
       }}
     >
       {tabs.map((tab) => (

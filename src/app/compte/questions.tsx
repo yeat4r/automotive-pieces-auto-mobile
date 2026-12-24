@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { questionsApi, type Question } from '@/api/questions';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,8 @@ import { QuestionThread, useWhen } from '@/components/ui/question-thread';
 import { Failed, Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
-import { Border, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
@@ -45,6 +46,7 @@ function groupOf({ asked, live }: Row): Group {
 }
 
 export default function QuestionsScreen() {
+  const styles = useStyles();
   const { t } = useI18n();
   const router = useRouter();
   const asked = useQuestions((s) => s.questions);
@@ -109,6 +111,7 @@ export default function QuestionsScreen() {
 }
 
 function Groups({ rows }: { rows: Row[] }) {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   // Grouped once, as loaded: marking an answer read must not move its card.
   const byGroup = new Map<Group, Row[]>();
@@ -139,6 +142,8 @@ function Groups({ rows }: { rows: Row[] }) {
  * its icon, the thread, and — for an order — the way to it.
  */
 function QuestionCard({ row: { asked: a, live }, fresh }: { row: Row; fresh: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const said = useWhen();
@@ -193,7 +198,7 @@ function QuestionCard({ row: { asked: a, live }, fresh }: { row: Row; fresh: boo
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   empty: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.four },
@@ -205,7 +210,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     borderWidth: Border.thin,
     borderColor: C.border,
   },
@@ -225,4 +230,4 @@ const styles = StyleSheet.create({
   },
   linkText: { fontSize: 14, lineHeight: 20, color: C.text },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -11,7 +11,8 @@ import { MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
 import { Night } from '@/components/ui/night';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
@@ -34,6 +35,8 @@ import { track } from '@/services/analytics';
  * a service schedule the app assumed.
  */
 export default function VehicleScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { engine } = useLocalSearchParams<{ engine: string }>();
   const { t, rtl } = useI18n();
   const router = useRouter();
@@ -144,7 +147,7 @@ export default function VehicleScreen() {
             <MakeLogo name={vehicle.makeName} slug={vehicle.makeSlug} size={72} />
             <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
               <Text style={[styles.name, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{`${vehicle.makeName} ${vehicle.modelName}`}</Text>
-              <Text variant="body" tone="#c7d1e3" style={align}>
+              <Text variant="body" tone={C.textOnNavy} style={align}>
                 {ltr(vehicle.engineName)}
               </Text>
               {isMain ? (
@@ -167,7 +170,7 @@ export default function VehicleScreen() {
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/famille/[family]', params: { family: 'lubrifiant' } })}
               style={[row, styles.oil]}
-              pressedStyle={{ backgroundColor: '#e3eaf6' }}
+              pressedStyle={{ backgroundColor: C.surfacePressed }}
               scaleTo={0.98}
             >
               <Feather name="droplet" size={18} color={C.text} />
@@ -271,13 +274,13 @@ export default function VehicleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   gone: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1 },
-  hero: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: Brand.navy900 },
+  hero: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: C.surfaceBrand },
   watermark: { position: 'absolute', top: -16, opacity: 0.07 },
   name: { fontSize: 22, lineHeight: 28, color: Brand.white },
   mainPill: { alignItems: 'center', gap: 4, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.pill, backgroundColor: C.successSurface },
@@ -291,4 +294,4 @@ const styles = StyleSheet.create({
   pair: { gap: Spacing.two },
   remind: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface },
   actions: { gap: Spacing.two, marginTop: Spacing.three },
-});
+}));

@@ -1,7 +1,8 @@
 import { useRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 
-import { C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
@@ -26,6 +27,8 @@ export function FilterField({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl, t } = useI18n();
   const input = useRef<TextInputInstance>(null);
 
@@ -89,7 +92,7 @@ export function fold(value: string): string {
     .trim();
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   wrap: {
     alignItems: 'center',
     backgroundColor: C.surface,
@@ -112,4 +115,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

@@ -14,7 +14,8 @@ import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
@@ -66,6 +67,8 @@ export default function ReturnScreen() {
 }
 
 function ReturnForm({ order }: { order: Order }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale, rtl } = useI18n();
   const router = useRouter();
   const settings = useShopSettings();
@@ -325,7 +328,7 @@ function ReturnForm({ order }: { order: Order }) {
                     onPress={() => setWish(w)}
                     style={({ pressed }) => [styles.wish, wish === w && styles.wishOn, pressed && styles.pressed]}
                   >
-                    <Text variant="body" tone={wish === w ? Brand.white : C.text} style={styles.strong}>
+                    <Text variant="body" tone={wish === w ? C.onInk : C.text} style={styles.strong}>
                       {t(`returns.wish.${w}`)}
                     </Text>
                   </Pressable>
@@ -361,6 +364,7 @@ function ReturnForm({ order }: { order: Order }) {
 }
 
 function Section({ n, title }: { n: number; title: string }) {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   return (
     <View style={[styles.section, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="header" accessibilityLabel={`${t('returns.form.step', { n })}, ${title}`}>
@@ -372,7 +376,7 @@ function Section({ n, title }: { n: number; title: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   centre: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
@@ -381,13 +385,13 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   centred: { textAlign: 'center' },
   section: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
-  sectionNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.surfaceBrand, alignItems: 'center', justifyContent: 'center' },
-  sectionNumText: { color: Brand.white, fontSize: 14, lineHeight: 18 },
+  sectionNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  sectionNumText: { color: C.onInk, fontSize: 14, lineHeight: 18 },
   sectionTitle: { fontSize: 19, lineHeight: 24, color: C.text },
   sub: { fontSize: 16, lineHeight: 21, color: C.text, marginTop: Spacing.one },
   list: { gap: Spacing.two },
   line: { alignItems: 'center', gap: Spacing.three, padding: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.surface },
-  art: { width: 44, height: 44, borderRadius: Radius.tile, backgroundColor: C.background, alignItems: 'center', justifyContent: 'center' },
+  art: { width: 44, height: 44, borderRadius: Radius.tile, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
   reason: {
     alignItems: 'flex-start',
     gap: Spacing.three,
@@ -396,14 +400,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     borderWidth: 1.5,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
-  reasonOn: { borderColor: C.surfaceBrand, backgroundColor: C.surface },
-  reasonClosed: { backgroundColor: C.background, borderStyle: 'dashed' },
+  reasonOn: { borderColor: C.ink, backgroundColor: C.surface },
+  reasonClosed: { backgroundColor: 'transparent', borderStyle: 'dashed' },
   pressed: { backgroundColor: C.surfacePressed },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.textFaint, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  radioOn: { borderColor: C.surfaceBrand },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.surfaceBrand },
+  radioOn: { borderColor: C.ink },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink },
   ours: { alignItems: 'flex-start', gap: 6, paddingTop: 4 },
   policyBox: { alignItems: 'flex-start', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface },
   policyOurs: { backgroundColor: C.successSurface },
@@ -432,10 +436,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: C.border,
   },
-  wishOn: { backgroundColor: C.surfaceBrand, borderColor: C.surfaceBrand },
+  wishOn: { backgroundColor: C.ink, borderColor: C.ink },
   check: { alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.tile, borderWidth: 1.5, borderColor: C.border },
-  checkOn: { borderColor: C.surfaceBrand, backgroundColor: C.surface },
+  checkOn: { borderColor: C.ink, backgroundColor: C.surface },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: C.textFaint, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.surfaceBrand, borderColor: C.surfaceBrand },
-  sentBadge: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.success, alignItems: 'center', justifyContent: 'center' },
-});
+  boxOn: { backgroundColor: C.ink, borderColor: C.ink },
+  sentBadge: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
+}));

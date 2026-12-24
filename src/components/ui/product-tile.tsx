@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
 import { useGarage } from '@/store/garage';
-import { Brand, C, Elevation, familyFor, Radius, Spacing } from '@/constants/theme';
+import { Brand, familyFor, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
@@ -28,16 +29,18 @@ import { Text } from './text';
  * button, never inside it, and absent for a part that cannot be bought or
  * is known not to fit (that one needs the product page's explanation).
  */
-const STOCK: Record<Product['availability'], { tone: string; key: DictKey }> = {
-  IN_STOCK: { tone: C.success, key: 'stock.inStock' },
-  ON_ORDER: { tone: C.cautionText, key: 'stock.onOrder' },
-  UNAVAILABLE: { tone: C.textFaint, key: 'stock.unavailable' },
+const STOCK: Record<Product['availability'], { tone: ThemeColor; key: DictKey }> = {
+  IN_STOCK: { tone: 'success', key: 'stock.inStock' },
+  ON_ORDER: { tone: 'cautionText', key: 'stock.onOrder' },
+  UNAVAILABLE: { tone: 'textFaint', key: 'stock.unavailable' },
 };
 
 /** The "+" (44) and a gap, kept free at the end of the price and stock lines. */
 const ADD_ROOM = 44 + Spacing.one;
 
 export function ProductTile({ product }: { product: Product }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const engineId = useGarage((st) => st.active?.engineId);
@@ -75,8 +78,8 @@ export function ProductTile({ product }: { product: Product }) {
         </Text>
         {fit ? (
           <View style={[row, styles.line]}>
-            <Feather name={fit.icon} size={13} color={fit.iconTone} />
-            <Text variant="hint" tone={fit.tone} numberOfLines={1}>
+            <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
+            <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>
               {t(fit.key)}
             </Text>
           </View>
@@ -88,8 +91,8 @@ export function ProductTile({ product }: { product: Product }) {
             <Price value={product.price} compareAt={product.compareAtPrice} />
           </View>
           <View style={[row, styles.line]}>
-            <View style={[styles.dot, { backgroundColor: stock.tone }]} />
-            <Text variant="hint" tone={stock.tone} numberOfLines={1} style={styles.shrink}>
+            <View style={[styles.dot, { backgroundColor: C[stock.tone] }]} />
+            <Text variant="hint" tone={C[stock.tone]} numberOfLines={1} style={styles.shrink}>
               {stockLine}
             </Text>
           </View>
@@ -104,7 +107,7 @@ export function ProductTile({ product }: { product: Product }) {
           hitSlop={4}
           scaleTo={0.9}
           style={[styles.add, rtl ? { left: Spacing.two } : { right: Spacing.two }]}
-          pressedStyle={{ backgroundColor: Brand.gold600 }}
+          pressedStyle={{ backgroundColor: C.accentPressed }}
         >
           <Feather name="plus" size={20} color={C.onAccent} />
         </PressScale>
@@ -113,7 +116,7 @@ export function ProductTile({ product }: { product: Product }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   wrap: { flex: 1 },
   add: {
     position: 'absolute',
@@ -127,7 +130,7 @@ const styles = StyleSheet.create({
   },
   tile: {
     flex: 1,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.tile,
     padding: Spacing.two,
     ...Elevation.resting,
@@ -143,11 +146,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   body: { gap: 3, paddingHorizontal: Spacing.one, paddingBottom: Spacing.one },
-  brand: { fontSize: 12, lineHeight: 16, letterSpacing: 0.4, color: Brand.red600 },
+  brand: { fontSize: 12, lineHeight: 16, letterSpacing: 0.4, color: C.maker },
   name: { fontSize: 14, lineHeight: 18, color: C.text },
   line: { alignItems: 'center', gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   price: { paddingTop: 2 },
   foot: { alignSelf: 'stretch', gap: 3 },
   shrink: { flexShrink: 1 },
-});
+}));

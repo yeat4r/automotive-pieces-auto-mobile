@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
@@ -12,7 +12,8 @@ import { ProductGrid } from '@/components/ui/product-grid';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -45,6 +46,8 @@ const TAGLINES: Record<string, DictKey> = {
 };
 
 export default function FamilyScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -282,6 +285,8 @@ export default function FamilyScreen() {
 }
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -289,14 +294,14 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
       onPress={onPress}
       style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && !selected && styles.chipPressed]}
     >
-      <Text variant="hint" tone={selected ? Brand.white : C.text} numberOfLines={1}>
+      <Text variant="hint" tone={selected ? C.onInk : C.text} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   noMatch: { gap: Spacing.three },
   root: { flex: 1, backgroundColor: C.background },
   fill: { flexGrow: 1 },
@@ -326,7 +331,7 @@ const styles = StyleSheet.create({
   art: { position: 'absolute', width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   // Clear of the picture: it is drawn 176 wide from the right edge, and at
   // 58% "Pour un moteur qui respire bien" ran under the oil can on a 390pt phone.
-  tagline: { marginTop: 128, fontSize: 15, lineHeight: 20, color: '#d4dcea', maxWidth: '48%' },
+  tagline: { marginTop: 128, fontSize: 15, lineHeight: 20, color: C.textOnNavy, maxWidth: '48%' },
   forCar: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -358,9 +363,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.chip,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
-  chipSelected: { backgroundColor: Brand.navy900, borderColor: Brand.navy900 },
+  chipSelected: { backgroundColor: C.ink, borderColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   sectionHead: { alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: Spacing.two },
   section: { fontSize: 19, lineHeight: 25, color: C.text },
@@ -368,4 +373,4 @@ const styles = StyleSheet.create({
   more: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
   moreFailed: { gap: Spacing.two, paddingVertical: Spacing.three },
   center: { textAlign: 'center' },
-});
+}));

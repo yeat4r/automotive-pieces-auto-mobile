@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { catalogueApi } from '@/api/catalogue';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, familyFor } from '@/constants/theme';
+import { familyFor } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { findMark, MarkGlyph } from './make-logo';
 import { Text } from './text';
@@ -23,6 +24,8 @@ const HEIGHT = 30;
  * it); a maker on that list opens its own page.
  */
 export function BrandLogo({ name }: { name: string }) {
+  const { C, dark } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const router = useRouter();
   const load = useCallback((signal: AbortSignal) => catalogueApi.brands(signal), []);
@@ -37,14 +40,14 @@ export function BrandLogo({ name }: { name: string }) {
   const content = brand?.logoUrl ? (
     <Image
       source={{ uri: brand.logoUrl.startsWith('http') ? brand.logoUrl : `${API_BASE_URL}${brand.logoUrl}` }}
-      style={styles.logo}
+      style={[styles.logo, dark && styles.plate]}
       contentFit="contain"
       contentPosition={rtl ? 'right center' : 'left center'}
       accessibilityLabel={name}
     />
   ) : mark ? (
     <View style={[styles.markRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-      <MarkGlyph mark={mark} size={22} color={Brand.navy900} />
+      <MarkGlyph mark={mark} size={22} color={C.mark} />
       <Text style={[styles.word, styles.markWord, { fontFamily: familyFor('headingStrong', rtl) }]}>{name}</Text>
     </View>
   ) : (
@@ -65,11 +68,13 @@ export function BrandLogo({ name }: { name: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   box: { minHeight: HEIGHT, justifyContent: 'center', alignSelf: 'stretch' },
   pressed: { opacity: 0.6 },
   logo: { width: 132, height: HEIGHT },
+  // By night an uploaded logo keeps the white it was made for.
+  plate: { backgroundColor: C.plate, borderRadius: 6 },
   markRow: { alignItems: 'center', gap: 8 },
-  word: { fontSize: 15, lineHeight: 20, letterSpacing: 0.6, color: Brand.red600 },
-  markWord: { color: Brand.navy900, letterSpacing: 0 },
-});
+  word: { fontSize: 15, lineHeight: 20, letterSpacing: 0.6, color: C.maker },
+  markWord: { color: C.mark, letterSpacing: 0 },
+}));

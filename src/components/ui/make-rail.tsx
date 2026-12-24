@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { vehiclesApi, type Make } from '@/api/vehicles';
-import { C, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { MakeLogo } from './make-logo';
@@ -27,6 +28,8 @@ const SIZE = 14;
  * Nothing at all until the list is in, or when the shop has no vehicle data.
  */
 export function MakeRail() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const load = useCallback((signal: AbortSignal) => vehiclesApi.makes(signal), []);
@@ -88,7 +91,7 @@ export function MakeRail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   wrap: { paddingTop: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
   head: { alignItems: 'center', justifyContent: 'space-between' },
@@ -98,4 +101,4 @@ const styles = StyleSheet.create({
   badge: { width: 80, alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   skeleton: { width: 64, height: 64, borderRadius: 32 },
   name: { textAlign: 'center' },
-});
+}));

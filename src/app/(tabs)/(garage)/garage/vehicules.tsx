@@ -1,14 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { VehicleCard } from '@/components/ui/vehicle-card';
-import { Border, Brand, C, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 
 import { CarKey } from '@/illustrations/car-key';
 import { useI18n } from '@/i18n/provider';
@@ -24,6 +25,8 @@ import { useGarage, vehicleLabel, type SavedVehicle } from '@/store/garage';
  * shop lists, and changing any of them is choosing a different car.
  */
 export default function VehiclesScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const vehicles = useGarage((s) => s.vehicles);
@@ -144,8 +147,8 @@ export default function VehiclesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.surface },
+const useStyles = themed(({ C }) => ({
+  root: { flex: 1, backgroundColor: C.ground },
   scroll: { paddingVertical: Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.two },
   addPill: {
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
   },
   addText: { fontSize: 14, color: C.text },
   more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
@@ -171,9 +174,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: 1.5,
     borderColor: C.accent,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     marginTop: Spacing.two,
   },
   outlineText: { fontSize: 16, color: C.text },
   sheet: { gap: Spacing.three, paddingBottom: Spacing.two },
-});
+}));

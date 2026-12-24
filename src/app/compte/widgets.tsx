@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { WidgetPreview } from '@/components/ui/widget-preview';
-import { C, Elevation, familyFor, MaxContentWidth, Spacing } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
 import { useLiveOrders } from '@/store/live-orders';
@@ -27,6 +28,8 @@ const TALL = 158;
  * on where to press.
  */
 export default function WidgetsScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const { width } = useWindowDimensions();
   const [faces, setFaces] = useState<Faces | null>(null);
@@ -78,11 +81,11 @@ export default function WidgetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.four },
   block: { gap: 12 },
   title: { fontSize: 17, lineHeight: 22, color: C.text },
-  card: { alignSelf: 'center', borderRadius: 24, backgroundColor: C.background, ...Elevation.lifted },
-});
+  card: { alignSelf: 'center', borderRadius: 24, backgroundColor: C.card, ...Elevation.lifted },
+}));

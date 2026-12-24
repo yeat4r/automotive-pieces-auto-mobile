@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PRODUCT_SORTS, type ProductSort } from '@/api/catalogue';
-import { Border, Brand, C, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { BottomSheet } from './bottom-sheet';
@@ -26,6 +27,8 @@ export function sortLabel(sort: ProductSort): DictKey {
  * orders on each tap, which nobody discovered past the first.
  */
 export function SortChip({ sort, onPress }: { sort: ProductSort; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const changed = sort !== 'relevance';
   const label = changed ? t('catalog.sortChip', { label: t(sortLabel(sort)) }) : t('catalog.sortDefault');
@@ -42,11 +45,11 @@ export function SortChip({ sort, onPress }: { sort: ProductSort; onPress: () => 
         pressed && !changed && styles.chipPressed,
       ]}
     >
-      <Feather name="bar-chart-2" size={IconSize.small} color={changed ? Brand.white : C.text} style={styles.sortIcon} />
-      <Text variant="hint" tone={changed ? Brand.white : C.text} numberOfLines={1}>
+      <Feather name="bar-chart-2" size={IconSize.small} color={changed ? C.onInk : C.text} style={styles.sortIcon} />
+      <Text variant="hint" tone={changed ? C.onInk : C.text} numberOfLines={1}>
         {label}
       </Text>
-      <Feather name="chevron-down" size={IconSize.small} color={changed ? Brand.white : C.textMuted} />
+      <Feather name="chevron-down" size={IconSize.small} color={changed ? C.onInk : C.textMuted} />
     </Pressable>
   );
 }
@@ -63,6 +66,7 @@ export function SortSheet({
   onChoose: (sort: ProductSort) => void;
   onClose: () => void;
 }) {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('catalog.sortTitle')}>
@@ -99,7 +103,7 @@ export function SortSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   chip: {
     minHeight: Tap.min,
     alignItems: 'center',
@@ -108,9 +112,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.chip,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
-  chipOn: { backgroundColor: Brand.navy900, borderColor: Brand.navy900 },
+  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   sortIcon: { transform: [{ rotate: '90deg' }] },
   flex: { flex: 1, minWidth: 0, gap: 2 },
@@ -119,6 +123,6 @@ const styles = StyleSheet.create({
   optionLabel: { fontSize: 16, lineHeight: 22, color: C.text },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: Brand.navy900 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Brand.navy900 },
-});
+  radioOn: { borderColor: C.ink },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink },
+}));

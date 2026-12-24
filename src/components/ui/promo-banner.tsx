@@ -13,7 +13,8 @@ import { useRouter } from 'expo-router';
 
 import { appRouteFor, promotionsApi, type Promo } from '@/api/promotions';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, C, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Border, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -53,6 +54,7 @@ const KIND_LABEL: Record<NonNullable<Promo['kind']>, DictKey> = {
 const ASPECT = 16 / 7;
 
 export function PromoBanner() {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const load = useCallback((signal: AbortSignal) => promotionsApi.all(signal), []);
   const promos = useResource(load);
@@ -108,6 +110,8 @@ export function PromoBanner() {
 }
 
 function Slide({ promo, page }: { promo: Promo; page: number }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { t } = useI18n();
   const route = appRouteFor(promo.href);
@@ -153,7 +157,7 @@ function Slide({ promo, page }: { promo: Promo; page: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   wrap: {
     paddingTop: Spacing.five,
     gap: Spacing.two,
@@ -191,4 +195,4 @@ const styles = StyleSheet.create({
     backgroundColor: C.border,
   },
   dotOn: { backgroundColor: C.text },
-});
+}));

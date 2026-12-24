@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Border, C, familyFor, IconSize, Radius, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, Radius, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
@@ -33,6 +34,8 @@ export function QuantityStepper({
   max?: number;
   size?: 'normal' | 'compact';
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const atFloor = value <= min;
   const removes = atFloor && !!onRemove;
@@ -105,13 +108,13 @@ export function QuantityStepper({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   wrap: {
     alignItems: 'center',
     borderRadius: Radius.pill,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     minHeight: Tap.primary,
   },
   wrapCompact: {
@@ -127,4 +130,4 @@ const styles = StyleSheet.create({
   pressed: {
     backgroundColor: C.surfacePressed,
   },
-});
+}));

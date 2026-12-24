@@ -6,12 +6,13 @@ import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useAccount } from '@/store/account';
 import { useStaff } from '@/store/staff';
-import { staffStyles } from '@/components/staff/kit';
+import { useStaffStyles } from '@/components/staff/kit';
 
 /**
  * The staff door. The same e-mail and password as the website's admin, the
@@ -21,6 +22,8 @@ import { staffStyles } from '@/components/staff/kit';
  * accounts.
  */
 export default function StaffSignIn() {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const signIn = useStaff((s) => s.signIn);

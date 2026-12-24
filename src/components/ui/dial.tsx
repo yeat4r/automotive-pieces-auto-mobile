@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { Brand, C, familyFor } from '@/constants/theme';
+import { Brand, familyFor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { dialArc, dialColours, dialLength, type Ground } from '@/lib/dashboard-art';
 import type { DialFace } from '@/lib/widget-faces';
@@ -21,7 +22,9 @@ const Needle = Animated.createAnimatedComponent(Path);
  * No figure (`dial` null): an empty dial, its track dashed, for a date the
  * owner has not given.
  */
-export function Dial({ dial, size, ground = 'light', delay = 0 }: { dial: DialFace | null; size: number; ground?: Ground; delay?: number }) {
+export function Dial({ dial, size, ground: on, delay = 0 }: { dial: DialFace | null; size: number; /** What it lies on; the page's own light unless said otherwise. */ ground?: Ground; delay?: number }) {
+  const { C, scheme } = useTheme();
+  const ground = on ?? scheme;
   const { rtl } = useI18n();
   const w = size * 0.1;
   const r = size / 2 - w / 2 - size * 0.02;

@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 
-import { Border, C, IconSize, Radius, Spacing } from '@/constants/theme';
+import { Border, IconSize, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { FIT_LOOK, type FitState } from '@/lib/fit';
 import { Text } from './text';
@@ -22,14 +23,14 @@ import { Text } from './text';
  * customer with a colour vision deficiency has to be able to tell "compatible"
  * from "ne correspond pas" and because a green dot means nothing on its own.
  */
-const SURFACE: Record<FitState | 'NONE', { bg: string; border: string }> = {
-  FITS: { bg: C.successSurface, border: C.successBorder },
-  LIKELY: { bg: C.cautionSurface, border: C.cautionBorder },
-  UNKNOWN: { bg: C.surface, border: C.border },
-  DOES_NOT_FIT: { bg: C.dangerSurface, border: '#f6d5d9' },
-  NONE: { bg: C.surface, border: C.border },
+const SURFACE: Record<FitState | 'NONE', { bg: ThemeColor; border: ThemeColor }> = {
+  FITS: { bg: 'successSurface', border: 'successBorder' },
+  LIKELY: { bg: 'cautionSurface', border: 'cautionBorder' },
+  UNKNOWN: { bg: 'surface', border: 'border' },
+  DOES_NOT_FIT: { bg: 'dangerSurface', border: 'dangerBorder' },
+  NONE: { bg: 'surface', border: 'border' },
 };
-const NONE = { icon: 'truck' as const, iconTone: C.textMuted, tone: C.textMuted, label: 'fit.noVehicle' as const };
+const NONE = { icon: 'truck', iconTone: 'textMuted', tone: 'textMuted', label: 'fit.noVehicle' } as const;
 
 export function CompatibilityBadge({
   state,
@@ -40,6 +41,7 @@ export function CompatibilityBadge({
   state: FitState | null;
   size?: 'compact' | 'full';
 }) {
+  const { C } = useTheme();
   const { t, rtl } = useI18n();
   const tone = state ? FIT_LOOK[state] : NONE;
   const surface = SURFACE[state ?? 'NONE'];
@@ -59,19 +61,19 @@ export function CompatibilityBadge({
           // belongs to: pinned to flex-start it sat on the LEFT of an Arabic
           // card, under the quick-add button that correctly moved there.
           ...(size === 'compact' ? { alignSelf: rtl ? ('flex-end' as const) : ('flex-start' as const) } : {}),
-          backgroundColor: surface.bg,
-          borderColor: surface.border,
+          backgroundColor: C[surface.bg],
+          borderColor: C[surface.border],
         },
       ]}
     >
       <Feather
         name={tone.icon}
         size={size === 'full' ? IconSize.medium : IconSize.small}
-        color={tone.iconTone}
+        color={C[tone.iconTone]}
       />
       <Text
         variant={size === 'full' ? 'body' : 'hint'}
-        tone={tone.tone}
+        tone={C[tone.tone]}
         style={styles.label}
         numberOfLines={2}
       >

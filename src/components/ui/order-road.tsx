@@ -5,6 +5,7 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withD
 import { SvgXml } from 'react-native-svg';
 
 import { Brand } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { roadShare, roadSvg, type Ground } from '@/lib/dashboard-art';
 
@@ -16,7 +17,8 @@ const PUCK = 30;
  * is when the screen opens. Decorative: the state is said in words beside
  * it, so a screen reader passes over it.
  */
-export function OrderRoad({ step, steps, ground, icon = 'truck' }: { step: number; steps: number; ground: Ground; icon?: 'truck' | 'package' | 'check' }) {
+export function OrderRoad({ step, steps, ground, icon = 'truck' }: { step: number; steps: number; /** What it lies on; the page's own light unless said otherwise. */ ground?: Ground; icon?: 'truck' | 'package' | 'check' }) {
+  const { scheme } = useTheme();
   const { rtl } = useI18n();
   const [width, setWidth] = useState(0);
   const along = useSharedValue(0);
@@ -30,7 +32,7 @@ export function OrderRoad({ step, steps, ground, icon = 'truck' }: { step: numbe
     <View style={styles.road} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {width ? (
         <>
-          <SvgXml xml={roadSvg({ width, step, steps, ground, rtl, truck: false })} width={width} height={32} />
+          <SvgXml xml={roadSvg({ width, step, steps, ground: ground ?? scheme, rtl, truck: false })} width={width} height={32} />
           <Animated.View style={[styles.puck, truck]}>
             <Feather name={icon} size={15} color={Brand.navy950} style={rtl && icon === 'truck' ? { transform: [{ scaleX: -1 }] } : undefined} />
           </Animated.View>

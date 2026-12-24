@@ -1,6 +1,7 @@
 import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
 
-import { C, familyFor, Type, type FontRole } from '@/constants/theme';
+import { familyFor, Type, type FontRole, type ThemeColor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /**
@@ -37,29 +38,30 @@ const ROLE: Record<Variant, FontRole> = {
   hint: 'body',
 };
 
-const TONE: Record<Variant, string> = {
-  hero: C.text,
-  screenTitle: C.text,
-  sectionTitle: C.text,
-  rowTitle: C.text,
-  body: C.text,
-  label: C.textMuted,
-  hint: C.textMuted,
+const TONE: Record<Variant, ThemeColor> = {
+  hero: 'text',
+  screenTitle: 'text',
+  sectionTitle: 'text',
+  rowTitle: 'text',
+  body: 'text',
+  label: 'textMuted',
+  hint: 'textMuted',
 };
 
 type Props = TextProps & {
   variant?: Variant;
-  /** Override the colour — for text on navy, or a failure in red. */
+  /** Override the colour — for text on navy, or a failure in red. From the hour's palette (`C.danger`), so it follows it. */
   tone?: string;
 };
 
 export function Text({ variant = 'body', tone, style, ...rest }: Props) {
+  const { C } = useTheme();
   const { rtl } = useI18n();
 
   const base: TextStyle = {
     ...Type[variant],
     fontFamily: familyFor(ROLE[variant], rtl),
-    color: tone ?? TONE[variant],
+    color: tone ?? C[TONE[variant]],
     writingDirection: rtl ? 'rtl' : 'ltr',
     textAlign: rtl ? 'right' : 'left',
     // Android pads a font above and below its line by default, so the same

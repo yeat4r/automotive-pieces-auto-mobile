@@ -1,14 +1,15 @@
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { staffApi, type Dashboard } from '@/api/staff';
 import { Feather } from '@expo/vector-icons';
-import { Card, MenuRow, StatusPill, staffStyles } from '@/components/staff/kit';
+import { Card, MenuRow, StatusPill, useStaffStyles } from '@/components/staff/kit';
 import { Button } from '@/components/ui/button';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, IconSize, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
@@ -22,6 +23,9 @@ import { useToast } from '@/store/toast';
  * orders it has, and that is what is printed.
  */
 export default function StaffHome() {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const signOut = useStaff((s) => s.signOut);
@@ -183,6 +187,9 @@ export default function StaffHome() {
 }
 
 function Periods({ data }: { data: Dashboard }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const rows = [
     { label: t('staff.today'), ...data.periods.today },
@@ -218,15 +225,15 @@ function Periods({ data }: { data: Dashboard }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   setup: { backgroundColor: C.cautionSurface, borderColor: Brand.gold500, gap: Spacing.two },
   setupHead: { alignItems: 'center', gap: Spacing.two },
-  periods: { backgroundColor: Brand.navy900, borderRadius: 18, paddingHorizontal: Spacing.three },
+  periods: { backgroundColor: C.surfaceBrand, borderRadius: 18, paddingHorizontal: Spacing.three },
   period: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
   periodRule: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
   order: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two, paddingVertical: Spacing.one },
   mono: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },
   signOut: { minHeight: Tap.min, justifyContent: 'center' },
-});
+}));

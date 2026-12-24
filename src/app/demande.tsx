@@ -11,7 +11,8 @@ import { FormField } from '@/components/ui/form-field';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { whatsappUrl } from '@/components/ui/shop-contact';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
@@ -45,6 +46,8 @@ const MAX = 3;
  * request, /demande-photo, now opens this).
  */
 export default function AskScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ sku?: string; order?: string; photo?: string; q?: string }>();
@@ -344,7 +347,7 @@ export default function AskScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   sentRoot: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
@@ -376,4 +379,4 @@ const styles = StyleSheet.create({
   whatsapp: { gap: Spacing.two },
   or: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.one },
   orRule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
-});
+}));

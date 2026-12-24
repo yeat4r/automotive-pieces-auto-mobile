@@ -1,12 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
-import { Border, Brand, C, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /** A search box that reports what was typed once the typing pauses. */
 export function SearchBox({ placeholder, onSearch, initial = '' }: { placeholder: string; onSearch: (q: string) => void; initial?: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const [value, setValue] = useState(initial);
 
@@ -38,11 +41,11 @@ export function SearchBox({ placeholder, onSearch, initial = '' }: { placeholder
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   box: {
     alignItems: 'center',
     gap: Spacing.two,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.pill,
     borderWidth: Border.hairline,
     borderColor: C.border,
@@ -51,4 +54,4 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, minWidth: 0, fontSize: 16, color: C.text, paddingVertical: Spacing.two, outlineStyle: 'none' } as never,
   clear: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginEnd: -Spacing.three },
-});
+}));

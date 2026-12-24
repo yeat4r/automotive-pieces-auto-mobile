@@ -1,13 +1,14 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { staffApi, type ReturnFilter, type ReturnRow } from '@/api/staff';
-import { FilterChips, staffStyles } from '@/components/staff/kit';
+import { FilterChips, useStaffStyles } from '@/components/staff/kit';
 import { ReturnPill } from '@/components/staff/return-pill';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, C, Radius, Spacing } from '@/constants/theme';
+import { Border, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
 import { formatDate } from '@/lib/format';
@@ -17,6 +18,8 @@ type Tab = (typeof FILTERS)[number];
 
 /** Return requests, open ones first — the website's /admin/retours on a phone. */
 export default function StaffReturns() {
+  const staffStyles = useStaffStyles();
+  const styles = useStyles();
   const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ filter?: string }>();
@@ -60,6 +63,8 @@ export default function StaffReturns() {
 }
 
 function ReturnCard({ item, onPress }: { item: ReturnRow; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -93,12 +98,12 @@ function ReturnCard({ item, onPress }: { item: ReturnRow; onPress: () => void })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
   list: { padding: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.six, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.background, borderWidth: Border.hairline, borderColor: C.border },
+  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: Border.hairline, borderColor: C.border },
   pressed: { backgroundColor: C.surfacePressed },
   top: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   strong: { fontWeight: '600' },
-});
+}));

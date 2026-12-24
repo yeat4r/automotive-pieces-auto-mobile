@@ -1,13 +1,14 @@
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { accountApi } from '@/api/account';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { C, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useAccount } from '@/store/account';
@@ -27,6 +28,8 @@ import { useToast } from '@/store/toast';
  * confirms with a fresh code sent to its number instead.
  */
 export default function DeleteAccountScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const router = useRouter();
   const toast = useToast((s) => s.show);
@@ -142,7 +145,7 @@ export default function DeleteAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -152,4 +155,4 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
-});
+}));

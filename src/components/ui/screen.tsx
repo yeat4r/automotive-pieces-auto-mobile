@@ -1,7 +1,8 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { C, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 
 /**
  * The frame every screen sits in: safe area, background, content width.
@@ -21,6 +22,7 @@ export function Screen({
   edges?: readonly Edge[];
   style?: ViewStyle;
 }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.fill} edges={edges}>
       {/* Centred on a tablet or a browser window; see MaxContentWidth. */}
@@ -29,7 +31,7 @@ export function Screen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   fill: {
     flex: 1,
     backgroundColor: C.background,
@@ -41,4 +43,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: Spacing.three,
   },
-});
+}));

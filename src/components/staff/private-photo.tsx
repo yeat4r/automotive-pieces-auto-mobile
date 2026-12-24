@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View, type ImageStyle } from 'react-native';
+import { Platform, View, type ImageStyle } from 'react-native';
 
 import { API_BASE_URL } from '@/constants/config';
-import { C } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { useStaff } from '@/store/staff';
 
 /**
@@ -13,6 +13,7 @@ import { useStaff } from '@/store/staff';
  * fetched with it and shown from memory.
  */
 export function PrivatePhoto({ path, style, label }: { path: string; style: ImageStyle; label: string }) {
+  const styles = useStyles();
   const token = useStaff((s) => s.token);
   const [webUri, setWebUri] = useState<string | null>(null);
 
@@ -43,4 +44,4 @@ export function PrivatePhoto({ path, style, label }: { path: string; style: Imag
   );
 }
 
-const styles = StyleSheet.create({ blank: { backgroundColor: C.surface } });
+const useStyles = themed(({ C }) => ({ blank: { backgroundColor: C.surface } }));

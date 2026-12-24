@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import type { CartQuote } from '@/api/orders';
-import { Border, C, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
@@ -23,6 +24,8 @@ import { Text } from './text';
  * store/cart dropPromo) and said once.
  */
 export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const code = useCart((s) => s.promoCode);
   const dropped = useCart((s) => s.promoDropped);
@@ -106,7 +109,7 @@ export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: b
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, gap: 2 },
   ask: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, alignSelf: 'flex-start' },
   link: { textDecorationLine: 'underline' },
@@ -134,4 +137,4 @@ const styles = StyleSheet.create({
   heldOk: { borderColor: C.success, backgroundColor: C.successSurface },
   heldProblem: { borderColor: C.caution, backgroundColor: C.cautionSurface },
   x: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-});
+}));

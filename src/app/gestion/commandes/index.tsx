@@ -1,14 +1,15 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { staffApi, type OrderRow, type OrderStatus } from '@/api/staff';
-import { FilterChips, StatusPill, Tag, staffStyles } from '@/components/staff/kit';
+import { FilterChips, StatusPill, Tag, useStaffStyles } from '@/components/staff/kit';
 import { SearchBox } from '@/components/staff/search-box';
 import { Button } from '@/components/ui/button';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Radius, Spacing } from '@/constants/theme';
+import { Border, Radius, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { usePages } from '@/hooks/use-pages';
 import { useI18n } from '@/i18n/provider';
 import { formatDate, formatDT } from '@/lib/format';
@@ -17,6 +18,8 @@ const STATUSES: ('' | OrderStatus)[] = ['', 'PENDING', 'CONFIRMED', 'PREPARED', 
 
 /** The order desk: the website's /admin/commandes, newest first, filtered by status and searched by ref, name or phone. */
 export default function StaffOrders() {
+  const staffStyles = useStaffStyles();
+  const styles = useStyles();
   const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ status?: string }>();
@@ -71,6 +74,7 @@ export default function StaffOrders() {
 }
 
 function OrderCard({ order, onPress }: { order: OrderRow; onPress: () => void }) {
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const end = { alignItems: rtl ? ('flex-start' as const) : ('flex-end' as const) };
@@ -106,11 +110,11 @@ function OrderCard({ order, onPress }: { order: OrderRow; onPress: () => void })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { padding: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center' },
   list: { padding: Spacing.three, paddingTop: 0, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: Spacing.six },
   card: {
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.tile,
     borderWidth: Border.hairline,
     borderColor: C.border,
@@ -121,4 +125,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   meta: { flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   pressed: { opacity: 0.6 },
-});
+}));

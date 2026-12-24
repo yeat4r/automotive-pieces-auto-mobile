@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Border, Brand, C, familyFor, Radius, Spacing } from '@/constants/theme';
+import { Border, Brand, familyFor, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
@@ -45,6 +46,8 @@ export function OrderSummary({
   /** A figure being replaced by a newer one — dimmed, never hidden. */
   stale?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
@@ -95,7 +98,7 @@ export function OrderSummary({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   card: {
     gap: Spacing.two,
     padding: Spacing.three,
@@ -120,4 +123,4 @@ const styles = StyleSheet.create({
     borderTopWidth: Border.hairline,
     borderTopColor: C.border,
   },
-});
+}));

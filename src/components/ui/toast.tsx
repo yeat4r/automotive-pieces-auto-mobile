@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SYSTEM_TAB_BAR, tabBarFootprint } from '@/components/tab-bar';
-import { Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, TabBarHeight, Tap, ZIndex } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, TabBarHeight, Tap, ZIndex } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { useToast } from '@/store/toast';
 import { Text } from './text';
@@ -30,6 +31,8 @@ const WITH_ACTION_MS = 5000;
  * customer halfway through a list should not be yanked to the bottom of it.
  */
 export function ToastHost() {
+  const { C, Elevation } = useTheme();
+  const styles = useStyles();
   const toast = useToast((s) => s.toast);
   const hide = useToast((s) => s.hide);
   const insets = useSafeAreaInsets();
@@ -89,7 +92,7 @@ export function ToastHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   layer: {
     position: 'absolute',
     left: 0,
@@ -120,4 +123,4 @@ const styles = StyleSheet.create({
   actionPressed: {
     backgroundColor: C.heroSurface,
   },
-});
+}));

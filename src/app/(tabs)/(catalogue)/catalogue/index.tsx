@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
 import { AdviceCard } from '@/components/ui/advice-card';
@@ -15,7 +15,8 @@ import { SearchLauncher } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -55,6 +56,8 @@ function normal(s: string) {
 }
 
 export default function CatalogueScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { t, rtl } = useI18n();
   const tabBarSpace = useTabBarSpace();
@@ -170,7 +173,7 @@ export default function CatalogueScreen() {
             <View style={styles.section} testID="catalogue-deals">
               <View style={[styles.column, styles.sectionHead, row]}>
                 <View style={[styles.dealMark, row]}>
-                  <Feather name="tag" size={IconSize.small} color={Brand.navy900} />
+                  <Feather name="tag" size={IconSize.small} color={C.onAccent} />
                 </View>
                 <Text style={[styles.title, styles.flex, align, { fontFamily: familyFor('heading', rtl) }]}>{t('catalog.onSaleTitle')}</Text>
                 <Text variant="hint">{t('catalog.partCount', { n: deals.status === 'loaded' ? deals.data.total : onSale.length })}</Text>
@@ -208,6 +211,8 @@ export default function CatalogueScreen() {
  * none: why it is worth saying which car, and the picker.
  */
 function ForMyCar() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -226,7 +231,7 @@ function ForMyCar() {
         testID="catalogue-car"
       >
         <View style={styles.carIcon}>
-          <NavCar size={IconSize.feature} color={Brand.navy900} />
+          <NavCar size={IconSize.feature} color={C.text} />
         </View>
         <View style={styles.flex}>
           <Text style={[styles.carName, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('catalog.addCar')}</Text>
@@ -279,7 +284,7 @@ function ForMyCar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingTop: Spacing.two, gap: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
@@ -301,7 +306,7 @@ const styles = StyleSheet.create({
   },
   filterInput: { flex: 1, minWidth: 0, fontSize: 16, color: C.text, paddingVertical: Spacing.two, outlineStyle: 'none' } as never,
   familyCard: {
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.card,
     borderWidth: Border.thin,
     borderColor: C.border,
@@ -315,7 +320,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Brand.white,
+    backgroundColor: C.disc,
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
@@ -334,7 +339,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.navy950,
   },
   carTop: { alignItems: 'center', gap: Spacing.three },
-  carEmpty: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.background, borderWidth: Border.thin, borderColor: C.border, borderStyle: 'dashed' },
+  carEmpty: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderWidth: Border.thin, borderColor: C.border, borderStyle: 'dashed' },
   carPressed: { backgroundColor: C.surface },
   carIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   carName: { fontSize: 16, lineHeight: 21, color: C.text },
@@ -353,4 +358,4 @@ const styles = StyleSheet.create({
   // A full tap target even when the word is short (« تغيير » is 23pt wide).
   changeBtn: { minHeight: Tap.min, minWidth: Tap.min, paddingHorizontal: Spacing.one, alignItems: 'center', justifyContent: 'center' },
   change: { textDecorationLine: 'underline' },
-});
+}));

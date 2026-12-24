@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { C, Elevation, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { careDials, careDue, type CareDue, type VehicleCare } from '@/lib/care';
 import { dialFace } from '@/lib/widget-faces';
@@ -22,6 +23,8 @@ const KINDS: CareDue['kind'][] = ['oil', 'inspection', 'insurance'];
  * was simply shorter said nothing at all.
  */
 export function CarePanel({ care, onPress }: { care: VehicleCare | undefined; onPress?: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const { width } = useWindowDimensions();
   const dials = useMemo(() => careDials(care), [care]);
@@ -56,9 +59,9 @@ export function CarePanel({ care, onPress }: { care: VehicleCare | undefined; on
   );
 }
 
-const styles = StyleSheet.create({
-  card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.background, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
+const useStyles = themed(({ C, Elevation }) => ({
+  card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
   row: { alignItems: 'flex-start', justifyContent: 'space-between' },
   column: { flex: 1, alignItems: 'center', gap: Spacing.one },
   label: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
-});
+}));

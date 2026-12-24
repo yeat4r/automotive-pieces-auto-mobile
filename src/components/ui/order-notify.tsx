@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ordersApi } from '@/api/orders';
-import { C, IconSize, Radius, Spacing } from '@/constants/theme';
+import { IconSize, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { mayNotify, pushAvailable, pushToken } from '@/services/notifications';
 import { useNotify } from '@/store/notify';
@@ -22,6 +23,8 @@ import { Text } from './text';
  * asked again (`auto`, on the confirmation screen).
  */
 export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale, rtl } = useI18n();
   const on = useNotify((s) => s.orders.includes(orderRef));
   const before = useNotify((s) => s.orders.length > 0);
@@ -110,9 +113,9 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
   cardOn: { backgroundColor: C.successSurface },
   head: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, gap: 2 },
-});
+}));

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { Brand, C, Radius, Spacing, Tap } from '@/constants/theme';
+import { Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { MAP_PIN, MapPin } from '@/illustrations/address-art';
 import { project, roundCoord, TILE, tilesFor, unproject, type LatLng } from '@/lib/map-tiles';
@@ -28,6 +29,8 @@ const MAX_ZOOM = 19;
  * native module. The map's credit stays in its corner, as its licence asks.
  */
 export function PinMap({ center, onMove, height = 260 }: { center: LatLng; onMove: (c: LatLng) => void; height?: number }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   const [width, setWidth] = useState(0);
   const [zoom, setZoom] = useState(17);
@@ -189,6 +192,7 @@ export function PinMap({ center, onMove, height = 260 }: { center: LatLng; onMov
 
 /** The pin, its point on the centre of the map. */
 function CentrePin({ width, height, size }: { width: number; height: number; size: number }) {
+  const styles = useStyles();
   const scale = size / MAP_PIN.height;
   return (
     <View pointerEvents="none" style={[styles.pin, { left: width / 2 - MAP_PIN.tipX * scale, top: height / 2 - MAP_PIN.tipY * scale }]}>
@@ -203,6 +207,7 @@ function CentrePin({ width, height, size }: { width: number; height: number; siz
  * around it decides what a tap does.
  */
 export function MapPreview({ center, height = 150, zoom = 16 }: { center: LatLng; height?: number; zoom?: number }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const [width, setWidth] = useState(0);
   const tiles = width ? tilesFor(center, zoom, width, height) : [];
@@ -225,13 +230,13 @@ export function MapPreview({ center, height = 150, zoom = 16 }: { center: LatLng
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   map: {
     width: '100%',
     overflow: 'hidden',
     borderRadius: Radius.card,
     // A street-map grey while the tiles come in, or where they cannot.
-    backgroundColor: '#E6EAF0',
+    backgroundColor: C.mapGround,
   },
   drag: {
     ...(Platform.OS === 'web' ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object) : {}),
@@ -243,7 +248,7 @@ const styles = StyleSheet.create({
     top: Spacing.two,
     right: Spacing.two,
     borderRadius: Radius.tile,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
     overflow: 'hidden',
@@ -260,6 +265,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 13,
     color: C.text,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    backgroundColor: C.glass,
   },
-});
+}));

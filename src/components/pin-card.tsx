@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { MapPreview } from '@/components/ui/pin-map';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Elevation, familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { AddressArt } from '@/illustrations/address-art';
 import type { LatLng } from '@/lib/map-tiles';
@@ -15,6 +16,8 @@ import type { LatLng } from '@/lib/map-tiles';
  * Either way a tap opens the map picker; the screen around it says how.
  */
 export function PinCard({ pin, onPress, height = 150, testID }: { pin: LatLng | null; onPress: () => void; height?: number; testID?: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -54,7 +57,7 @@ export function PinCard({ pin, onPress, height = 150, testID }: { pin: LatLng | 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   map: { borderRadius: Radius.card },
   pressed: { opacity: 0.85 },
@@ -66,7 +69,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: Radius.pill,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     ...Elevation.resting,
   },
   editLtr: { right: Spacing.two + 2 },
@@ -82,4 +85,4 @@ const styles = StyleSheet.create({
   },
   invitePressed: { backgroundColor: C.surfacePressed },
   title: { fontSize: 15, lineHeight: 20, color: C.text },
-});
+}));

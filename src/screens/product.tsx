@@ -17,7 +17,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, C, familyFor, IconSize, MaxContentWidth, Radius, shadow, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { useResource } from '@/hooks/use-resource';
@@ -115,6 +116,8 @@ export default function ProductScreen() {
 }
 
 function ProductBody({ product, settings }: { product: ProductDetail; settings: ShopSettings | null }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   // One delivery promise across the app: the delay the checkout will show,
   // for the governorate the customer last delivered to (lib/checkout). With
   // none known yet, both of the shop's delays, each with its area — never
@@ -388,8 +391,8 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
                     }}
                     style={[row, styles.fitLink, styles.waLink]}
                   >
-                    <FontAwesome name="whatsapp" size={16} color={Brand.green700} />
-                    <Text variant="hint" tone={Brand.green800} style={styles.underline}>
+                    <FontAwesome name="whatsapp" size={16} color={C.success} />
+                    <Text variant="hint" tone={C.success} style={styles.underline}>
                       WhatsApp
                     </Text>
                   </Pressable>
@@ -580,6 +583,7 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
  * describe it as a photo of this part.
  */
 function Gallery({ product }: { product: ProductDetail }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
@@ -648,6 +652,8 @@ function Gallery({ product }: { product: ProductDetail }) {
 }
 
 function Compatibility({ product, activeEngineId }: { product: ProductDetail; activeEngineId?: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const { vehicles, total } = product.compatibility;
 
@@ -693,6 +699,8 @@ function Compatibility({ product, activeEngineId }: { product: ProductDetail; ac
 
 /** "Voir les véhicules compatibles" ⇄ "Masquer", inside the verdict. */
 function FitsToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t } = useI18n();
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress} style={styles.fitLink} testID="fit-vehicles-toggle">
@@ -781,6 +789,8 @@ function SystemIsland({ product }: { product: ProductDetail }) {
  * two seconds and closes again.
  */
 function DrawnIsland({ product }: { product: ProductDetail }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const { count, added } = useJustAdded();
@@ -850,6 +860,7 @@ function IslandButton({
   testID?: string;
   children: React.ReactNode;
 }) {
+  const styles = useStyles();
   const press = useSharedValue(0);
   const lens = useAnimatedStyle(() => ({ opacity: press.get(), transform: [{ scale: 0.82 + 0.18 * press.get() }] }));
   return (
@@ -877,6 +888,8 @@ function shareProduct(product: ProductDetail) {
 }
 
 function Fact({ icon, title, value }: { icon: React.ComponentProps<typeof Feather>['name']; title: string; value: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   return (
     <View style={styles.fact}>
       <Feather name={icon} size={IconSize.medium} color={C.textMuted} />
@@ -891,6 +904,7 @@ function Fact({ icon, title, value }: { icon: React.ComponentProps<typeof Feathe
 }
 
 function KeyValue({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={[styles.kv, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
@@ -912,6 +926,8 @@ function KeyValue({ label, value, mono = false }: { label: string; value: string
  * garage still needs the picker, so that one row leaves the page.
  */
 function ShoppingFor() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -997,6 +1013,7 @@ function ShoppingFor() {
 }
 
 function ProductSkeleton() {
+  const styles = useStyles();
   return (
     <View style={[styles.column, styles.skeleton]}>
       <Skeleton style={styles.skeletonImage} />
@@ -1012,7 +1029,7 @@ const GALLERY_HEIGHT = 210;
 /** The purchase bar's height above the safe area, for the scroll padding under it. */
 const BAR_HEIGHT = 76;
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, dark, shadow }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.five },
   column: {
@@ -1174,15 +1191,15 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     ...(Platform.OS === 'web'
       ? ({
-          borderColor: 'rgba(255,255,255,0.9)',
-          backgroundColor: 'rgba(244,246,250,0.74)',
+          borderColor: C.glassRim,
+          backgroundColor: C.glass,
           backdropFilter: 'blur(22px) saturate(180%)',
           WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-          boxShadow: '0 4px 16px rgba(8,22,51,0.12), 0 1px 2px rgba(8,22,51,0.06), inset 0 1px 0 rgba(255,255,255,0.85)',
+          boxShadow: `${dark ? '0 6px 22px rgba(0,0,0,0.45)' : '0 4px 16px rgba(8,22,51,0.12), 0 1px 2px rgba(8,22,51,0.06)'}, inset 0 1px 0 ${C.glassShine}`,
         } as object)
       : {
-          borderColor: 'rgba(15,35,82,0.08)',
-          backgroundColor: 'rgba(244,246,250,0.97)',
+          borderColor: C.glassEdge,
+          backgroundColor: C.glassSolid,
           ...shadow(4, 12, 0.12),
         }),
   },
@@ -1193,12 +1210,12 @@ const styles = StyleSheet.create({
     borderRadius: Tap.min / 2,
     ...(Platform.OS === 'web'
       ? ({
-          backgroundColor: 'rgba(255,255,255,0.78)',
+          backgroundColor: dark ? 'rgba(92,116,176,0.45)' : 'rgba(255,255,255,0.78)',
           backdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           WebkitBackdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
-          boxShadow: '0 4px 12px rgba(8,22,51,0.14), 0 1px 2px rgba(8,22,51,0.08)',
+          boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.4)' : '0 4px 12px rgba(8,22,51,0.14), 0 1px 2px rgba(8,22,51,0.08)',
         } as object)
-      : { backgroundColor: '#FFFFFF' }),
+      : { backgroundColor: C.raised }),
   },
   islandAdded: { alignItems: 'center', gap: 4 },
   islandAddedText: { fontSize: 13, lineHeight: 16, color: C.text },
@@ -1260,6 +1277,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.three,
     borderRadius: Radius.card,
   },
-});
+}));
 
 export { RouteError as ErrorBoundary } from '@/components/ui/route-error';

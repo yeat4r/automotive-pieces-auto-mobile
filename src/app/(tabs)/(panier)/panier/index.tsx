@@ -16,7 +16,8 @@ import { Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
@@ -51,6 +52,8 @@ import { useShopSettings } from '@/hooks/use-shop-settings';
  * real difference. It is information, never a countdown.
  */
 export default function CartScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const tabBarSpace = useTabBarSpace();
   const { t, rtl } = useI18n();
   const router = useRouter();
@@ -297,6 +300,8 @@ function Line({
   onRemove: () => void;
   onOpen?: () => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -333,8 +338,8 @@ function Line({
         </Text>
         {fit ? (
           <View style={[row, styles.fitLine]}>
-            <Feather name={FIT_LOOK[fit].icon} size={13} color={FIT_LOOK[fit].iconTone} />
-            <Text variant="hint" tone={FIT_LOOK[fit].tone} numberOfLines={1}>
+            <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
+            <Text variant="hint" tone={C[FIT_LOOK[fit].tone]} numberOfLines={1}>
               {t(FIT_LOOK[fit].short)}
             </Text>
           </View>
@@ -389,6 +394,8 @@ function FreeDelivery({
   onAdd: (p: Product) => void;
   onOpen: (p: Product) => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const share = Math.max(0, Math.min(1, subtotal / threshold));
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
@@ -444,6 +451,7 @@ function FreeDelivery({
 }
 
 function Rule() {
+  const styles = useStyles();
   return <View style={styles.rule} />;
 }
 
@@ -461,6 +469,8 @@ function Rule() {
  * tall phone with a hand's width of nothing above it.
  */
 function EmptyCart({ bottom }: { bottom: number }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -537,7 +547,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   signInWhy: { paddingBottom: Spacing.two },
   root: { flex: 1, backgroundColor: C.background },
   list: {
@@ -589,11 +599,11 @@ const styles = StyleSheet.create({
   forCarPressed: { backgroundColor: Brand.navy900 },
   forCarIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   flexText: { flex: 1, minWidth: 0, gap: 2 },
-  startCard: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: Brand.white, ...Elevation.resting },
+  startCard: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, ...Elevation.resting },
   startTitle: { fontSize: 17, lineHeight: 22, color: C.text },
   startRow: { justifyContent: 'space-between' },
   startCell: { width: '24%', alignItems: 'center', gap: 6 },
-  startDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: Border.thin, borderColor: C.border, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  startDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.disc, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   startName: { textAlign: 'center', fontSize: 12, lineHeight: 15 },
   centred: { textAlign: 'center' },
   line: {
@@ -674,4 +684,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
   },
   notice: { gap: Spacing.two },
-});
+}));

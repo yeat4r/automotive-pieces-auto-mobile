@@ -1,7 +1,8 @@
 import { forwardRef, useState } from 'react';
-import { Platform, StyleSheet, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
+import { Platform, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
 
-import { Border, C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { Border, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
@@ -32,6 +33,8 @@ export const FormField = forwardRef<
     prefix?: string;
   }
 >(function FormField({ label, hint, error, counter, ltr = false, prefix, style, ...input }, ref) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const [focused, setFocused] = useState(false);
   const direction = ltr ? 'ltr' : rtl ? 'rtl' : 'ltr';
@@ -95,7 +98,7 @@ export const FormField = forwardRef<
   );
 });
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   field: {
     gap: Spacing.one,
   },
@@ -112,7 +115,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     color: C.text,
@@ -138,9 +141,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     paddingStart: Spacing.three,
   },
   prefix: { fontSize: 16, color: C.textMuted, paddingEnd: Spacing.two, borderEndWidth: Border.thin, borderEndColor: C.border },
   inputBare: { flex: 1, borderWidth: 0, minHeight: Tap.primary - 2 },
-});
+}));

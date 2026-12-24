@@ -1,13 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { engineDetail, vehiclesApi, type Engine } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useSaveVehicle } from '@/hooks/use-save-vehicle';
 import { useI18n } from '@/i18n/provider';
@@ -128,6 +129,8 @@ export default function EnginesScreen() {
 }
 
 function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: string | null; onFuel: (f: string | null) => void; car: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -192,7 +195,7 @@ function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: strin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   help: { gap: Spacing.three },
   chips: { flexWrap: 'wrap', gap: Spacing.two },
   chip: {
@@ -201,14 +204,14 @@ const styles = StyleSheet.create({
     borderRadius: Tap.min / 2,
     borderWidth: 1,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: Brand.navy900, borderColor: Brand.navy900 },
+  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   chipText: { fontSize: 15, lineHeight: 20, color: C.text },
-  chipTextOn: { color: Brand.white },
+  chipTextOn: { color: C.onInk },
   unsure: { borderRadius: Radius.card, backgroundColor: C.surface, overflow: 'hidden' },
   unsureHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4, paddingHorizontal: Spacing.three },
   unsureTitle: { flex: 1, fontSize: 15, lineHeight: 20, color: C.text },
@@ -222,7 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: Tap.min / 2,
     borderWidth: 1,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.raised,
   },
   actionText: { fontSize: 14, lineHeight: 18, color: C.text },
-});
+}));

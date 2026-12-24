@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { C, familyFor, Spacing } from '@/constants/theme';
+import { familyFor, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { dinarParts, formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
@@ -39,6 +40,7 @@ export function Price({
   compareAt?: number | null;
   size?: 'normal' | 'large';
 }) {
+  const { C } = useTheme();
   const { rtl } = useI18n();
   const { whole, millimes } = dinarParts(value);
   const large = size === 'large';

@@ -5,7 +5,8 @@
  * not a React component. Rather than switch to SF Symbols — a gold symbol on
  * the glass measures 1.8:1, and the set would no longer match the rest of
  * the app — the same drawings the app's own bar uses (illustrations/tab-icons)
- * are rendered to PNG here, outline and gold-filled, at 1x, 2x and 3x.
+ * are rendered to PNG here, outline and gold-filled, at 1x, 2x and 3x, once
+ * for the day and once for the night (`-night`).
  *
  * They are lifted from the running web build, so the pictures are exactly
  * what the components draw. Run it after changing a glyph:
@@ -24,27 +25,30 @@ const SIZE = 24;
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
-await context.addInitScript(() => {
-  try {
-    localStorage.setItem('apa-onboarding', JSON.stringify({ state: { done: true }, version: 0 }));
-    localStorage.setItem('apa-locale', 'fr');
-  } catch {}
-});
-const page = await context.newPage();
-await page.goto(APP_URL, { waitUntil: 'networkidle', timeout: 120_000 });
-await page.waitForTimeout(3000);
-
 const svgs = {};
-const grab = () => page.$$eval('[role="tab"] svg', (els) => els.map((e) => e.outerHTML));
-for (let i = 0; i < NAMES.length; i++) {
-  await page.locator('[role="tab"]').nth(i).click();
-  await page.waitForTimeout(1200);
-  const all = await grab();
-  if (all.length !== NAMES.length) throw new Error(`expected ${NAMES.length} tab icons, found ${all.length}`);
-  all.forEach((svg, j) => {
-    svgs[j === i ? `${NAMES[j]}-on` : NAMES[j]] = svg;
-  });
+for (const night of [false, true]) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+  await context.addInitScript((choice) => {
+    try {
+      localStorage.setItem('apa-onboarding', JSON.stringify({ state: { done: true }, version: 0 }));
+      localStorage.setItem('apa-locale', 'fr');
+      localStorage.setItem('apa-appearance', JSON.stringify({ state: { choice }, version: 0 }));
+    } catch {}
+  }, night ? 'dark' : 'light');
+  const page = await context.newPage();
+  await page.goto(APP_URL, { waitUntil: 'networkidle', timeout: 120_000 });
+  await page.waitForTimeout(3000);
+  const grab = () => page.$$eval('[role="tab"] svg', (els) => els.map((e) => e.outerHTML));
+  for (let i = 0; i < NAMES.length; i++) {
+    await page.locator('[role="tab"]').nth(i).click();
+    await page.waitForTimeout(1200);
+    const all = await grab();
+    if (all.length !== NAMES.length) throw new Error(`expected ${NAMES.length} tab icons, found ${all.length}`);
+    all.forEach((svg, j) => {
+      svgs[`${NAMES[j]}${j === i ? '-on' : ''}${night ? '-night' : ''}`] = svg;
+    });
+  }
+  await context.close();
 }
 
 for (const scale of [1, 2, 3]) {

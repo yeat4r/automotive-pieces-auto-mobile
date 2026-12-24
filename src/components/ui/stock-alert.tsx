@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { productApi } from '@/api/product';
-import { C, IconSize, Spacing } from '@/constants/theme';
+import { IconSize, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { mayNotify, pushAvailable, pushToken } from '@/services/notifications';
 import { useNotify } from '@/store/notify';
@@ -16,6 +17,7 @@ import { Text } from './text';
  * (the website's notifyBackInStock). Only where push can really work.
  */
 export function StockAlert({ slug }: { slug: string }) {
+  const { C } = useTheme();
   const { t, locale, rtl } = useI18n();
   const on = useNotify((s) => s.stock.includes(slug));
   const setStock = useNotify((s) => s.setStock);

@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
-import { Border, C, familyFor, IconSize, Motion, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, Motion, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
@@ -35,6 +36,8 @@ export function Accordion({
   initiallyOpen?: boolean;
   children: React.ReactNode;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const [open, setOpen] = useState(initiallyOpen);
   const { rtl } = useI18n();
 
@@ -76,7 +79,7 @@ export function Accordion({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   section: {
     borderTopWidth: Border.hairline,
     borderTopColor: C.border,
@@ -98,4 +101,4 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.four,
     gap: Spacing.two,
   },
-});
+}));

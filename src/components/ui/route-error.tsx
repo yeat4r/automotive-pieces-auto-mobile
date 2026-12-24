@@ -1,9 +1,10 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { useMaybeI18n } from '@/i18n/provider';
 import { track } from '@/services/analytics';
 import { Button } from './button';
@@ -22,6 +23,7 @@ import { CarKey } from '@/illustrations/car-key';
  * French words are the fallback.
  */
 export function RouteError({ error, retry }: ErrorBoundaryProps) {
+  const styles = useStyles();
   const i18n = useMaybeI18n();
   const insets = useSafeAreaInsets();
   const t = (key: 'error.title' | 'error.body' | 'state.retry') => (i18n ? i18n.t(key) : FALLBACK[key]);
@@ -49,6 +51,6 @@ const FALLBACK = {
   'state.retry': 'Réessayer',
 } as const;
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, justifyContent: 'center', backgroundColor: C.background, paddingHorizontal: Spacing.three },
-});
+}));

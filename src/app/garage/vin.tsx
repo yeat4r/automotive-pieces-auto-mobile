@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { engineDetail, vehiclesApi, type Engine, type Model, type VinAnswer } from '@/api/vehicles';
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useSaveVehicle } from '@/hooks/use-save-vehicle';
 import { CarteGrise } from '@/illustrations/carte-grise';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -38,6 +39,8 @@ const VIN_SHAPE = /^[A-HJ-NPR-Z0-9]{17}$/;
  * number anyway would be a feature in name only.
  */
 export default function VinScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const [vin, setVin] = useState('');
@@ -188,6 +191,8 @@ function VinResult({
   onModel: (model: Model) => void;
   onMake: () => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -202,7 +207,7 @@ function VinResult({
       <View style={styles.success}>
         <View style={[styles.successHead, row]}>
           <View style={styles.successTick}>
-            <Feather name="check" size={18} color={Brand.white} />
+            <Feather name="check" size={18} color={C.textInverse} />
           </View>
           <View style={styles.infoText}>
             <Text variant="rowTitle" accessibilityLiveRegion="polite" style={align}>
@@ -268,6 +273,8 @@ function VinResult({
 }
 
 function Choice({ title, sub, onPress }: { title: string; sub: string | null; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   return (
@@ -292,9 +299,9 @@ function Choice({ title, sub, onPress }: { title: string; sub: string | null; on
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  result: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.background },
+  result: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   carHead: { alignItems: 'center', gap: Spacing.three },
   foundLine: { alignItems: 'center', gap: 6 },
   carName: { fontSize: 22, lineHeight: 28, color: C.text },
@@ -306,7 +313,7 @@ const styles = StyleSheet.create({
   underline: { textDecorationLine: 'underline' },
   success: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.successSurface },
   successHead: { alignItems: 'flex-start', gap: Spacing.three },
-  successTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.success, alignItems: 'center', justifyContent: 'center' },
+  successTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
   info: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.surface, alignItems: 'flex-start' },
   infoText: { flex: 1, gap: 2 },
   scroll: { paddingBottom: Spacing.six },
@@ -334,4 +341,4 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     backgroundColor: C.cautionSurface,
   },
-});
+}));

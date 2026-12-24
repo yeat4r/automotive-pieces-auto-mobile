@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Confetti } from '@/components/ui/confetti';
 import { Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { estimateDays, estimateHours } from '@/lib/estimate-text';
 import { formatDate, formatDT, ltr } from '@/lib/format';
@@ -65,6 +66,8 @@ export default function ConfirmationScreen() {
 }
 
 function Body({ order, refNumber }: { order: Order | null; refNumber?: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale, rtl } = useI18n();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -193,7 +196,7 @@ function Body({ order, refNumber }: { order: Order | null; refNumber?: string })
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingTop: Spacing.five },
   column: {
@@ -211,7 +214,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     padding: Spacing.four,
     borderRadius: Radius.card,
-    backgroundColor: Brand.navy900,
+    backgroundColor: C.surfaceBrand,
     alignItems: 'center',
     marginTop: Spacing.two,
   },
@@ -240,7 +243,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: C.success,
+    backgroundColor: C.successFill,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
@@ -275,4 +278,4 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     maxWidth: MaxContentWidth,
   },
-});
+}));

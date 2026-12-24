@@ -11,7 +11,8 @@ import { PressScale } from '@/components/ui/press-scale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { NoOrdersArt } from '@/illustrations/empty-art';
@@ -34,6 +35,7 @@ import { useOrders, type PlacedOrder } from '@/store/orders';
  * what the phone remembers and no state — never a guessed one.
  */
 export default function OrdersScreen() {
+  const styles = useStyles();
   const { t } = useI18n();
   const router = useRouter();
   const signedIn = useAccount((s) => s.status) === 'signedIn';
@@ -99,6 +101,8 @@ export default function OrdersScreen() {
 }
 
 function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; detail: Order | null; loading: boolean; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -146,6 +150,8 @@ function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; de
 
 /** Up to three parts' pictures, overlapping like a small stack of boxes. */
 function Thumbs({ families }: { families: (string | null)[] }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const shown = families.length ? families : [null];
   return (
     <View style={[styles.thumbs, { width: 64 + (shown.length - 1) * 14 }]}>
@@ -159,11 +165,13 @@ function Thumbs({ families }: { families: (string | null)[] }) {
 }
 
 function FindRow({ onPress }: { onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   return (
     <PressScale accessibilityRole="button" onPress={onPress} style={[styles.find, { flexDirection: rtl ? 'row-reverse' : 'row' }]} scaleTo={0.98}>
       <View style={styles.findIcon}>
-        <Feather name="search" size={IconSize.medium} color={Brand.navy900} />
+        <Feather name="search" size={IconSize.medium} color={C.text} />
       </View>
       <View style={styles.flex}>
         <Text variant="body" tone={C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
@@ -178,13 +186,13 @@ function FindRow({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, gap: 4 },
   card: {
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     borderRadius: Radius.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
@@ -207,7 +215,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     backgroundColor: C.surface,
     borderWidth: 2,
-    borderColor: C.background,
+    borderColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -219,4 +227,4 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   findIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-});
+}));

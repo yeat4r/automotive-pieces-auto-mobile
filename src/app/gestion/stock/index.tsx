@@ -1,15 +1,16 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { staffApi, type ProductRow, type StockFilter } from '@/api/staff';
-import { FilterChips, Tag, staffStyles } from '@/components/staff/kit';
+import { FilterChips, Tag, useStaffStyles } from '@/components/staff/kit';
 import { SearchBox } from '@/components/staff/search-box';
 import { Button } from '@/components/ui/button';
 import { PartImage } from '@/components/ui/part-image';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Radius, Spacing } from '@/constants/theme';
+import { Border, Radius, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { usePages } from '@/hooks/use-pages';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
@@ -18,6 +19,8 @@ const FILTERS: StockFilter[] = ['', 'rupture', 'bas', 'sansphoto', 'inactif'];
 
 /** The stock room: the website's /admin/stock filters, newest first, searched by name or reference. */
 export default function StaffStock() {
+  const staffStyles = useStaffStyles();
+  const styles = useStyles();
   const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ f?: string }>();
@@ -64,6 +67,7 @@ export default function StaffStock() {
 }
 
 function ProductCard({ product, onPress }: { product: ProductRow; onPress: () => void }) {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const out = product.stockQty <= 0;
   const low = !out && product.stockQty <= product.lowStockThreshold;
@@ -95,11 +99,11 @@ function ProductCard({ product, onPress }: { product: ProductRow; onPress: () =>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { padding: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center' },
   list: { padding: Spacing.three, paddingTop: 0, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: Spacing.six },
   card: {
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.tile,
     borderWidth: Border.hairline,
     borderColor: C.border,
@@ -112,4 +116,4 @@ const styles = StyleSheet.create({
   tags: { flexWrap: 'wrap', gap: 6, marginTop: 4 },
   ltr: { writingDirection: 'ltr' },
   pressed: { opacity: 0.6 },
-});
+}));

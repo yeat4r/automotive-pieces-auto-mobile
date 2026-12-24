@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
-import { Brand, C, Elevation, familyFor, NoShadow, Radius, Spacing } from '@/constants/theme';
+import { familyFor, NoShadow, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { CarKey } from '@/illustrations/car-key';
 import { useI18n } from '@/i18n/provider';
 import { yearSpan } from '@/lib/format';
@@ -55,6 +56,8 @@ export function VehicleCard({
   /** No lift: for rows inside a list that already has its own surface. */
   flat?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const line = useVehicleLine();
   const start = { alignItems: rtl ? ('flex-end' as const) : ('flex-start' as const) };
@@ -145,19 +148,19 @@ export function VehicleCard({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   card: {
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderWidth: 1.5,
     borderColor: 'transparent',
     ...Elevation.resting,
   },
   flat: NoShadow,
-  selected: { borderColor: Brand.navy700 },
+  selected: { borderColor: C.ink },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, minWidth: 0, alignItems: 'center', gap: Spacing.three },
   labelRow: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
@@ -177,4 +180,4 @@ const styles = StyleSheet.create({
     backgroundColor: C.successSurface,
   },
   pillText: { fontSize: 12, lineHeight: 16, color: C.success },
-});
+}));

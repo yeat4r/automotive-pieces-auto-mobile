@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Brand, C, familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { Brand, familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { LogoMark } from '@/illustrations/logo';
@@ -34,6 +35,8 @@ export function useWhen() {
  * leaves out "Vous · <date>" where the card around it already says when.
  */
 export function QuestionThread({ q, fresh = false, dated = true }: { q: ThreadQuestion; fresh?: boolean; dated?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const said = useWhen();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -88,7 +91,7 @@ export function QuestionThread({ q, fresh = false, dated = true }: { q: ThreadQu
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   thread: { gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
@@ -101,7 +104,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.tile,
     backgroundColor: C.surface,
   },
-  mark: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.navy900 },
+  mark: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceBrand },
   from: { fontSize: 13, lineHeight: 18, color: C.text },
   newPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: Brand.gold500 },
   newText: { fontSize: 11, lineHeight: 15, color: Brand.navy950 },
@@ -116,4 +119,4 @@ const styles = StyleSheet.create({
   },
   stateRtl: { alignSelf: 'flex-end' },
   stateDone: { backgroundColor: C.successSurface },
-});
+}));

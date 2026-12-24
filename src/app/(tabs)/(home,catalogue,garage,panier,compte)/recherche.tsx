@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, type TextInputInstance } from 'react-native';
+import { FlatList, Linking, Platform, Pressable, ScrollView, Switch, TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -16,7 +16,8 @@ import { Failed } from '@/components/ui/states';
 import { Glass } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { VehicleBar } from '@/components/ui/vehicle-bar';
-import { Border, Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { useGarage, vehicleLabel } from '@/store/garage';
@@ -61,6 +62,8 @@ type State =
  * auto-correct GDB1330 into a word.
  */
 export default function SearchScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ q?: string; mode?: 'reference' }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -228,7 +231,7 @@ export default function SearchScreen() {
               accessibilityLabel={t('look.onlyFits')}
               value={fitsOnly}
               onValueChange={setFitsOnly}
-              trackColor={{ true: C.success, false: C.border }}
+              trackColor={{ true: C.successFill, false: C.switchOff }}
               thumbColor={Brand.white}
               {...({ activeThumbColor: Brand.white } as object)}
             />
@@ -545,6 +548,8 @@ function Gap() {
 }
 
 function ScopeChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
@@ -557,7 +562,7 @@ function ScopeChip({ label, selected, onPress }: { label: string; selected: bool
         style={{
           ...Type.hint,
           fontFamily: familyFor('display', rtl),
-          color: selected ? C.textInverse : C.text,
+          color: selected ? C.onInk : C.text,
         }}
       >
         {label}
@@ -566,7 +571,7 @@ function ScopeChip({ label, selected, onPress }: { label: string; selected: bool
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   column: {
     width: '100%',
@@ -642,7 +647,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
   },
   chipSelected: {
-    backgroundColor: C.surfaceBrand,
+    backgroundColor: C.ink,
   },
   group: {
     gap: Spacing.one,
@@ -689,7 +694,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.successSurface,
   },
   fitsIcon: { width: 32, alignItems: 'center' },
-  fitsCount: { minWidth: 28, height: 24, borderRadius: 12, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  fitsCount: { minWidth: 28, height: 24, borderRadius: 12, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   noneFit: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   fitsChip: {
     alignItems: 'center',
@@ -707,7 +712,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
   thumb: {
     width: 40,
@@ -756,4 +761,4 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingTop: Spacing.four,
   },
-});
+}));

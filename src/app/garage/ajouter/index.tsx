@@ -8,7 +8,8 @@ import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Elevation, familyFor, Radius, Spacing } from '@/constants/theme';
+import { Border, Brand, familyFor, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { CarteGrise } from '@/illustrations/carte-grise';
@@ -117,6 +118,8 @@ export default function MakesScreen() {
 }
 
 function Shortcuts({ topMakes, onMake }: { topMakes: Make[]; onMake: (make: Make) => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const vehicles = useGarage((s) => s.vehicles);
@@ -175,6 +178,8 @@ function Shortcuts({ topMakes, onMake }: { topMakes: Make[]; onMake: (make: Make
  * yourself" leads into the make step.
  */
 function VinFirst() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -214,7 +219,7 @@ function VinFirst() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
   section: { fontSize: 17, lineHeight: 23, color: C.text },
@@ -225,7 +230,7 @@ const styles = StyleSheet.create({
   vinKicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1, textTransform: 'uppercase', color: Brand.gold400 },
   vinTitle: { fontSize: 22, lineHeight: 28, color: Brand.white },
   // The card drawing on a white tile, as it is printed: white paper.
-  vinArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: Brand.white },
+  vinArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: C.plate },
   orRow: { alignItems: 'center', gap: Spacing.two },
   orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
   block: { gap: Spacing.two },
@@ -239,11 +244,11 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
     ...Elevation.resting,
   },
   logo: { width: 40, height: 40 },
   badgeName: { textAlign: 'center' },
-});
+}));

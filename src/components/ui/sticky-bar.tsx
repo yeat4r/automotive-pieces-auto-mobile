@@ -1,7 +1,8 @@
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Border, C, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Border, MaxContentWidth, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { tabBarFootprint } from '@/components/tab-bar';
 
 /**
@@ -24,6 +25,7 @@ export function StickyBar({
   inTabs?: boolean;
   style?: ViewStyle;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     // In the tabs the bar floats over the screen's end (components/tab-bar):
@@ -34,7 +36,7 @@ export function StickyBar({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   bar: {
     borderTopWidth: Border.thin,
     borderTopColor: C.border,
@@ -48,4 +50,4 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing.two,
   },
-});
+}));

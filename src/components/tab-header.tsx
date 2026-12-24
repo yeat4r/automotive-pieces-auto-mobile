@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabBlurTarget } from '@/components/blur-target';
 import { useStackOptions } from '@/components/stack-options';
 import { Text } from '@/components/ui/text';
-import { C, familyFor, Spacing } from '@/constants/theme';
+import { familyFor, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /**
@@ -48,6 +49,7 @@ export function TabStack({ root, title, centered = false }: { root: string; titl
 }
 
 function TabTitle({ title, centered }: { title: string; centered: boolean }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { rtl } = useI18n();
   return (
@@ -67,7 +69,7 @@ function TabTitle({ title, centered }: { title: string; centered: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   header: { backgroundColor: C.background },
   // A screen whose own content opens with a large title (the basket): the
   // bar is a small centred name over a hairline, as a shop's app draws it.
@@ -80,4 +82,4 @@ const styles = StyleSheet.create({
     color: C.text,
   },
   titleCentered: { minHeight: 52, lineHeight: 52, fontSize: 17 },
-});
+}));

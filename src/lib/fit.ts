@@ -1,7 +1,7 @@
 import type { Feather } from '@expo/vector-icons';
 
 import type { Product } from '@/api/catalogue';
-import { C } from '@/constants/theme';
+import type { ThemeColor } from '@/constants/theme';
 import type { DictKey } from '@/i18n/dictionaries';
 
 /**
@@ -30,10 +30,10 @@ export function fitState(p: Pick<Product, 'fitment' | 'fitmentReason'>): FitStat
 
 type Look = {
   icon: React.ComponentProps<typeof Feather>['name'];
-  /** For the icon. */
-  iconTone: string;
+  /** For the icon: a colour by name, read from the hour's palette where it is drawn (`C[look.iconTone]`). */
+  iconTone: ThemeColor;
   /** For the words. */
-  tone: string;
+  tone: ThemeColor;
   /** The long sentence, without a car. */
   label: DictKey;
   /** One or two words, for a tile. */
@@ -41,8 +41,8 @@ type Look = {
 };
 
 export const FIT_LOOK: Record<FitState, Look> = {
-  FITS: { icon: 'check-circle', iconTone: C.success, tone: C.success, label: 'fit.fits', short: 'look.fit.FITS' },
-  LIKELY: { icon: 'help-circle', iconTone: C.caution, tone: C.cautionText, label: 'fit.likely', short: 'look.fit.LIKELY' },
-  UNKNOWN: { icon: 'search', iconTone: C.textMuted, tone: C.textMuted, label: 'fit.unknown', short: 'look.fit.UNKNOWN' },
-  DOES_NOT_FIT: { icon: 'x-circle', iconTone: C.danger, tone: C.danger, label: 'fit.no', short: 'look.fit.DOES_NOT_FIT' },
+  FITS: { icon: 'check-circle', iconTone: 'success', tone: 'success', label: 'fit.fits', short: 'look.fit.FITS' },
+  LIKELY: { icon: 'help-circle', iconTone: 'caution', tone: 'cautionText', label: 'fit.likely', short: 'look.fit.LIKELY' },
+  UNKNOWN: { icon: 'search', iconTone: 'textMuted', tone: 'textMuted', label: 'fit.unknown', short: 'look.fit.UNKNOWN' },
+  DOES_NOT_FIT: { icon: 'x-circle', iconTone: 'danger', tone: 'danger', label: 'fit.no', short: 'look.fit.DOES_NOT_FIT' },
 };

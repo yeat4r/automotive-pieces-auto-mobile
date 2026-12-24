@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { refreshAll } from '@/api/refresh';
-import { C } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Pull a screen down to read the shop again — every resource on it, and the
@@ -11,6 +11,7 @@ import { C } from '@/constants/theme';
  * Returns the `refreshControl` element for a ScrollView or FlatList.
  */
 export function usePullRefresh() {
+  const { C } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Border, C, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { NavCar } from '@/illustrations/vehicle';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
@@ -22,6 +23,8 @@ import { Text } from './text';
  * vérifier" on every row is otherwise unexplained.
  */
 export function VehicleBar() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -57,7 +60,7 @@ export function VehicleBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   bar: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -67,7 +70,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.surface,
   },
   barEmpty: {
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     borderWidth: Border.thin,
     borderColor: C.border,
     borderStyle: 'dashed',
@@ -82,4 +85,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-});
+}));

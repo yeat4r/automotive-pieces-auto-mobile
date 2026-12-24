@@ -1,18 +1,19 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { staffApi, type ReturnDetail, type ReturnMove } from '@/api/staff';
-import { Card, Line, staffStyles } from '@/components/staff/kit';
+import { Card, Line, useStaffStyles } from '@/components/staff/kit';
 import { PrivatePhoto } from '@/components/staff/private-photo';
 import { ReturnPill } from '@/components/staff/return-pill';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { coverCopy } from '@/lib/returns';
@@ -49,6 +50,9 @@ export default function StaffReturn() {
 const FIT_KEY = { VERIFIED: 'fit.fits', DERIVED: 'fit.likely', UNLISTED: 'fit.unknown' } as const;
 
 function Detail({ r, onChange, onStale }: { r: ReturnDetail; onChange: (d: ReturnDetail) => void; onStale: () => Promise<void> }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const toast = useToast((s) => s.show);
@@ -236,7 +240,7 @@ function Detail({ r, onChange, onStale }: { r: ReturnDetail; onChange: (d: Retur
                 onPress={() => setRestock((v) => !v)}
                 style={({ pressed }) => [styles.choice, row, restock && styles.choiceOn, pressed && styles.pressed]}
               >
-                <View style={[styles.box, restock && styles.boxOn]}>{restock ? <Feather name="check" size={16} color={Brand.white} /> : null}</View>
+                <View style={[styles.box, restock && styles.boxOn]}>{restock ? <Feather name="check" size={16} color={C.onInk} /> : null}</View>
                 <Text variant="body" tone={C.text} style={[styles.flex, align]}>
                   {t('staff.returns.restock')}
                 </Text>
@@ -307,7 +311,7 @@ function Detail({ r, onChange, onStale }: { r: ReturnDetail; onChange: (d: Retur
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: '600' },
@@ -317,23 +321,25 @@ const styles = StyleSheet.create({
   line: { alignItems: 'center', gap: Spacing.two, paddingVertical: 4 },
   photos: { gap: Spacing.two, flexWrap: 'wrap' },
   photo: { width: 120, height: 120, borderRadius: Radius.tile },
-  answer: { borderWidth: 2, borderColor: C.surfaceBrand },
+  answer: { borderWidth: 2, borderColor: C.ink },
   answerTitle: { fontSize: 19, lineHeight: 24, color: C.text },
   block: { gap: Spacing.two },
   refuse: { borderTopWidth: 1, borderTopColor: C.border, paddingTop: Spacing.three },
   choice: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min, paddingHorizontal: Spacing.three, borderRadius: Radius.tile, borderWidth: 1.5, borderColor: C.border },
-  choiceOn: { borderColor: C.surfaceBrand, backgroundColor: C.surface },
+  choiceOn: { borderColor: C.ink, backgroundColor: C.surface },
   pressed: { backgroundColor: C.surfacePressed },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.textFaint, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: C.surfaceBrand },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.surfaceBrand },
+  radioOn: { borderColor: C.ink },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: C.textFaint, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.surfaceBrand, borderColor: C.surfaceBrand },
+  boxOn: { backgroundColor: C.ink, borderColor: C.ink },
   amount: { gap: 4 },
-  input: { minHeight: Tap.min, borderRadius: Radius.tile, borderWidth: 1.5, borderColor: C.border, paddingHorizontal: Spacing.three, fontSize: 17, color: C.text, backgroundColor: Brand.white },
-});
+  input: { minHeight: Tap.min, borderRadius: Radius.tile, borderWidth: 1.5, borderColor: C.border, paddingHorizontal: Spacing.three, fontSize: 17, color: C.text, backgroundColor: C.card },
+}));
 
 function Choice({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable

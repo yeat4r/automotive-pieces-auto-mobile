@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { Platform } from 'react-native';
 
-import { C, familyFor } from '@/constants/theme';
+import { familyFor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /**
@@ -9,9 +10,9 @@ import { useI18n } from '@/i18n/provider';
  * (components/tab-header) — so a part page looks the same whichever tab it
  * was opened in.
  *
- * White headers with navy type, the reference's chrome: the screen under
- * them is white, and a navy bar on every page read as a second hero the
- * design never had.
+ * Headers of the page's own colour, the reference's chrome — white with navy
+ * type by day: a navy bar on every page read as a second hero the design
+ * never had.
  *
  * Android gets the iPhone's manners, so the two builds are one app: titles
  * centred, and a page that slides in from the side over the one it came
@@ -21,6 +22,7 @@ import { useI18n } from '@/i18n/provider';
 const android = Platform.OS === 'android';
 
 export function useStackOptions() {
+  const { C } = useTheme();
   const { rtl, t } = useI18n();
   return useMemo(
     () => ({
@@ -40,6 +42,6 @@ export function useStackOptions() {
         ? { headerTitleAlign: 'center' as const, animation: 'ios_from_right' as const }
         : {}),
     }),
-    [rtl, t],
+    [C, rtl, t],
   );
 }

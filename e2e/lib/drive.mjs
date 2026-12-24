@@ -23,7 +23,7 @@ export const CHROMIUM = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium'
  * welcome shows. Every other suite starts past it — it would otherwise stand
  * in front of the home screen each suite is there to test.
  */
-export async function open({ width = 390, height = 844, locale = 'fr-FR', firstLaunch = false, token = null } = {}) {
+export async function open({ width = 390, height = 844, locale = 'fr-FR', firstLaunch = false, token = null, theme = process.env.THEME } = {}) {
   const browser = await chromium.launch({ executablePath: CHROMIUM });
   const context = await browser.newContext({
     viewport: { width, height },
@@ -31,6 +31,9 @@ export async function open({ width = 390, height = 844, locale = 'fr-FR', firstL
     isMobile: width < 700,
     hasTouch: true,
     locale,
+    // The phone's own setting. The app follows it until the customer chooses.
+    // `THEME=dark` runs any suite at night.
+    colorScheme: theme === 'dark' ? 'dark' : 'light',
   });
   if (!firstLaunch) {
     await context.addInitScript(() => {

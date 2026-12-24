@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Rail } from '@/components/ui/rail';
 import { Text } from './text';
@@ -28,6 +29,8 @@ export type TrailStep = {
 };
 
 export function Trail({ steps }: { steps: TrailStep[] }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
 
   return (
@@ -85,7 +88,7 @@ export function Trail({ steps }: { steps: TrailStep[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   trail: {
     alignItems: 'center',
     gap: Spacing.one,
@@ -115,4 +118,4 @@ const styles = StyleSheet.create({
   chipPressed: {
     backgroundColor: C.surfacePressed,
   },
-});
+}));

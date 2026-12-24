@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Pressable, ScrollView, View, type TextInputInstance } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { accountApi, type SavedAddress } from '@/api/account';
@@ -19,7 +19,8 @@ import { PromoField } from '@/components/ui/promo-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
-import { Border, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
@@ -99,6 +100,8 @@ type SaveLabel = 'addr.labelHome' | 'addr.labelWork' | 'addr.labelOther';
 const SAVE_LABELS: SaveLabel[] = ['addr.labelHome', 'addr.labelWork', 'addr.labelOther'];
 
 function Checkout({ settings }: { settings: ShopSettings }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const details = useCheckout((s) => s.details);
@@ -336,8 +339,8 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                       </Text>
                       {fit ? (
                         <View style={[row, styles.fitLine]}>
-                          <Feather name={FIT_LOOK[fit].icon} size={13} color={FIT_LOOK[fit].iconTone} />
-                          <Text variant="hint" tone={FIT_LOOK[fit].tone}>
+                          <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
+                          <Text variant="hint" tone={C[FIT_LOOK[fit].tone]}>
                             {t(FIT_LOOK[fit].short)}
                           </Text>
                         </View>
@@ -724,6 +727,7 @@ function ContactFields({
   edit: (field: CheckoutField, value: string) => void;
   onDone: () => void;
 }) {
+  const styles = useStyles();
   const { t } = useI18n();
   const phone = useRef<TextInputInstance>(null);
   const email = useRef<TextInputInstance>(null);
@@ -799,6 +803,8 @@ function Row({
   onPress?: () => void;
   testID?: string;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -847,6 +853,8 @@ function SavedRow({
   selected?: boolean;
   onPress: () => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -891,6 +899,7 @@ function Option({
   free: boolean;
   onPress: () => void;
 }) {
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
@@ -915,6 +924,8 @@ function Option({
 }
 
 function Select({ label, value, placeholder, error, onPress }: { label: string; value: string; placeholder: string; error?: string; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={styles.field}>
@@ -942,6 +953,8 @@ function Select({ label, value, placeholder, error, onPress }: { label: string; 
 }
 
 function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
@@ -960,6 +973,8 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
 
 /** A grey band with a torn top edge, as a till receipt is. */
 function Receipt({ children }: { children: React.ReactNode }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const tooth = 12;
   const n = Math.ceil(width / tooth);
@@ -1007,7 +1022,7 @@ function messageFor(failure: ApiFailure): DictKey {
   }
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { flexGrow: 1 },
   column: {
@@ -1026,10 +1041,10 @@ const styles = StyleSheet.create({
   saveBox: { gap: Spacing.two },
   saveCheck: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: C.text, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.text },
+  boxOn: { backgroundColor: C.ink },
   labels: { gap: Spacing.two, flexWrap: 'wrap' },
   labelChip: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: Border.thin, borderColor: C.border, justifyContent: 'center' },
-  labelChipOn: { backgroundColor: C.text, borderColor: C.text },
+  labelChipOn: { backgroundColor: C.ink, borderColor: C.ink },
   toCheckHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4 },
   toCheckTitle: { fontSize: 15, lineHeight: 20, color: C.text },
   toCheckBody: { paddingBottom: Spacing.two },
@@ -1087,4 +1102,4 @@ const styles = StyleSheet.create({
   },
   selectError: { borderColor: C.danger },
   choice: { minHeight: Tap.primary, alignItems: 'center', paddingHorizontal: Spacing.two, borderRadius: Radius.tile },
-});
+}));

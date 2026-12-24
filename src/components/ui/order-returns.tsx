@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type ReturnRequest, type ReturnStatus } from '@/api/orders';
-import { Brand, C, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { IconSize, Radius, Spacing, Tap, type ThemeColor } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
@@ -17,13 +18,13 @@ import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
 import { Text } from './text';
 
-const TONE: Record<ReturnStatus, { bg: string; fg: string }> = {
-  REQUESTED: { bg: C.cautionSurface, fg: '#92400e' },
-  APPROVED: { bg: Brand.navy50, fg: Brand.navy700 },
-  RECEIVED: { bg: Brand.navy50, fg: Brand.navy700 },
-  RESOLVED: { bg: C.successSurface, fg: C.success },
-  REFUSED: { bg: C.dangerSurface, fg: C.danger },
-  CANCELLED: { bg: C.surface, fg: C.textMuted },
+const TONE: Record<ReturnStatus, { bg: ThemeColor; fg: ThemeColor }> = {
+  REQUESTED: { bg: 'cautionSurface', fg: 'cautionText' },
+  APPROVED: { bg: 'surface', fg: 'info' },
+  RECEIVED: { bg: 'surface', fg: 'info' },
+  RESOLVED: { bg: 'successSurface', fg: 'success' },
+  REFUSED: { bg: 'dangerSurface', fg: 'danger' },
+  CANCELLED: { bg: 'surface', fg: 'textMuted' },
 };
 
 /**
@@ -36,6 +37,8 @@ const TONE: Record<ReturnStatus, { bg: string; fg: string }> = {
  * draws them. Nothing shows before delivery unless a request exists.
  */
 export function OrderReturns({ order, onChanged }: { order: Order; onChanged: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const requests = order.returns ?? [];
@@ -90,6 +93,8 @@ export function OrderReturns({ order, onChanged }: { order: Order; onChanged: ()
 }
 
 function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest; order: Order; onChanged: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const settings = useShopSettings();
   const tokenFor = useOrders((s) => s.tokenFor);
@@ -133,8 +138,8 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
             {t(`returns.reason.${r.reason}`)}
           </Text>
         </View>
-        <View style={[styles.pill, { backgroundColor: tone.bg }]}>
-          <Text variant="hint" tone={tone.fg} style={styles.strong}>
+        <View style={[styles.pill, { backgroundColor: C[tone.bg] }]}>
+          <Text variant="hint" tone={C[tone.fg]} style={styles.strong}>
             {t(`returns.status.${r.status}`)}
           </Text>
         </View>
@@ -210,8 +215,8 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
   );
 }
 
-const styles = StyleSheet.create({
-  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.background },
+const useStyles = themed(({ C }) => ({
+  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
   head: { alignItems: 'center', gap: Spacing.two },
   headIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, minWidth: 0 },
@@ -226,9 +231,9 @@ const styles = StyleSheet.create({
   stepLabel: { fontSize: 11, lineHeight: 14, color: C.textFaint },
   stepLabelDone: { color: C.text },
   fact: { alignItems: 'center', gap: Spacing.two },
-  note: { gap: 2, padding: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.background },
+  note: { gap: 2, padding: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.raised },
   start: { gap: Spacing.two },
   policy: { alignItems: 'center', gap: 6, minHeight: Tap.min, alignSelf: 'flex-start' },
   underline: { textDecorationLine: 'underline' },
   sheet: { gap: Spacing.three, padding: Spacing.three },
-});
+}));

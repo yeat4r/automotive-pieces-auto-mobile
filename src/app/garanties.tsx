@@ -1,13 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import type { ShopSettings } from '@/api/shop';
 import { Button } from '@/components/ui/button';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { familyFor, IconSize, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
 
@@ -39,6 +40,8 @@ export default function GuaranteeScreen() {
 }
 
 function Guarantee({ settings }: { settings: ShopSettings }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -62,7 +65,7 @@ function Guarantee({ settings }: { settings: ShopSettings }) {
         {rules.map((r) => (
           <View key={r.title} style={[styles.rule, row, r.ours && styles.ruleOurs]}>
             <View style={[styles.icon, r.ours && styles.iconOurs]}>
-              <Feather name={r.icon} size={IconSize.medium} color={r.ours ? Brand.white : C.text} />
+              <Feather name={r.icon} size={IconSize.medium} color={r.ours ? C.textInverse : C.text} />
             </View>
             <View style={styles.flex}>
               <Text style={[styles.ruleTitle, { fontFamily: familyFor('heading', rtl) }, align]}>{r.title}</Text>
@@ -104,18 +107,18 @@ function Guarantee({ settings }: { settings: ShopSettings }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0, gap: 4 },
   rule: { alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
   ruleOurs: { backgroundColor: C.successSurface },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.background, alignItems: 'center', justifyContent: 'center' },
-  iconOurs: { backgroundColor: C.success },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  iconOurs: { backgroundColor: C.successFill },
   ruleTitle: { fontSize: 17, lineHeight: 22, color: C.text },
   how: { fontSize: 19, lineHeight: 24, color: C.text, marginTop: Spacing.two },
   step: { alignItems: 'flex-start', gap: Spacing.three },
-  num: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.surfaceBrand, alignItems: 'center', justifyContent: 'center' },
-  numText: { color: Brand.white, fontSize: 14, lineHeight: 18 },
+  num: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
+  numText: { color: C.onInk, fontSize: 14, lineHeight: 18 },
   tip: { alignItems: 'flex-start', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, borderWidth: 1, borderColor: C.border },
-});
+}));

@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Elevation, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { CarKey } from '@/illustrations/car-key';
 import { DiscArt, PhotoAdviceArt, ReferenceArt } from '@/illustrations/ways-art';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -27,6 +28,8 @@ type Way = 'car' | 'part' | 'ref' | 'photo';
 const GAP = Spacing.three;
 
 export default function FindScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -89,7 +92,7 @@ export default function FindScreen() {
                     </Text>
                   </View>
                   <View style={[styles.go, { alignSelf: rtl ? 'flex-start' : 'flex-end' }]}>
-                    <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={18} color={Brand.navy900} />
+                    <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={18} color={C.onAccent} />
                   </View>
                 </PressScale>
               ))
@@ -100,8 +103,8 @@ export default function FindScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.surface },
+const useStyles = themed(({ C, Elevation }) => ({
+  root: { flex: 1, backgroundColor: C.ground },
   scroll: { paddingVertical: Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
   grid: { flexWrap: 'wrap', gap: GAP },
@@ -109,7 +112,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
     borderRadius: Radius.card,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     ...Elevation.resting,
   },
   pressed: { backgroundColor: C.surfacePressed },
@@ -118,4 +121,4 @@ const styles = StyleSheet.create({
   words: { flex: 1, gap: 2, minWidth: 0 },
   title: { fontSize: 17, lineHeight: 22, color: C.text },
   go: { width: 32, height: 32, borderRadius: 16, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
-});
+}));

@@ -4,12 +4,12 @@ import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { staffApi, type Setting } from '@/api/staff';
-import { Card, staffStyles } from '@/components/staff/kit';
+import { Card, useStaffStyles } from '@/components/staff/kit';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { C } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -62,6 +62,8 @@ export default function StaffShop() {
 }
 
 function Form({ settings, onSaved }: { settings: Setting[]; onSaved: (s: Setting[]) => void }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
   const { t } = useI18n();
   const toast = useToast((s) => s.show);
   const byKey = Object.fromEntries(settings.map((s) => [s.key, s]));

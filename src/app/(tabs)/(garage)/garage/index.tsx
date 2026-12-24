@@ -11,7 +11,8 @@ import { initials, MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
 import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Elevation, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useI18n } from '@/i18n/provider';
@@ -39,6 +40,8 @@ const ROAD_RATIO = 1672 / 941;
  * recorded them, the mileage when the owner gave it.
  */
 export default function GarageScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { t, rtl } = useI18n();
   const tabBarSpace = useTabBarSpace();
@@ -135,6 +138,8 @@ export default function GarageScreen() {
  * and the gold "Pièces compatibles" with the details beside it.
  */
 function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const [width, setWidth] = useState(0);
@@ -245,6 +250,7 @@ function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number })
 }
 
 function Field({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={[styles.field, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
@@ -278,6 +284,8 @@ function Tile({
   onPress: () => void;
   testID?: string;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -311,6 +319,8 @@ function Tile({
 
 /** Another car in the garage: its badge and name, its details on a tap, and the way to make it the main one. */
 function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; dark: boolean; onMakePrincipal: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
@@ -319,7 +329,7 @@ function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; 
   return (
     <View style={[styles.other, dark && styles.otherDark]} testID="garage-other">
       <View style={[styles.otherMark, rtl ? { left: -18 } : { right: -18 }]} pointerEvents="none">
-        {mark ? <MarkGlyph mark={mark} size={96} color={dark ? Brand.white : Brand.navy900} /> : null}
+        {mark ? <MarkGlyph mark={mark} size={96} color={dark ? Brand.white : C.mark} /> : null}
       </View>
       <Pressable
         accessibilityRole="button"
@@ -340,14 +350,14 @@ function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; 
         onPress={onMakePrincipal}
         style={({ pressed }) => [styles.otherMake, row, dark ? styles.otherMakeDark : null, pressed && { opacity: 0.7 }, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}
       >
-        <Feather name="star" size={13} color={dark ? Brand.navy950 : Brand.white} />
+        <Feather name="star" size={13} color={dark ? Brand.navy950 : C.onInk} />
         <Text style={[styles.otherMakeText, dark && { color: Brand.navy950 }, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.setPrincipal')}</Text>
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingTop: Spacing.two, gap: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
@@ -409,10 +419,10 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: C.surface,
   },
-  tileDark: { backgroundColor: Brand.navy900 },
+  tileDark: { backgroundColor: C.surfaceBrand },
   tilePressed: { backgroundColor: C.surfacePressed },
-  tileDarkPressed: { backgroundColor: Brand.navy800 },
-  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.white },
+  tileDarkPressed: { backgroundColor: C.surfaceBrandPressed },
+  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.raised },
   tileIconDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
   tileIconAccent: { backgroundColor: Brand.gold500 },
   tileWords: { gap: 2, alignSelf: 'stretch' },
@@ -435,17 +445,17 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: 22,
     overflow: 'hidden',
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderWidth: 1,
     borderColor: C.border,
     ...Elevation.resting,
   },
-  otherDark: { backgroundColor: Brand.navy900, borderColor: Brand.navy900 },
+  otherDark: { backgroundColor: C.surfaceBrand, borderColor: C.surfaceBrand },
   otherMark: { position: 'absolute', top: -14, opacity: 0.07 },
   otherBody: { gap: Spacing.two },
   otherName: { fontSize: 17, lineHeight: 22, color: C.text },
   otherEngine: { fontSize: 13, lineHeight: 17, color: C.textMuted },
-  otherMake: { alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: Brand.navy900 },
+  otherMake: { alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: C.ink },
   otherMakeDark: { backgroundColor: Brand.gold500 },
-  otherMakeText: { fontSize: 13, lineHeight: 17, color: Brand.white },
-});
+  otherMakeText: { fontSize: 13, lineHeight: 17, color: C.onInk },
+}));

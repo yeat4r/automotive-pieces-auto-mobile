@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -45,6 +46,8 @@ const PRESETS: DictKey[] = ['addr.labelHome', 'addr.labelWork', 'addr.labelOther
  * first.
  */
 export default function AddressesScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const toast = useToast((s) => s.show);
   const settings = useShopSettings();
@@ -280,6 +283,8 @@ export default function AddressesScreen() {
 }
 
 function Select({ label, value, placeholder, onPress }: { label: string; value: string; placeholder: string; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={styles.field}>
@@ -301,7 +306,7 @@ function Select({ label, value, placeholder, onPress }: { label: string; value: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
@@ -327,6 +332,6 @@ const styles = StyleSheet.create({
   option: { minHeight: Tap.primary, alignItems: 'center', paddingHorizontal: Spacing.two, borderRadius: Radius.tile },
   presets: { gap: Spacing.two, flexWrap: 'wrap' },
   preset: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: Border.thin, borderColor: C.border, justifyContent: 'center' },
-  presetOn: { backgroundColor: C.text, borderColor: C.text },
+  presetOn: { backgroundColor: C.ink, borderColor: C.ink },
   delete: { minHeight: Tap.min, alignItems: 'center', justifyContent: 'center' },
-});
+}));

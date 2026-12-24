@@ -1,15 +1,16 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { ORDER_FLOW, staffApi, type OrderDetail, type OrderStatus } from '@/api/staff';
-import { Card, Line, StatusPill, Tag, staffStyles } from '@/components/staff/kit';
+import { Card, Line, StatusPill, Tag, useStaffStyles } from '@/components/staff/kit';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
 import { estimateLine } from '@/lib/estimate-text';
@@ -45,6 +46,9 @@ export default function StaffOrder() {
 }
 
 function Detail({ order, onChange }: { order: OrderDetail; onChange: (o: OrderDetail) => void }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const toast = useToast((s) => s.show);
   const [busy, setBusy] = useState<OrderStatus | null>(null);
@@ -211,7 +215,7 @@ function Detail({ order, onChange }: { order: OrderDetail; onChange: (o: OrderDe
           <Text variant="label" tone={C.textMuted}>
             {t('staff.order.review')}
           </Text>
-          <Text variant="rowTitle" tone={Brand.gold500} accessibilityLabel={t('rating.star', { n: order.review.stars })}>
+          <Text variant="rowTitle" tone={C.cautionText} accessibilityLabel={t('rating.star', { n: order.review.stars })}>
             {'★'.repeat(order.review.stars) + '☆'.repeat(5 - order.review.stars)}
           </Text>
           {order.review.comment ? <Text variant="body">{`« ${order.review.comment} »`}</Text> : null}
@@ -269,7 +273,7 @@ function Detail({ order, onChange }: { order: OrderDetail; onChange: (o: OrderDe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   between: { gap: Spacing.three, alignItems: 'flex-start' },
   centre: { alignItems: 'center' },
@@ -279,4 +283,4 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
   ltr: { writingDirection: 'ltr' },
   sheet: { gap: Spacing.two, paddingBottom: Spacing.two },
-});
+}));

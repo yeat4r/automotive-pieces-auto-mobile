@@ -1,9 +1,10 @@
 import { FontAwesome } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ordersApi, type Order } from '@/api/orders';
-import { Brand, C, Radius, Spacing } from '@/constants/theme';
+import { Brand, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { track } from '@/services/analytics';
 import { useOrders } from '@/store/orders';
@@ -17,6 +18,8 @@ import { Text } from './text';
  * nothing here is published, and the card says so.
  */
 export function OrderRating({ order, onRated }: { order: Order; onRated: (order: Order) => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const tokenFor = useOrders((s) => s.tokenFor);
   const given = order.review ?? null;
@@ -95,8 +98,8 @@ export function OrderRating({ order, onRated }: { order: Order; onRated: (order:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
   stars: { gap: Spacing.two, alignItems: 'center' },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-});
+}));

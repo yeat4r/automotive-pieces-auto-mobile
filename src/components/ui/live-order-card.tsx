@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { familyFor, IconSize, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { orderFace } from '@/lib/widget-faces';
 import { useAccount } from '@/store/account';
@@ -21,6 +22,8 @@ import { Text } from './text';
  * order nobody has heard about yet, or none at all, shows nothing.
  */
 export function LiveOrderCard() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const signedIn = useAccount((s) => s.status) !== 'guest';
@@ -38,7 +41,7 @@ export function LiveOrderCard() {
         accessibilityLabel={[face.title, face.status, face.line].filter(Boolean).join(', ')}
         onPress={() => router.push({ pathname: '/suivi/[ref]', params: { ref: face.ref } })}
         style={styles.card}
-        pressedStyle={{ backgroundColor: '#e3eaf6' }}
+        pressedStyle={{ backgroundColor: C.surfacePressed }}
         scaleTo={0.98}
         testID="home-order"
       >
@@ -51,19 +54,19 @@ export function LiveOrderCard() {
               {face.line}
             </Text>
           </View>
-          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={Brand.navy900} />
+          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.text} />
         </View>
-        <OrderRoad step={face.step} steps={face.steps} ground="light" icon={arrived ? 'check' : 'truck'} />
+        <OrderRoad step={face.step} steps={face.steps} icon={arrived ? 'check' : 'truck'} />
       </PressScale>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
   head: { alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1, gap: 1 },
   status: { fontSize: 18, lineHeight: 23, color: C.text },
   line: { fontSize: 13, lineHeight: 18, color: C.textMuted },
-});
+}));

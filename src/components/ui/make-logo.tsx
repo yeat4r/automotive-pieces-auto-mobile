@@ -6,7 +6,8 @@ import Svg, { Path } from 'react-native-svg';
 import { catalogueApi } from '@/api/catalogue';
 import { vehiclesApi } from '@/api/vehicles';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, C, Elevation, familyFor } from '@/constants/theme';
+import { Brand, familyFor } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { MAKE_MARKS, markKey, PARTS_BRAND_MARKS, type Mark } from '@/illustrations/marques';
 import { Text } from './text';
@@ -44,6 +45,8 @@ export function MakeLogo({
   lifted?: boolean;
   style?: ViewStyle;
 }) {
+  const { C, Elevation } = useTheme();
+  const styles = useStyles();
   const mark = findMark(kind, slug ?? name) ?? findMark(kind, name);
   // A make's own mark wins over anything uploaded; a parts maker's upload wins.
   const markFirst = kind === 'make' && mark !== null;
@@ -55,6 +58,8 @@ export function MakeLogo({
       style={[
         styles.disc,
         { width: size, height: size, borderRadius: size / 2 },
+        // An uploaded logo keeps the white it was made for, day and night.
+        src ? { backgroundColor: C.plate } : null,
         lifted && Elevation.resting,
         style,
       ]}
@@ -69,7 +74,7 @@ export function MakeLogo({
         />
       ) : mark ? (
         <Svg width={inner} height={inner} viewBox="0 0 24 24">
-          <Path d={mark.path} fill={Brand.navy950} />
+          <Path d={mark.path} fill={C.mark} />
         </Svg>
       ) : (
         <Text style={{ fontFamily: familyFor('headingStrong', false), fontSize: Math.round(size * 0.3), color: C.text }}>
@@ -123,12 +128,12 @@ export function initials(name: string) {
   return w.length <= 3 ? w.toUpperCase() : w.slice(0, 2).toUpperCase();
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   disc: {
-    backgroundColor: Brand.white,
+    backgroundColor: C.markDisc,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

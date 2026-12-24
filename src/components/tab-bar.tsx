@@ -18,7 +18,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { LIVE_BLUR, useBlurTarget } from '@/components/blur-target';
 import { LIQUID, LiquidBackdrop, LiquidGlass } from '@/components/liquid';
 import { Text } from '@/components/ui/text';
-import { Brand, C, familyFor, Spacing } from '@/constants/theme';
+import { Brand, familyFor, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 
@@ -118,7 +119,9 @@ function barLift(insetBottom: number) {
  *
  * The open tab is the lens (shape and place), the icon filling with the
  * shop's gold and the label going bold, and `accessibilityState.selected`
- * for the screen reader — never colour alone. Every label stays navy. The
+ * for the screen reader — never colour alone. Every label keeps the text's
+ * own colour, navy by day and near white by night, on glass that is smoked
+ * with it. The
  * springs follow the phone's reduced-motion setting (Reanimated's default),
  * which leaves the lens jumping straight to its tab.
  *
@@ -127,6 +130,7 @@ function barLift(insetBottom: number) {
  * `tabBarFootprint`), and the basket's checkout bar sits above it.
  */
 export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const screen = useWindowDimensions();
   const { rtl } = useI18n();
@@ -327,6 +331,8 @@ function Tab({
   onPress: () => void;
   onLongPress: () => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const magnified = useAnimatedStyle(() => {
     if (!slot) return {};
     const under = Math.max(0, 1 - Math.abs(x.value + lensW / 2 - (place * slot + slot / 2)) / slot);
@@ -380,6 +386,8 @@ function Surface({ children }: { children: ReactNode }) {
  * the top; elsewhere the frost.
  */
 function Skin() {
+  const { C, dark } = useTheme();
+  const styles = useStyles();
   const target = useBlurTarget((s) => s.target);
   const page = useBlurTarget((s) => s.name);
   const behind = useMemo(() => (page ? [page] : []), [page]);
@@ -393,7 +401,8 @@ function Skin() {
           saturation={1.5}
           refractionHeight={24}
           refractionAmount={24}
-          tint="rgba(250,250,252,0.6)"
+          tint={dark ? 'rgba(16,24,48,0.62)' : 'rgba(250,250,252,0.6)'}
+          base={C.background}
           style={StyleSheet.absoluteFill}
         />
       </View>
@@ -405,7 +414,7 @@ function Skin() {
         <BlurView
           blurTarget={target}
           blurMethod="dimezisBlurViewSdk31Plus"
-          tint="light"
+          tint={dark ? 'dark' : 'light'}
           intensity={70}
           blurReductionFactor={3.5}
           style={StyleSheet.absoluteFill}
@@ -419,6 +428,7 @@ function Skin() {
 
 /** The lens in flight, in liquid glass: flat and unseen while the pill rests, bending as it swells. */
 function LiquidLens() {
+  const { C, dark } = useTheme();
   const page = useBlurTarget((s) => s.name);
   const behind = useMemo(() => (page ? [page, BAR_BACKDROP] : [BAR_BACKDROP]), [page]);
   return (
@@ -430,7 +440,8 @@ function LiquidLens() {
       refractionAmount={14}
       dispersion
       innerShadow={8}
-      tint="rgba(255,255,255,0.12)"
+      tint={dark ? 'rgba(190,208,245,0.12)' : 'rgba(255,255,255,0.12)'}
+      base={C.background}
       style={StyleSheet.absoluteFill}
     />
   );
@@ -438,6 +449,8 @@ function LiquidLens() {
 
 /** The lens in flight, drawn: white glass with a rim of colour and a shine along its top. */
 function Lens({ width }: { width: number }) {
+  const { dark } = useTheme();
+  const styles = useStyles();
   const r = PILL_H / 2;
   return (
     <>
@@ -453,7 +466,7 @@ function Lens({ width }: { width: number }) {
             <Stop offset="1" stopColor="#B69CFF" stopOpacity="0.9" />
           </LinearGradient>
           <LinearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.9" />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.28 : 0.9} />
             <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0" />
           </LinearGradient>
         </Defs>
@@ -472,7 +485,7 @@ function Lens({ width }: { width: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, dark, shadow }) => ({
   wrap: {
     position: 'absolute',
     left: 0,
@@ -494,52 +507,52 @@ const styles = StyleSheet.create({
     // Android's elevation is a grey slab that shows through glass; a box
     // shadow is drawn outside the bar only, soft and navy, as on iOS.
     ...(Platform.OS === 'android'
-      ? ({ boxShadow: '0 10px 28px rgba(3,10,26,0.16), 0 2px 6px rgba(3,10,26,0.08)' } as object)
-      : { shadowColor: Brand.navy950, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 24 }),
+      ? ({ boxShadow: dark ? '0 10px 28px rgba(0,0,0,0.5)' : '0 10px 28px rgba(3,10,26,0.16), 0 2px 6px rgba(3,10,26,0.08)' } as object)
+      : shadow(8, 24, 0.12)),
   },
   glassClip: { borderRadius: BAR / 2, overflow: 'hidden' },
   // Glass catches light at its rim: a bright hairline all round, brighter
-  // along the top, over a whisper of white that keeps navy type legible
-  // over anything.
+  // along the top, over a whisper of white (of navy, by night) that keeps
+  // the labels legible over anything.
   glassEdge: {
     borderRadius: BAR / 2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.85)',
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(15,35,82,0.06)',
+    borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.85)',
+    backgroundColor: dark ? 'rgba(12,18,38,0.42)' : 'rgba(255,255,255,0.18)',
+    boxShadow: dark ? `inset 0 1px 0 ${C.glassShine}` : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(15,35,82,0.06)',
   } as object,
   frost: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.9)',
+    borderColor: C.glassRim,
     ...(Platform.OS === 'web'
       ? ({
-          backgroundColor: 'rgba(244,246,250,0.74)',
+          backgroundColor: C.glass,
           backdropFilter: 'blur(22px) saturate(180%)',
           WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-          boxShadow: '0 8px 28px rgba(8,22,51,0.14), inset 0 1px 0 rgba(255,255,255,0.8)',
+          boxShadow: `0 8px 28px ${dark ? 'rgba(0,0,0,0.5)' : 'rgba(8,22,51,0.14)'}, inset 0 1px 0 ${C.glassShine}`,
         } as object)
-      : ({ backgroundColor: 'rgba(244,246,250,0.97)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9)' } as object)),
+      : ({ backgroundColor: C.glassSolid, boxShadow: `inset 0 1px 0 ${C.glassShine}` } as object)),
   },
   lens: { position: 'absolute', top: INSET, left: 0, height: PILL_H },
-  pill: { borderRadius: PILL_H / 2, backgroundColor: 'rgba(15,35,82,0.08)' },
-  lensShadow: { borderRadius: PILL_H / 2, boxShadow: '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object,
+  pill: { borderRadius: PILL_H / 2, backgroundColor: dark ? 'rgba(190,208,245,0.15)' : 'rgba(15,35,82,0.08)' },
+  lensShadow: { borderRadius: PILL_H / 2, boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object,
   lensGlass: {
     ...(Platform.OS === 'web'
       ? ({
-          backgroundColor: 'rgba(255,255,255,0.62)',
+          backgroundColor: dark ? 'rgba(92,116,176,0.42)' : 'rgba(255,255,255,0.62)',
           backdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           WebkitBackdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
-          boxShadow: '0 6px 18px rgba(8,22,51,0.16), 0 1px 3px rgba(8,22,51,0.10), inset 0 -3px 8px rgba(15,35,82,0.05)',
+          boxShadow: dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(8,22,51,0.16), 0 1px 3px rgba(8,22,51,0.10), inset 0 -3px 8px rgba(15,35,82,0.05)',
         } as object)
       : {
           // A box shadow, not elevation: it fades with the lens, and is
           // drawn outside it only.
-          backgroundColor: '#FFFFFF',
+          backgroundColor: C.raised,
           borderWidth: StyleSheet.hairlineWidth,
-          borderColor: 'rgba(15,35,82,0.12)',
+          borderColor: dark ? C.glassRim : 'rgba(15,35,82,0.12)',
           ...(Platform.OS === 'android'
-            ? ({ boxShadow: '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object)
-            : { shadowColor: Brand.navy950, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.16, shadowRadius: 14 }),
+            ? ({ boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object)
+            : shadow(6, 14, 0.16)),
         }),
   },
   row: {
@@ -579,4 +592,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { fontSize: 11, lineHeight: 14, color: Brand.white },
-});
+}));

@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   FadeInUp,
@@ -16,7 +16,8 @@ import { create } from 'zustand';
 
 import { PartImage } from '@/components/ui/part-image';
 import { Text } from '@/components/ui/text';
-import { Brand, C, Elevation, familyFor, Radius, Spacing, ZIndex } from '@/constants/theme';
+import { Brand, familyFor, Radius, Spacing, ZIndex } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 type Point = { x: number; y: number };
@@ -49,6 +50,7 @@ const SAID_MS = 2200;
 const TOKEN = 52;
 
 export function AddFlightHost() {
+  const styles = useStyles();
   const flight = useFlight((s) => s.flight);
   const reduced = useReducedMotion();
   const [said, setSaid] = useState<Flight | null>(null);
@@ -86,6 +88,8 @@ export function AddFlightHost() {
 
 /** The part itself, shrinking along an arc into the basket. */
 function Token({ flight }: { flight: Flight }) {
+  const { Elevation } = useTheme();
+  const styles = useStyles();
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(withTiming(1, { duration: FLY_MS, easing: Easing.bezier(0.3, 0.1, 0.25, 1), reduceMotion: ReduceMotion.System }));
@@ -111,6 +115,8 @@ function Token({ flight }: { flight: Flight }) {
 
 /** "✓ Ajouté au panier", hanging under the basket it landed in — a tap opens the basket. */
 function Said({ at, onDone }: { at: Point; onDone: () => void }) {
+  const { Elevation } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   useEffect(() => {
@@ -140,7 +146,7 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: ZIndex.toast },
   token: {
     position: 'absolute',
@@ -151,7 +157,7 @@ const styles = StyleSheet.create({
     borderRadius: TOKEN / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderWidth: 2,
     borderColor: Brand.gold500,
   },
@@ -166,4 +172,4 @@ const styles = StyleSheet.create({
   },
   saidText: { fontSize: 14, lineHeight: 19, color: C.textInverse },
   pressed: { opacity: 0.85 },
-});
+}));

@@ -1,12 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, C, Elevation, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, Radius, Spacing, Tap, type ThemeColor } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT } from '@/lib/format';
@@ -40,13 +41,15 @@ import { Text } from './text';
  * the web build both render as <button>, and a button inside a button is
  * invalid HTML that browsers repair unpredictably.
  */
-const STOCK: Record<Product['availability'], { icon: React.ComponentProps<typeof Feather>['name']; tone: string; label: DictKey }> = {
-  IN_STOCK: { icon: 'check', tone: C.success, label: 'stock.inStock' },
-  ON_ORDER: { icon: 'clock', tone: C.cautionText, label: 'stock.onOrder' },
-  UNAVAILABLE: { icon: 'slash', tone: C.textFaint, label: 'stock.unavailable' },
+const STOCK: Record<Product['availability'], { icon: React.ComponentProps<typeof Feather>['name']; tone: ThemeColor; label: DictKey }> = {
+  IN_STOCK: { icon: 'check', tone: 'success', label: 'stock.inStock' },
+  ON_ORDER: { icon: 'clock', tone: 'cautionText', label: 'stock.onOrder' },
+  UNAVAILABLE: { icon: 'slash', tone: 'textFaint', label: 'stock.unavailable' },
 };
 
 export function ProductCard({ product }: { product: Product }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const engineId = useGarage((st) => st.active?.engineId);
@@ -122,8 +125,8 @@ export function ProductCard({ product }: { product: Product }) {
 
           {fit ? (
             <View style={[styles.fitRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-              <Feather name={fit.icon} size={14} color={fit.iconTone} />
-              <Text variant="hint" tone={fit.tone} numberOfLines={2} style={styles.fitText}>
+              <Feather name={fit.icon} size={14} color={C[fit.iconTone]} />
+              <Text variant="hint" tone={C[fit.tone]} numberOfLines={2} style={styles.fitText}>
                 {fit.text}
               </Text>
             </View>
@@ -142,8 +145,8 @@ export function ProductCard({ product }: { product: Product }) {
             <Price value={product.price} compareAt={product.compareAtPrice} />
 
             <View style={[styles.stock, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-              <Feather name={stock.icon} size={IconSize.small} color={stock.tone} />
-              <Text variant="hint" tone={stock.tone} numberOfLines={1}>
+              <Feather name={stock.icon} size={IconSize.small} color={C[stock.tone]} />
+              <Text variant="hint" tone={C[stock.tone]} numberOfLines={1}>
                 {/* A count, never urgency. "il ne reste que 2, dépêchez-vous"
                     is the thing this project does not do; the shop's own
                     low-stock threshold decides when the number is worth
@@ -174,15 +177,15 @@ export function ProductCard({ product }: { product: Product }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   // No outline: a soft lift separates the cards, so a list of twenty reads
   // as twenty parts and not as a table of boxes.
   card: {
     borderRadius: Radius.card,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     ...Elevation.resting,
   },
-  brand: { fontSize: 12, lineHeight: 16, letterSpacing: 0.5, color: Brand.red600 },
+  brand: { fontSize: 12, lineHeight: 16, letterSpacing: 0.5, color: C.maker },
   fitRow: { alignItems: 'flex-start', gap: 6, paddingTop: 2 },
   fitText: { flexShrink: 1 },
   pressable: {
@@ -242,4 +245,4 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     flexShrink: 1,
   },
-});
+}));

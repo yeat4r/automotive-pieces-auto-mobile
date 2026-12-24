@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { catalogueApi, productsApi, type BrandFamily, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,8 @@ import { SortChip, SortSheet } from '@/components/ui/sort-sheet';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, C, Elevation, familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
@@ -36,6 +37,8 @@ import { useGarage } from '@/store/garage';
  * as the end of the grid comes into view.
  */
 export default function BrandScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const { brand, brandName } = useLocalSearchParams<{ brand: string; brandName?: string }>();
   const engineId = useGarage((s) => s.active?.engineId);
@@ -104,7 +107,7 @@ export default function BrandScreen() {
                         <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
                         {on ? (
                           <View style={styles.discCheck}>
-                            <Feather name="check" size={12} color={Brand.white} />
+                            <Feather name="check" size={12} color={C.onInk} />
                           </View>
                         ) : null}
                       </View>
@@ -190,9 +193,11 @@ export default function BrandScreen() {
 
 /** The maker's mark, large: uploaded, on record, or its name set in type. */
 function Mark({ name, slug, logoUrl }: { name: string; slug: string; logoUrl: string | null }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const mark = findMark('parts', slug) ?? findMark('parts', name);
   return (
-    <View style={styles.markCard} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.markCard, logoUrl ? styles.plate : null]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {logoUrl ? (
         <Image
           source={{ uri: logoUrl.startsWith('http') ? logoUrl : `${API_BASE_URL}${logoUrl}` }}
@@ -200,7 +205,7 @@ function Mark({ name, slug, logoUrl }: { name: string; slug: string; logoUrl: st
           contentFit="contain"
         />
       ) : mark ? (
-        <MarkGlyph mark={mark} size={56} color={Brand.navy900} />
+        <MarkGlyph mark={mark} size={56} color={C.mark} />
       ) : (
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.word}>
           {name}
@@ -210,10 +215,10 @@ function Mark({ name, slug, logoUrl }: { name: string; slug: string; logoUrl: st
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   cellDim: { opacity: 0.55 },
-  discOn: { borderWidth: 2, borderColor: Brand.navy900 },
-  discCheck: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: Brand.navy900, alignItems: 'center', justifyContent: 'center' },
+  discOn: { borderWidth: 2, borderColor: C.ink },
+  discCheck: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   clear: { alignItems: 'center', gap: 4, minHeight: Tap.min, paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: C.surface },
   root: { flex: 1, backgroundColor: C.background },
   state: { minHeight: 280 },
@@ -223,7 +228,7 @@ const styles = StyleSheet.create({
     width: 160,
     height: 96,
     borderRadius: Radius.card,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderWidth: Border.thin,
     borderColor: C.border,
     alignItems: 'center',
@@ -231,9 +236,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     ...Elevation.resting,
   },
+  // An uploaded logo keeps the white it was made for, day and night.
+  plate: { backgroundColor: C.plate },
   logo: { width: 128, height: 64 },
   // A maker's name standing in for a mark: the shop's heavy italic, as on the "Nos marques" tiles.
-  word: { fontFamily: Fonts.headingStrong, fontSize: 26, color: Brand.navy900, fontStyle: 'italic' },
+  word: { fontFamily: Fonts.headingStrong, fontSize: 26, color: C.mark, fontStyle: 'italic' },
   name: { fontSize: 24, lineHeight: 30, color: C.text, textAlign: 'center' },
   section: { gap: Spacing.three },
   sectionTitle: { fontSize: 19, lineHeight: 25, color: C.text },
@@ -246,7 +253,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: Brand.white,
+    backgroundColor: C.disc,
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
@@ -260,4 +267,4 @@ const styles = StyleSheet.create({
   headWrap: { gap: Spacing.two },
   head: { alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
-});
+}));

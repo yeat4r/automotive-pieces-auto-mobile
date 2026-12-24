@@ -1,9 +1,12 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { Border, Brand, C, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { Border, Brand, familyFor, Radius, Spacing, Tap, Type, type ThemeColor } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
+
+type Variant = 'primary' | 'secondary' | 'danger' | 'whatsapp';
 
 /**
  * The shop has three buttons and one of them is gold.
@@ -52,7 +55,7 @@ export function Button({
   /** What a screen reader says, when the visible label is a short form of it. */
   accessibilityLabel?: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'whatsapp';
+  variant?: Variant;
   disabled?: boolean;
   loading?: boolean;
   /** A leading Feather glyph, for the few buttons whose verb is clearer with one. */
@@ -60,7 +63,12 @@ export function Button({
   style?: ViewStyle;
   testID?: string;
 }) {
+  const { C } = useTheme();
+  const fill = useFill();
+  const pressedFill = usePressed();
   const { rtl } = useI18n();
+  const ink = C[LABEL[variant]];
+  const ripple = variant === 'secondary' ? C.ripple : variant === 'primary' ? 'rgba(8,22,51,0.12)' : 'rgba(255,255,255,0.2)';
 
   return (
     <Pressable
@@ -71,31 +79,31 @@ export function Button({
       disabled={disabled || loading}
       onPress={onPress}
       // Android's own answer to a touch, spreading from the finger, inside the button's corners.
-      android_ripple={{ color: RIPPLE[variant], foreground: true }}
+      android_ripple={{ color: ripple, foreground: true }}
       style={({ pressed }) => [
         styles.base,
-        FILL[variant],
+        fill[variant],
         // Pressed is a darkening rather than an opacity fade: fading the
         // whole button takes the label down with it and the press reads as
         // the button going away.
-        pressed && PRESSED[variant],
+        pressed && pressedFill[variant],
         disabled && styles.disabled,
         style,
       ]}
     >
       <View style={[styles.inner, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
         {loading ? (
-          <ActivityIndicator size="small" color={LABEL[variant]} />
+          <ActivityIndicator size="small" color={ink} />
         ) : variant === 'whatsapp' ? (
-          <FontAwesome name="whatsapp" size={22} color={LABEL[variant]} />
+          <FontAwesome name="whatsapp" size={22} color={ink} />
         ) : icon ? (
-          <Feather name={icon} size={18} color={LABEL[variant]} />
+          <Feather name={icon} size={18} color={ink} />
         ) : null}
         <Text
           style={{
             ...Type.rowTitle,
             fontFamily: familyFor('display', rtl),
-            color: LABEL[variant],
+            color: ink,
             textAlign: 'center',
             opacity: loading ? 0.75 : 1,
             flexShrink: 1,
@@ -108,33 +116,26 @@ export function Button({
   );
 }
 
-const FILL = {
+const useFill = themed(({ C }) => ({
   primary: { backgroundColor: C.accent },
-  secondary: { borderWidth: Border.selected, borderColor: C.text, backgroundColor: C.background },
-  danger: { backgroundColor: C.danger },
+  secondary: { borderWidth: Border.selected, borderColor: C.text, backgroundColor: C.card },
+  danger: { backgroundColor: C.dangerFill },
   whatsapp: { backgroundColor: Brand.green700 },
-} as const;
+}));
 
-const PRESSED = {
-  primary: { backgroundColor: Brand.gold600 },
+const usePressed = themed(({ C }) => ({
+  primary: { backgroundColor: C.accentPressed },
   secondary: { backgroundColor: C.surface },
   danger: { backgroundColor: C.dangerPressed },
   whatsapp: { backgroundColor: Brand.green800 },
-} as const;
+}));
 
-const RIPPLE = {
-  primary: 'rgba(8,22,51,0.12)',
-  secondary: 'rgba(15,35,82,0.08)',
-  danger: 'rgba(255,255,255,0.2)',
-  whatsapp: 'rgba(255,255,255,0.2)',
-} as const;
-
-const LABEL = {
-  primary: C.onAccent,
-  secondary: C.text,
-  danger: C.textInverse,
-  whatsapp: Brand.white,
-} as const;
+const LABEL: Record<Variant, ThemeColor> = {
+  primary: 'onAccent',
+  secondary: 'text',
+  danger: 'textInverse',
+  whatsapp: 'textInverse',
+};
 
 const styles = StyleSheet.create({
   base: {

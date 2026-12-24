@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { API_BASE_URL } from '@/constants/config';
 import { Brand } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { PartArtwork } from '@/illustrations/parts';
 import { familyRender } from '@/illustrations/renders';
 import { useI18n } from '@/i18n/provider';
@@ -31,6 +32,10 @@ import { Text } from './text';
  *
  * `size` is the square the picture fills; photos are contained, never
  * cropped — a brake pad cropped square loses the shape that identifies it.
+ *
+ * By night a contained photograph keeps a white ground of its own: it was
+ * shot on white, and its edges would show on anything darker. The drawings
+ * have a night version (`?theme=dark`), and the renders stand on any ground.
  */
 export function PartImage({
   slug,
@@ -60,6 +65,7 @@ export function PartImage({
    */
   drawn?: boolean;
 }) {
+  const { C, dark } = useTheme();
   const [photoFailed, setPhotoFailed] = useState(false);
   const [iconFailed, setIconFailed] = useState(false);
   const render = drawn ? null : familyRender(slug);
@@ -68,7 +74,7 @@ export function PartImage({
     return (
       <Image
         source={{ uri: imageUrl.startsWith('http') ? imageUrl : `${API_BASE_URL}${imageUrl}` }}
-        style={{ width: size, height: size }}
+        style={[{ width: size, height: size }, dark && fit === 'contain' && { backgroundColor: C.plate, borderRadius: Math.min(12, size / 6) }]}
         contentFit={fit}
         transition={120}
         accessibilityLabel={label}
@@ -89,7 +95,7 @@ export function PartImage({
   if (!iconFailed) {
     return (
       <Image
-        source={{ uri: `${API_BASE_URL}/api/part-art/${encodeURIComponent(slug)}.svg` }}
+        source={{ uri: `${API_BASE_URL}/api/part-art/${encodeURIComponent(slug)}.svg${dark ? '?theme=dark' : ''}` }}
         style={{ width: size, height: size }}
         contentFit="contain"
         // Cached across launches: the drawings change when the shop edits
@@ -101,7 +107,7 @@ export function PartImage({
     );
   }
 
-  return <PartArtwork slug={slug} size={size} />;
+  return <PartArtwork slug={slug} size={size} color={C.text} accent={C.surfacePressed} />;
 }
 
 function IllustrationTag({ small }: { small: boolean }) {

@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { SectionList, View } from 'react-native';
 
 import { productsApi, type ProductPage } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,8 @@ import { Screen } from '@/components/ui/screen';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, C, IconSize, Radius, Spacing } from '@/constants/theme';
+import { Border, IconSize, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { EmptyBay } from '@/illustrations/vehicle';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -43,6 +44,8 @@ import { ltr } from '@/lib/format';
  * active vehicle when opened without one.
  */
 export default function CompatiblePartsScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const router = useRouter();
   const { t, rtl } = useI18n();
   const tabBarSpace = useTabBarSpace();
@@ -188,10 +191,11 @@ export default function CompatiblePartsScreen() {
 }
 
 function Gap() {
+  const styles = useStyles();
   return <View style={styles.gap} />;
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { gap: Spacing.three, paddingBottom: Spacing.three },
   context: {
     alignItems: 'center',
@@ -216,4 +220,4 @@ const styles = StyleSheet.create({
   },
   emptyBlock: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
   centred: { textAlign: 'center' },
-});
+}));

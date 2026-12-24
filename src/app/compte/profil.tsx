@@ -10,7 +10,8 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { isEmail } from '@/lib/account';
@@ -32,6 +33,8 @@ import { useToast } from '@/store/toast';
  * no field is filled in for the customer.
  */
 export default function ProfileScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const status = useAccount((s) => s.status);
@@ -108,6 +111,7 @@ export default function ProfileScreen() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={styles.section}>
@@ -135,6 +139,8 @@ function InfoRow({
   last?: boolean;
   testID?: string;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -146,7 +152,7 @@ function InfoRow({
       style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, !last && styles.rule, pressed && styles.pressed]}
     >
       <View style={styles.icon}>
-        <Feather name={icon} size={18} color={Brand.navy900} />
+        <Feather name={icon} size={18} color={C.text} />
       </View>
       <View style={styles.flex}>
         {value === undefined ? (
@@ -180,6 +186,8 @@ function InfoRow({
  * has the last word and its refusal lands under the field.
  */
 function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const account = useAccount((s) => s.account);
   const token = useAccount((s) => s.token);
@@ -357,7 +365,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.four },
@@ -368,7 +376,7 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 44,
     overflow: 'hidden',
-    backgroundColor: Brand.navy900,
+    backgroundColor: C.surfaceBrand,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
@@ -378,7 +386,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 22, lineHeight: 28, color: C.text, textAlign: 'center' },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 17, lineHeight: 23, color: C.text },
-  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: Brand.white, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, overflow: 'hidden' },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 20, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },
@@ -389,4 +397,4 @@ const styles = StyleSheet.create({
   deleteText: { fontSize: 15, color: C.danger },
   sheet: { gap: Spacing.three, paddingBottom: Spacing.two },
   proof: { gap: Spacing.two },
-});
+}));

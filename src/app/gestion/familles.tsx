@@ -1,15 +1,16 @@
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { staffApi, type Family } from '@/api/staff';
-import { Card, Tag, staffStyles } from '@/components/staff/kit';
+import { Card, Tag, useStaffStyles } from '@/components/staff/kit';
 import { Button } from '@/components/ui/button';
 import { PartImage } from '@/components/ui/part-image';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
 import { photoForm, pickPhoto } from '@/lib/photo';
@@ -23,6 +24,8 @@ import { useToast } from '@/store/toast';
  * change shows there shortly after, not instantly.
  */
 export default function StaffFamilies() {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
   const { t } = useI18n();
   const load = useCallback((signal: AbortSignal) => staffApi.families(signal), []);
   const families = useLive(load);
@@ -53,6 +56,7 @@ export default function StaffFamilies() {
 }
 
 function FamilyCard({ family, onChange }: { family: Family; onChange: (imageUrl: string | null) => void }) {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const toast = useToast((s) => s.show);
   const [busy, setBusy] = useState<'change' | 'remove' | null>(null);
@@ -121,9 +125,9 @@ function FamilyCard({ family, onChange }: { family: Family; onChange: (imageUrl:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   head: { alignItems: 'center', gap: Spacing.three },
   gap: { gap: Spacing.two },
   tile: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-});
+}));

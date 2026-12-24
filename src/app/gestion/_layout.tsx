@@ -2,7 +2,8 @@ import { Redirect, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 
 import { Loading } from '@/components/ui/states';
-import { C, familyFor } from '@/constants/theme';
+import { familyFor } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { useStaff } from '@/store/staff';
 
@@ -16,6 +17,7 @@ import { useStaff } from '@/store/staff';
  * refusal there signs this phone out and lands back here.
  */
 export default function StaffLayout() {
+  const { C } = useTheme();
   const { t, rtl } = useI18n();
   const status = useStaff((s) => s.status);
   const restore = useStaff((s) => s.restore);
@@ -41,7 +43,7 @@ export default function StaffLayout() {
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: familyFor('heading', rtl), fontSize: 18 },
         headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: C.surface },
+        contentStyle: { backgroundColor: C.ground },
       }}
     >
       <Stack.Screen name="connexion" options={{ title: t('staff.signInTitle') }} />

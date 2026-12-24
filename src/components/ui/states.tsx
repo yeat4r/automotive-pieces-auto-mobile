@@ -2,7 +2,8 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import type { ApiFailure } from '@/api/client';
 import { API_BASE_URL, APP_ENV } from '@/constants/config';
-import { C, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
 import { Button } from './button';
@@ -14,10 +15,11 @@ import { Text } from './text';
  */
 
 export function Loading() {
+  const { C } = useTheme();
   const { t } = useI18n();
   return (
     <View style={styles.centre}>
-      <ActivityIndicator color={C.surfaceBrand} />
+      <ActivityIndicator color={C.text} />
       <Text variant="hint" style={styles.centred}>
         {t('state.loading')}
       </Text>

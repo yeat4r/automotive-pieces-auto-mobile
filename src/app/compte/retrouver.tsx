@@ -1,13 +1,14 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { ordersApi } from '@/api/orders';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { C, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useOrders } from '@/store/orders';
@@ -25,6 +26,8 @@ import { useOrders } from '@/store/orders';
  * number is wrong" would tell them which references are real.
  */
 export default function FindOrderScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const params = useLocalSearchParams<{ ref?: string }>();
   const { t } = useI18n();
   const router = useRouter();
@@ -104,7 +107,7 @@ export default function FindOrderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -114,4 +117,4 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.three,
   },
-});
+}));

@@ -1,144 +1,35 @@
 /**
- * The shop's tokens, lifted from the website's globals.css.
+ * The shop's tokens: type, space, depth, motion — and its colours, which are
+ * written in `palette.ts` and handed on from here.
  *
- * These are the same literal values the storefront paints with, so a screen
- * here and a page there cannot drift into two slightly different navies. The
- * website is the reference: automotive-pieces-auto.vercel.app.
+ * Lifted from the website's globals.css, the reference for both:
+ * automotive-pieces-auto.vercel.app.
  *
- * Two facts that are load-bearing rather than decorative:
- *
- *   gold500 on white is 2.09:1 and fails WCAG AA for text. Gold is a button
- *   fill carrying navy text, never text on a white background. The website
- *   shipped a gold eyebrow once and had to take it back out.
- *
- *   The tap sizes are not padding suggestions. 44 is the accessibility floor
- *   for anything a finger touches; 48 is what a primary action gets.
+ * The tap sizes are not padding suggestions. 44 is the accessibility floor
+ * for anything a finger touches; 48 is what a primary action gets.
  */
 
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
-/** The brand ramp, whole. Prefer a semantic colour below where one exists. */
-export const Brand = {
-  navy950: '#081633',
-  navy900: '#0f2352',
-  navy800: '#16305f',
-  navy700: '#1c3a70',
-  navy600: '#274a87',
-  navy400: '#6b83ad',
-  navy300: '#9aabc8',
-  navy50: '#eff3fa',
-  gold600: '#e0ac00',
-  gold500: '#fbc000',
-  gold400: '#ffd23d',
-  red600: '#c50e26',
-  red500: '#e1112c',
-  /**
-   * The pressed state of a red button, which the shop's own palette has no
-   * entry for.
-   *
-   * `globals.css` defines red-600 and red-500 and nothing darker, and the
-   * website's destructive buttons are `bg-red-600 hover:bg-red-700` — so the
-   * hover they actually render is Tailwind's stock red-700 rather than a shop
-   * colour. This is that value, written down rather than invented, so the two
-   * front doors darken a delete button to the same red. If the shop ever adds
-   * a real red-700 to globals.css, this is the line that changes.
-   */
-  red700: '#b91c1c',
-  white: '#ffffff',
+import { Brand, type Palette, type Scheme } from './palette';
 
-  /**
-   * Green, which is not in the brief's palette and is in the shop.
-   *
-   * `BRIEF.md` §4 lists navy, gold and red, and the website nonetheless
-   * paints "En stock" and "Compatible" green in about a hundred places —
-   * `AVAILABILITY_TONE` in its `lib/availability.ts` is the canonical one.
-   * These are the Tailwind greens those classes resolve to, read off the
-   * storefront rather than chosen here, because a success state the app
-   * invented its own colour for would put the two front doors in different
-   * skins on the one signal a parts shop cannot afford to get wrong.
-   */
-  green800: '#166534',
-  green700: '#15803d',
-  green600: '#16a34a',
-  green200: '#bbf7d0',
-  green50: '#f0fdf4',
-} as const;
+export * from './palette';
 
 /**
- * The website has no dark mode — the shop is white with a navy header, in
- * daylight and at night. `userInterfaceStyle` is pinned to light in app.json
- * for the same reason. The dark entries exist only so a component that reads
- * the scheme cannot crash; they are not a designed dark theme, and inventing
- * one here would put the app and the site in two different skins.
+ * The light a part is shot in: soft, from above, on a quiet ground. By day it
+ * is nearly white. By night it is what keeps dark steel from sinking into a
+ * dark page.
  */
-export const Colors = {
-  light: {
-    text: Brand.navy900,
-    /** Anything secondary: hints, counts, the line under a row. */
-    textMuted: '#4b5563',
-    /** On a navy surface. */
-    textInverse: Brand.white,
-    background: Brand.white,
-    /** Cards, list rows, the inside of a search field. */
-    surface: Brand.navy50,
-    /** The navy header and anything else painted with the brand. */
-    surfaceBrand: Brand.navy900,
-    /** A surface being pressed. Darker than `surface`, never an opacity fade. */
-    surfacePressed: '#e2e9f5',
-    border: '#dbe3f0',
-    /** Dimmed to the edge of legibility: a step not reached, a disabled row. */
-    textFaint: '#9aa3b2',
-    /** The one accent. Fill only — never text on white; see above. */
-    accent: Brand.gold500,
-    /** Text and icons that sit ON the accent. */
-    onAccent: Brand.navy900,
-    danger: Brand.red600,
-    /** A red button being pressed. See `Brand.red700`. */
-    dangerPressed: Brand.red700,
-    dangerSurface: '#fdf2f3',
+export const studio = (C: Palette): ViewStyle => ({
+  backgroundColor: C.stage,
+  backgroundImage: `radial-gradient(circle at 50% 36%, ${C.stageLight} 0%, ${C.stage} 74%)`,
+});
 
-    /** Yes: in stock, fits your car. Always with an icon — never colour alone. */
-    success: Brand.green700,
-    successSurface: Brand.green50,
-    successBorder: Brand.green200,
-    /** Careful: we do not know whether this fits. Gold, the shop's attention. */
-    caution: Brand.gold600,
-    /** Amber words: gold600 is 2.1:1 on white, this is 5.5:1. Icons keep the gold. */
-    cautionText: '#8a6100',
-    cautionSurface: '#fffbeb',
-    cautionBorder: '#fde68a',
-
-    /**
-     * On the navy hero.
-     *
-     * Separate entries rather than reusing `textInverse` everywhere, because
-     * the hero needs a second, quieter tone for the line under the headline
-     * and plain white at 60% opacity is not it — a translucent white over
-     * navy goes grey-blue and muddy. navy300 is the shop's own answer, and it
-     * measures 6.9:1 on navy950.
-     */
-    heroText: Brand.white,
-    heroTextMuted: Brand.navy300,
-    /** A control sitting on the hero — a chip, a button. */
-    heroSurface: Brand.navy800,
-    /** A divider drawn ON navy — the light border disappears there. */
-    navy700: Brand.navy700,
-  },
-} as const;
-
-/**
- * There is one theme, and it is the shop's.
- *
- * The website has no dark mode — white with a navy header, in daylight and at
- * night — and `userInterfaceStyle` is pinned to light in app.json for the same
- * reason. The scaffold shipped a `Colors.dark` next to this whose values were
- * invented here rather than taken from the site; keeping it would have meant
- * the app quietly rendering a skin the shop has never approved on any phone
- * whose owner has dark mode switched on. It is gone. If the shop ever wants a
- * dark mode, it is designed on the website first and copied here, like every
- * other token in this file.
- */
-export const C = Colors.light;
+/** The same in a round disc (Accueil's families, the catalogue's). */
+export const studioDisc = (C: Palette): ViewStyle => ({
+  backgroundColor: C.disc,
+  backgroundImage: `radial-gradient(circle at 50% 32%, ${C.discLight} 0%, ${C.disc} 78%)`,
+});
 
 /**
  * The launch screen's navy — the shop's darkest, the home's night road. The
@@ -147,8 +38,6 @@ export const C = Colors.light;
  * native splash to the preloader shows a seam.
  */
 export const LaunchBackground = Brand.navy950;
-
-export type ThemeColor = keyof typeof Colors.light;
 
 /**
  * The two families, with the weights the screens actually use.
@@ -309,23 +198,27 @@ export const Radius = {
  * hardened at the corners and showed through anything translucent — the
  * first thing that made the Android build look cheaper than the iPhone's.
  */
-export function shadow(y: number, radius: number, opacity: number): ViewStyle {
+export function shadow(y: number, radius: number, opacity: number, scheme: Scheme = 'light'): ViewStyle {
+  // By night the page is darker than navy: only black still falls on it, and it takes more of it.
+  const [colour, alpha] = scheme === 'dark' ? ['0,0,0', Math.min(1, opacity * 4 + 0.12)] : ['8,22,51', opacity];
   if (Platform.OS === 'android') {
     // iOS's shadowRadius is about half a CSS blur.
-    return { boxShadow: `0px ${y}px ${radius * 2}px rgba(8,22,51,${opacity})` };
+    return { boxShadow: `0px ${y}px ${radius * 2}px rgba(${colour},${alpha})` };
   }
-  return { shadowColor: Brand.navy950, shadowOffset: { width: 0, height: y }, shadowOpacity: opacity, shadowRadius: radius };
+  return { shadowColor: scheme === 'dark' ? '#000000' : Brand.navy950, shadowOffset: { width: 0, height: y }, shadowOpacity: alpha, shadowRadius: radius };
 }
 
 /** No shadow at all, on a view that had one. */
 export const NoShadow: ViewStyle = Platform.OS === 'android' ? { boxShadow: [] } : { shadowOpacity: 0 };
 
-export const Elevation = {
+const depth = (scheme: Scheme) => ({
   /** Cards and tiles resting on the background. */
-  resting: shadow(4, 12, 0.06),
+  resting: shadow(4, 12, 0.06, scheme),
   /** A sheet overlapping a hero, or anything the eye should read as on top. */
-  lifted: shadow(12, 28, 0.12),
-};
+  lifted: shadow(12, 28, 0.12, scheme),
+});
+
+export const Elevations: Record<Scheme, ReturnType<typeof depth>> = { light: depth('light'), dark: depth('dark') };
 
 /**
  * How tall the tab bar is, before the home-indicator inset.
@@ -436,40 +329,4 @@ export const Breakpoint = {
   xlarge: 430,
   /** Tablet, and the browser during development. */
   tablet: 768,
-} as const;
-
-/**
- * The geometry of the home screen's discovery arc.
- *
- * These live here rather than inside the component because they are the one
- * place the arc can be made gimmicky, and a number buried in a transform is a
- * number nobody reviews. Every one of them is deliberately small.
- *
- * `lift` is the whole trick. A card one step off centre sits 16pt lower than
- * the active one and 30pt lower two steps out, which traces a shallow dome
- * across the row — enough that the eye reads a path rather than a shelf, not
- * enough to look like a carousel from a 2013 jQuery plugin. It was 40 in the
- * first pass and the row looked like it was falling off the screen.
- *
- * `slideRatio` is what makes the next card peek. At 0.62 of the viewport a
- * 390pt phone shows the active card and about 75pt of each neighbour, which
- * is the whole scroll affordance — no dots, no scrollbar, no arrows. Below
- * about 0.55 three cards compete for attention and none of them wins; above
- * about 0.7 the peek disappears and the row looks like it ends.
- */
-export const Arc = {
-  slideRatio: 0.62,
-  /** A slide never grows past this on a tablet, or the arc spans a metre. */
-  slideMax: 260,
-  /** …and never shrinks below this, or the title wraps to four lines. */
-  slideMin: 196,
-  /** How far a neighbour drops, one step out and two steps out. */
-  lift: 16,
-  liftFar: 30,
-  /** Scale of a card one step off centre, and two steps off. */
-  scaleIdle: 0.94,
-  scaleFar: 0.9,
-  /** Opacity of the same. Never below ~0.6: the text must stay readable. */
-  opacityIdle: 0.78,
-  opacityFar: 0.62,
 } as const;

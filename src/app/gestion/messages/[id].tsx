@@ -1,17 +1,18 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { staffApi, type MessageDetail } from '@/api/staff';
-import { Card, staffStyles } from '@/components/staff/kit';
+import { Card, useStaffStyles } from '@/components/staff/kit';
 import { PrivatePhoto } from '@/components/staff/private-photo';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { whatsappUrl } from '@/components/ui/shop-contact';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Brand, C, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
 import { formatDate } from '@/lib/format';
@@ -44,6 +45,9 @@ export default function StaffMessage() {
 }
 
 function Detail({ m, onChange }: { m: MessageDetail; onChange: (d: MessageDetail) => void }) {
+  const staffStyles = useStaffStyles();
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const toast = useToast((s) => s.show);
@@ -187,7 +191,7 @@ function Detail({ m, onChange }: { m: MessageDetail; onChange: (d: MessageDetail
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   head: { gap: 2 },
   flex: { flex: 1 },
   body: { marginTop: Spacing.one },
@@ -200,9 +204,9 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: Spacing.three,
     borderRadius: Radius.tile,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     borderLeftWidth: 4,
     borderLeftColor: Brand.gold500,
   },
   answerRtl: { borderLeftWidth: 0, borderRightWidth: 4, borderRightColor: Brand.gold500 },
-});
+}));

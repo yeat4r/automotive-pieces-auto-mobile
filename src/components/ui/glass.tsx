@@ -2,7 +2,8 @@ import { GlassView } from 'expo-glass-effect';
 import { Platform, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import { SYSTEM_TAB_BAR } from '@/components/tab-bar';
-import { Brand, shadow } from '@/constants/theme';
+import { Brand } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 
 /** iOS draws liquid glass itself (26 and later) — the same test as the tab bar. */
 export const LIQUID_GLASS = SYSTEM_TAB_BAR;
@@ -10,11 +11,12 @@ export const LIQUID_GLASS = SYSTEM_TAB_BAR;
 /**
  * Where the glass sits, which decides how it reads.
  *
- * - `light`: on a white screen — the drawn tab bar's frost, a pale capsule
- *   with a hairline of light round it.
- * - `bright`: a card that must stay white enough for navy type, over the
- *   navy hero.
- * - `dark`: a small control on the navy hero, white icon on smoked glass.
+ * - `light`: on a page — the drawn tab bar's frost, a pale capsule with a
+ *   hairline of light round it. By night the same frost, smoked.
+ * - `bright`: a card over the navy hero that must stay plain enough for the
+ *   words on it: white by day, deep navy by night.
+ * - `dark`: a small control on the navy hero, white icon on smoked glass,
+ *   day and night.
  */
 export type GlassTone = 'light' | 'bright' | 'dark';
 
@@ -36,13 +38,15 @@ export function Glass({
   children,
   ...rest
 }: ViewProps & { tone?: GlassTone; interactive?: boolean; style?: StyleProp<ViewStyle> }) {
+  const frost = useFrost();
+  const { dark } = useTheme();
   if (LIQUID_GLASS) {
     return (
       <GlassView
         glassEffectStyle="regular"
         isInteractive={interactive}
-        colorScheme={tone === 'dark' ? 'dark' : 'light'}
-        tintColor={tone === 'bright' ? 'rgba(255,255,255,0.9)' : undefined}
+        colorScheme={tone === 'dark' || dark ? 'dark' : 'light'}
+        tintColor={tone === 'bright' ? (dark ? 'rgba(12,20,42,0.78)' : 'rgba(255,255,255,0.9)') : undefined}
         style={style}
         {...rest}
       >
@@ -61,22 +65,22 @@ const web = Platform.OS === 'web';
 /** Android has no live blur here, but it can catch the light as glass does: a bright line inside the top edge. */
 const android = Platform.OS === 'android';
 
-export const frost = StyleSheet.create({
+export const useFrost = themed(({ C, dark, shadow }) => ({
   light: {
     borderWidth: StyleSheet.hairlineWidth,
     ...(web
       ? ({
-          borderColor: 'rgba(255,255,255,0.9)',
-          backgroundColor: 'rgba(244,246,250,0.74)',
+          borderColor: C.glassRim,
+          backgroundColor: C.glass,
           backdropFilter: 'blur(22px) saturate(180%)',
           WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-          boxShadow: '0 4px 16px rgba(8,22,51,0.10), 0 1px 2px rgba(8,22,51,0.06), inset 0 1px 0 rgba(255,255,255,0.85)',
+          boxShadow: `${dark ? '0 6px 22px rgba(0,0,0,0.45)' : '0 4px 16px rgba(8,22,51,0.10), 0 1px 2px rgba(8,22,51,0.06)'}, inset 0 1px 0 ${C.glassShine}`,
         } as object)
       : {
-          borderColor: 'rgba(15,35,82,0.08)',
-          backgroundColor: 'rgba(244,246,250,0.97)',
+          borderColor: C.glassEdge,
+          backgroundColor: C.glassSolid,
           ...(android
-            ? ({ boxShadow: '0px 4px 24px rgba(8,22,51,0.10), inset 0px 1px 0px rgba(255,255,255,0.95)' } as object)
+            ? ({ boxShadow: `0px 4px 24px ${dark ? 'rgba(0,0,0,0.45)' : 'rgba(8,22,51,0.10)'}, inset 0px 1px 0px ${dark ? C.glassShine : 'rgba(255,255,255,0.95)'}` } as object)
             : shadow(4, 12, 0.1)),
         }),
   },
@@ -84,15 +88,15 @@ export const frost = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     ...(web
       ? ({
-          borderColor: 'rgba(255,255,255,0.8)',
-          backgroundColor: 'rgba(255,255,255,0.95)',
+          borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.8)',
+          backgroundColor: dark ? 'rgba(12,20,42,0.72)' : 'rgba(255,255,255,0.95)',
           backdropFilter: 'blur(24px) saturate(180%)',
           WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          boxShadow: '0 12px 32px rgba(3,10,26,0.32), 0 2px 6px rgba(3,10,26,0.18), inset 0 1px 0 rgba(255,255,255,0.95)',
+          boxShadow: `0 12px 32px rgba(3,10,26,0.32), 0 2px 6px rgba(3,10,26,0.18), inset 0 1px 0 ${dark ? C.glassShine : 'rgba(255,255,255,0.95)'}`,
         } as object)
       : {
-          borderColor: 'rgba(255,255,255,0.6)',
-          backgroundColor: Brand.white,
+          borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.6)',
+          backgroundColor: dark ? 'rgba(12,20,42,0.94)' : Brand.white,
           ...(android
             ? ({ boxShadow: '0px 10px 44px rgba(8,22,51,0.28), 0px 2px 6px rgba(8,22,51,0.12)' } as object)
             : shadow(10, 22, 0.28)),
@@ -113,4 +117,4 @@ export const frost = StyleSheet.create({
           ...(android ? ({ boxShadow: 'inset 0px 1px 0px rgba(255,255,255,0.28), 0px 4px 14px rgba(3,10,26,0.25)' } as object) : {}),
         }),
   },
-});
+}));

@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Brand, C, Elevation, familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
@@ -22,6 +23,8 @@ import { Text } from './text';
  * pièce ?" at the foot of the catalogue); the rest is the same everywhere.
  */
 export function AdviceCard({ title = 'look.advice', onPale = false }: { title?: DictKey; /** On a screen whose background is already the pale surface: draw the card white. */ onPale?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -50,7 +53,7 @@ export function AdviceCard({ title = 'look.advice', onPale = false }: { title?: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   card: {
     alignItems: 'center',
     gap: Spacing.three,
@@ -59,10 +62,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     backgroundColor: C.surface,
   },
-  white: { backgroundColor: Brand.white, ...Elevation.resting },
+  white: { backgroundColor: C.card, ...Elevation.resting },
   pressed: { backgroundColor: C.surfacePressed },
   body: { flex: 1, minWidth: 0, gap: Spacing.one },
   title: { fontSize: 17, lineHeight: 22, color: C.text },
   link: { alignItems: 'center', gap: 6, marginTop: Spacing.one, minHeight: 28 },
   linkText: { fontSize: 15, lineHeight: 20, color: C.text, textDecorationLine: 'underline' },
-});
+}));

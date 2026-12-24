@@ -6,7 +6,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/components/ui/button';
 import { whatsappUrl } from '@/components/ui/shop-contact';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
@@ -32,6 +33,8 @@ import { useQuestions } from '@/store/questions';
  * the first thing the counter would ask.
  */
 export default function HelpScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const settings = useShopSettings();
@@ -80,7 +83,7 @@ export default function HelpScreen() {
 
           <Section title={t('help.inApp')}>
             <HelpRow
-              icon={<Feather name="camera" size={19} color={Brand.navy900} />}
+              icon={<Feather name="camera" size={19} color={C.text} />}
               title={t('help.photo')}
               detail={t('help.lead')}
               onPress={() => router.push({ pathname: '/demande', params: { photo: '1' } })}
@@ -88,7 +91,7 @@ export default function HelpScreen() {
             />
             {asked ? (
               <HelpRow
-                icon={<Feather name="inbox" size={19} color={Brand.navy900} />}
+                icon={<Feather name="inbox" size={19} color={C.text} />}
                 title={t('help.myQuestions')}
                 detail={String(asked)}
                 onPress={() => router.push('/compte/questions')}
@@ -114,7 +117,7 @@ export default function HelpScreen() {
               ) : null}
               {c.phone ? (
                 <HelpRow
-                  icon={<Feather name="phone" size={19} color={Brand.navy900} />}
+                  icon={<Feather name="phone" size={19} color={C.text} />}
                   title={t('help.call')}
                   detail={ltr(c.phone)}
                   onPress={() => void open(`tel:${c.phone?.replace(/[^\d+]/g, '')}`)}
@@ -123,7 +126,7 @@ export default function HelpScreen() {
               ) : null}
               {c.email ? (
                 <HelpRow
-                  icon={<Feather name="mail" size={19} color={Brand.navy900} />}
+                  icon={<Feather name="mail" size={19} color={C.text} />}
                   title={t('help.mail')}
                   detail={c.email}
                   onPress={() => void open(`mailto:${c.email}?subject=${encodeURIComponent(t('help.title'))}&body=${encodeURIComponent(message)}`)}
@@ -148,6 +151,7 @@ export default function HelpScreen() {
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={styles.section}>
@@ -172,6 +176,8 @@ function HelpRow({
   onPress: () => void;
   last?: boolean;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -196,12 +202,14 @@ function HelpRow({
 }
 
 function InfoRow({ icon, label, value, last = false }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; value: string; last?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
     <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, !last && styles.rule]}>
       <View style={styles.icon}>
-        <Feather name={icon} size={19} color={Brand.navy900} />
+        <Feather name={icon} size={19} color={C.text} />
       </View>
       <View style={styles.flex}>
         <Text variant="hint" tone={C.textMuted} style={align}>
@@ -213,7 +221,7 @@ function InfoRow({ icon, label, value, last = false }: { icon: React.ComponentPr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -229,14 +237,14 @@ const styles = StyleSheet.create({
   heroTop: { alignItems: 'center', gap: Spacing.three },
   heroTitle: { fontSize: 22, lineHeight: 28, color: Brand.white },
   heroLead: { fontSize: 14, lineHeight: 20, color: C.heroTextMuted },
-  heroArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: Brand.white },
+  heroArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: C.plate },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 17, lineHeight: 23, color: C.text },
-  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: Brand.white, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, overflow: 'hidden' },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 20, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   iconWhatsapp: { backgroundColor: Brand.green700 },
   rowTitle: { fontSize: 15, lineHeight: 20, color: C.text },
-});
+}));

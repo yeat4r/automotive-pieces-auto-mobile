@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View, type ViewStyle, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, Switch, View, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
 /**
@@ -17,13 +18,15 @@ export { StatusPill } from '@/components/ui/status-pill';
 
 /** A small tag: "À commander", "Hors ligne". */
 export function Tag({ label, tone = 'caution' }: { label: string; tone?: 'caution' | 'danger' | 'muted' }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const colours =
     tone === 'danger'
       ? { bg: C.dangerSurface, fg: C.danger }
       : tone === 'muted'
         ? { bg: C.surface, fg: C.textMuted }
-        : { bg: C.cautionSurface, fg: '#92400e' };
+        : { bg: C.cautionSurface, fg: C.cautionText };
   return (
     <View style={[styles.pill, { backgroundColor: colours.bg }]}>
       <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 12, lineHeight: 16, color: colours.fg }}>{label}</Text>
@@ -41,6 +44,8 @@ export function FilterChips<K extends string>({
   value: K;
   onChange: (key: K) => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   const ordered = rtl ? [...options].reverse() : options;
   const scroller = useRef<ScrollViewInstance>(null);
@@ -66,7 +71,7 @@ export function FilterChips<K extends string>({
             onPress={() => onChange(o.key)}
             style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && !on && styles.chipPressed]}
           >
-            <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 14, color: on ? Brand.white : C.text }}>{o.label}</Text>
+            <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 14, color: on ? C.onInk : C.text }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -76,11 +81,14 @@ export function FilterChips<K extends string>({
 
 /** A white card with a hairline, the unit every staff screen is built from. */
 export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  const styles = useStyles();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
 /** Label on one side, value on the other, mirrored under Arabic. */
 export function Line({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
@@ -108,6 +116,8 @@ export function MenuRow({
   onPress: () => void;
   tone?: string;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
@@ -142,6 +152,8 @@ export function ToggleRow({
   value: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <View style={[styles.toggle, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
@@ -153,7 +165,7 @@ export function ToggleRow({
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: Brand.navy700, false: C.border }}
+        trackColor={{ true: C.switchOn, false: C.switchOff }}
         thumbColor={Brand.white}
         // react-native-web draws the "on" knob in its own teal unless told.
         {...({ activeThumbColor: Brand.white } as object)}
@@ -162,13 +174,13 @@ export function ToggleRow({
   );
 }
 
-export const staffStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.surface },
+export const useStaffStyles = themed(({ C }) => ({
+  root: { flex: 1, backgroundColor: C.ground },
   scroll: { padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
   gap: { gap: Spacing.two },
-});
+}));
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   pill: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   flex: { flex: 1, minWidth: 0 },
   chips: { gap: Spacing.two, paddingVertical: Spacing.one },
@@ -179,13 +191,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: Border.hairline,
     borderColor: C.border,
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     justifyContent: 'center',
   },
-  chipOn: { backgroundColor: Brand.navy900, borderColor: Brand.navy900 },
+  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
   chipPressed: { backgroundColor: C.surfacePressed },
   card: {
-    backgroundColor: Brand.white,
+    backgroundColor: C.card,
     borderRadius: Radius.tile,
     borderWidth: Border.hairline,
     borderColor: C.border,
@@ -196,4 +208,4 @@ const styles = StyleSheet.create({
   menuRow: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.one },
   pressed: { opacity: 0.6 },
   toggle: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min },
-});
+}));

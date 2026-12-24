@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { C, Elevation, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
@@ -32,6 +33,8 @@ export function Tile({
   marked?: boolean;
   onPress: () => void;
 }) {
+  const { C, Elevation } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
 
   return (
@@ -73,7 +76,7 @@ export function Tile({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   tile: {
     flex: 1,
     minHeight: 104,
@@ -89,7 +92,7 @@ const styles = StyleSheet.create({
   },
   tileMarked: {
     borderColor: C.accent,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
   tilePressed: {
     backgroundColor: C.surfacePressed,
@@ -115,4 +118,4 @@ const styles = StyleSheet.create({
     // Leaves room for the check so a long engine name does not run under it.
     paddingRight: Spacing.four,
   },
-});
+}));

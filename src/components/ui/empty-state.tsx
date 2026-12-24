@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Brand, shadow, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 import { Text } from './text';
 
 /**
@@ -24,6 +25,7 @@ export function EmptyState({
   /** The actions — buttons, full width. */
   children?: React.ReactNode;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.root}>
       {scene ? (
@@ -46,13 +48,13 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, shadow }) => ({
   root: { alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.four, paddingVertical: Spacing.five },
   halo: {
     width: 184,
     height: 184,
     borderRadius: 92,
-    backgroundColor: Brand.navy50,
+    backgroundColor: C.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.three,
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
     width: 148,
     height: 148,
     borderRadius: 74,
-    backgroundColor: Brand.white,
+    backgroundColor: C.raised,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow(8, 18, 0.08),
@@ -70,4 +72,4 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   body: { maxWidth: 300 },
   actions: { alignSelf: 'stretch', gap: Spacing.two, marginTop: Spacing.three, maxWidth: 420, width: '100%', marginHorizontal: 'auto' },
-});
+}));

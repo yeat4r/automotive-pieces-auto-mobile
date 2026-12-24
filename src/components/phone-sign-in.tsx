@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { C, familyFor, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { isEmail } from '@/lib/account';
@@ -39,6 +40,8 @@ export function PhoneSignIn({
    */
   preset?: { phone: string; name: string; email: string };
 }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const signInWithCode = useAccount((s) => s.signInWithCode);
   const signUpWithTicket = useAccount((s) => s.signUpWithTicket);
@@ -268,10 +271,10 @@ export function PhoneSignIn({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { gap: Spacing.three },
   links: { gap: Spacing.one, alignItems: 'center' },
   link: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.two },
   linkText: { fontSize: 15, color: C.text, textDecorationLine: 'underline', textAlign: 'center' },
   linkOff: { color: C.textMuted, textDecorationLine: 'none' },
-});
+}));

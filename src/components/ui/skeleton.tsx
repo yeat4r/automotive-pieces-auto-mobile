@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,7 +8,8 @@ import Animated, {
   ReduceMotion,
 } from 'react-native-reanimated';
 
-import { C, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { themed } from '@/hooks/use-theme';
 
 /**
  * The shape of the content, while the content is on its way.
@@ -24,6 +25,7 @@ import { C, Radius, Spacing } from '@/constants/theme';
  * there. The screen still says the same thing; it just stops moving.
  */
 export function Skeleton({ style }: { style?: ViewStyle }) {
+  const styles = useStyles();
   const pulse = useSharedValue(0.55);
 
   useEffect(() => {
@@ -43,6 +45,7 @@ export function Skeleton({ style }: { style?: ViewStyle }) {
 
 /** A list of product-card-shaped placeholders. */
 export function ProductListSkeleton({ rows = 4 }: { rows?: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.list}>
       {Array.from({ length: rows }, (_, i) => (
@@ -60,7 +63,7 @@ export function ProductListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   block: {
     backgroundColor: C.surface,
     borderRadius: Spacing.one,
@@ -73,7 +76,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
   },
   art: {
     width: 72,
@@ -85,4 +88,4 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     justifyContent: 'center',
   },
-});
+}));

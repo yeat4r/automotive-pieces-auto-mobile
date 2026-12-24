@@ -2,7 +2,8 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { C, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Glass } from './glass';
 import { Text } from './text';
@@ -21,6 +22,7 @@ import { Text } from './text';
  * on a white screen. On iOS 26 the glass itself answers the finger.
  */
 export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' }) {
+  const { C } = useTheme();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const brand = tone === 'brand';
@@ -31,7 +33,7 @@ export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' })
         accessibilityRole="search"
         accessibilityLabel={t('search.placeholder')}
         onPress={() => router.push('/recherche')}
-        style={({ pressed }) => [styles.box, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.box, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && { backgroundColor: C.glassPressed }]}
       >
         <Feather name="search" size={IconSize.medium} color={C.text} />
         <Text variant="body" tone={C.textMuted} numberOfLines={1} style={styles.label}>
@@ -51,7 +53,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
   },
-  pressed: { backgroundColor: 'rgba(15,35,82,0.06)' },
   label: {
     flex: 1,
   },

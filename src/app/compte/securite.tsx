@@ -10,7 +10,8 @@ import { FormField } from '@/components/ui/form-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -33,6 +34,8 @@ import { useToast } from '@/store/toast';
  * signed in before the app sent its name says so rather than guessing one.
  */
 export default function SecurityScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const status = useAccount((s) => s.status);
   const signOut = useAccount((s) => s.signOut);
@@ -176,6 +179,8 @@ export default function SecurityScreen() {
  * account that already has a number says so either way.
  */
 function PhoneSection({ onLapsed }: { onLapsed: (f: ApiFailure) => Promise<boolean> }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const account = useAccount((s) => s.account);
   const setAccount = useAccount((s) => s.setAccount);
@@ -322,6 +327,8 @@ function PhoneSection({ onLapsed }: { onLapsed: (f: ApiFailure) => Promise<boole
 }
 
 function DeviceRow({ device, last, busy, onSignOut }: { device: SignedInDevice; last: boolean; busy: boolean; onSignOut: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const name = device.device ?? t('security.unknownDevice');
   const web = /web|navigateur|windows|mac ?os/i.test(device.device ?? '');
@@ -365,6 +372,8 @@ function DeviceRow({ device, last, busy, onSignOut }: { device: SignedInDevice; 
 
 /** Closed to one button until asked; three fields and the rule when open. */
 function PasswordCard({ onChanged, onLapsed }: { onChanged: (signedOut: number) => void; onLapsed: (f: ApiFailure) => Promise<boolean> }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('');
@@ -482,7 +491,7 @@ function PasswordCard({ onChanged, onLapsed }: { onChanged: (signedOut: number) 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.five },
@@ -494,7 +503,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     borderWidth: Border.thin,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     paddingHorizontal: Spacing.three,
   },
   form: { paddingVertical: Spacing.three, gap: Spacing.three },
@@ -504,8 +513,8 @@ const styles = StyleSheet.create({
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   deviceIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   deviceIconCurrent: { backgroundColor: Brand.gold500 },
-  badge: { alignSelf: 'auto', paddingHorizontal: Spacing.two, paddingVertical: 1, borderRadius: Radius.pill, backgroundColor: Brand.navy50 },
-  badgeText: { fontSize: 12, lineHeight: 16, color: Brand.navy900 },
+  badge: { alignSelf: 'auto', paddingHorizontal: Spacing.two, paddingVertical: 1, borderRadius: Radius.pill, backgroundColor: C.surface },
+  badgeText: { fontSize: 12, lineHeight: 16, color: C.text },
   signOut: {
     marginTop: Spacing.two,
     minHeight: Tap.compact,
@@ -520,4 +529,4 @@ const styles = StyleSheet.create({
   signOutText: { fontSize: 14, color: C.danger },
   dim: { opacity: 0.5 },
   note: { alignItems: 'flex-start', gap: Spacing.two, paddingTop: Spacing.one },
-});
+}));

@@ -3,7 +3,8 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { C, Elevation, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { careDials, careDue, isSoon, type CareDue } from '@/lib/care';
 import { dialFace } from '@/lib/widget-faces';
@@ -31,6 +32,8 @@ export function dueText(t: T, due: CareDue): string {
  * assumed. Nothing entered, or nothing close: nothing shown.
  */
 export function CareDueStrip() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const active = useGarage((s) => s.active);
@@ -69,9 +72,9 @@ export function CareDueStrip() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  strip: { alignItems: 'center', gap: Spacing.three, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.background, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
+  strip: { alignItems: 'center', gap: Spacing.three, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
   pressed: { backgroundColor: C.surface },
   flex: { flex: 1, gap: 2 },
-});
+}));

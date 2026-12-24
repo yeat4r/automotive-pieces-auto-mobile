@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type OrderStatus } from '@/api/orders';
@@ -15,7 +15,8 @@ import { deliveryDelay } from '@/lib/checkout';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, C, Elevation, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { PartImage } from '@/components/ui/part-image';
 import { formatDate, formatDT } from '@/lib/format';
@@ -47,6 +48,8 @@ import { OrderRoad } from '@/components/ui/order-road';
  * the recovery form, rather than shown a bare "introuvable".
  */
 export default function TrackingScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { ref } = useLocalSearchParams<{ ref: string }>();
   const { t } = useI18n();
   const router = useRouter();
@@ -103,6 +106,8 @@ export default function TrackingScreen() {
 }
 
 function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale, rtl } = useI18n();
   const router = useRouter();
   const toast = useToast((s) => s.show);
@@ -228,7 +233,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
                 <View key={status} style={[styles.step, row, i === FLOW.length - 1 && styles.stepLast]} accessibilityLabel={`${t(statusWord(status, order.deliveryMethod))}${at ? `, ${formatDate(at, locale, true)}` : ''}`}>
                   <View style={styles.rail}>
                     <View style={[styles.node, done && styles.nodeDone, current && styles.nodeCurrent]}>
-                      {done && !current ? <Feather name="check" size={12} color={C.textInverse} /> : null}
+                      {done && !current ? <Feather name="check" size={12} color={C.onInk} /> : null}
                     </View>
                     {i < FLOW.length - 1 ? <View style={[styles.link, i < reached && styles.linkDone]} /> : null}
                   </View>
@@ -359,12 +364,12 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
 
 const NODE = 22;
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   ready: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.successSurface, borderWidth: Border.thin, borderColor: C.successBorder },
   cancelLink: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: Spacing.one, minHeight: Tap.min, paddingHorizontal: Spacing.three, marginTop: Spacing.four },
   cancelText: { textDecorationLine: 'underline' },
   scroll: { paddingBottom: Spacing.six },
-  hero: { overflow: 'hidden', gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: Brand.navy900, ...Elevation.lifted },
+  hero: { overflow: 'hidden', gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: C.surfaceBrand, ...Elevation.lifted },
   heroHead: { alignItems: 'center', gap: Spacing.two },
   heroSmall: { fontSize: 12, lineHeight: 17, color: Brand.navy300 },
   heroStatus: { fontSize: 30, lineHeight: 37, letterSpacing: -0.4, color: Brand.white },
@@ -430,8 +435,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nodeDone: {
-    borderColor: C.surfaceBrand,
-    backgroundColor: C.surfaceBrand,
+    borderColor: C.ink,
+    backgroundColor: C.ink,
   },
   nodeCurrent: {
     backgroundColor: C.accent,
@@ -443,7 +448,7 @@ const styles = StyleSheet.create({
     marginVertical: 2,
   },
   linkDone: {
-    backgroundColor: C.surfaceBrand,
+    backgroundColor: C.ink,
   },
   stepText: {
     flex: 1,
@@ -480,4 +485,4 @@ const styles = StyleSheet.create({
     borderWidth: Border.thin,
     borderColor: C.border,
   },
-});
+}));

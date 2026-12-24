@@ -2,11 +2,12 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { catalogueApi, type PartsBrand } from '@/api/catalogue';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, C, familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { findMark, MarkGlyph } from './make-logo';
@@ -23,6 +24,7 @@ import { Text } from './text';
  * the shop carries no branded parts — an empty strip is worse than none.
  */
 export function BrandStrip() {
+  const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const load = useCallback((signal: AbortSignal) => catalogueApi.brands(signal), []);
@@ -45,13 +47,15 @@ export function BrandStrip() {
 }
 
 function BrandTile({ brand, onPress }: { brand: PartsBrand; onPress: () => void }) {
+  const { C, dark } = useTheme();
+  const styles = useStyles();
   const mark = findMark('parts', brand.slug) ?? findMark('parts', brand.name);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={brand.name}
       onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, dark && brand.logoUrl ? styles.plate : null, pressed && styles.pressed]}
     >
       {brand.logoUrl ? (
         <Image
@@ -61,7 +65,7 @@ function BrandTile({ brand, onPress }: { brand: PartsBrand; onPress: () => void 
         />
       ) : mark ? (
         <View style={styles.markRow}>
-          <MarkGlyph mark={mark} size={22} color={Brand.navy900} />
+          <MarkGlyph mark={mark} size={22} color={C.mark} />
           <Text numberOfLines={1} style={styles.word}>
             {brand.name}
           </Text>
@@ -77,6 +81,8 @@ function BrandTile({ brand, onPress }: { brand: PartsBrand; onPress: () => void 
 
 /** A row that ends in "see all"-style arrow, for the reference's section heads. */
 export function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={[styles.seeAll, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
@@ -88,7 +94,7 @@ export function SeeAll({ label, onPress }: { label: string; onPress: () => void 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C }) => ({
   wrap: { gap: Spacing.two },
   head: { alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, lineHeight: 26, color: C.text },
@@ -102,11 +108,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { backgroundColor: C.surface },
+  pressed: { backgroundColor: C.surfacePressed },
+  // By night an uploaded logo keeps the white it was made for.
+  plate: { backgroundColor: C.plate },
   logo: { width: 84, height: 32 },
   markRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // A maker's name as a wordmark stand-in would be invented; plain heavy
   // type, the shop's navy, says the name and nothing more.
-  word: { fontFamily: Fonts.headingStrong, fontSize: 16, color: Brand.navy900, fontStyle: 'italic' },
+  word: { fontFamily: Fonts.headingStrong, fontSize: 16, color: C.mark, fontStyle: 'italic' },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
-});
+}));

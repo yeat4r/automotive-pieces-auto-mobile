@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type TextInputInstance } from 'react-native';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { PhoneSignIn } from '@/components/phone-sign-in';
-import { C, Elevation, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -34,6 +35,8 @@ type Method = 'phone' | 'email';
  * opens one on the way. The e-mail and password stay one tap away.
  */
 export default function SignInScreen() {
+  const { C } = useTheme();
+  const styles = useStyles();
   // `then=checkout`: sent from the cart, which needs an account; signed in, the order goes on.
   const params = useLocalSearchParams<{ mode?: Mode; then?: string }>();
   const { t, rtl } = useI18n();
@@ -268,6 +271,8 @@ export default function SignInScreen() {
 }
 
 function Link({ label, onPress, rtl }: { label: string; onPress: () => void; rtl: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
       <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 15, color: C.text, textDecorationLine: 'underline', textAlign: 'center' }}>
@@ -277,7 +282,7 @@ function Link({ label, onPress, rtl }: { label: string; onPress: () => void; rtl
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -290,8 +295,8 @@ const styles = StyleSheet.create({
   links: { gap: Spacing.one, alignItems: 'center' },
   switch: { padding: 4, gap: 4, borderRadius: Radius.pill, backgroundColor: C.surface },
   switchItem: { flex: 1, minHeight: Tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
-  switchOn: { backgroundColor: C.background, ...Elevation.resting },
+  switchOn: { backgroundColor: C.raised, ...Elevation.resting },
   switchText: { fontSize: 15, color: C.textMuted },
   switchTextOn: { color: C.text },
   link: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.two },
-});
+}));
