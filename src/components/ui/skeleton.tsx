@@ -1,12 +1,6 @@
 import { useEffect } from 'react';
-import { View, type ViewStyle } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  ReduceMotion,
-} from 'react-native-reanimated';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
@@ -20,27 +14,29 @@ import { themed } from '@/hooks/use-theme';
  * for. It must match the real layout closely enough that nothing jumps when
  * the data lands — a skeleton of the wrong height is worse than none.
  *
- * `ReduceMotion.System` hands the decision to the operating system: with
- * "Reduce Motion" switched on, the pulse stops and the blocks are simply
- * there. The screen still says the same thing; it just stops moving.
+ * A light passes over it, as over a car's paint: something is coming, from
+ * that side. With "Reduce Motion" switched on, the light stays off and the
+ * blocks are simply there. The screen still says the same thing; it just
+ * stops moving.
  */
 export function Skeleton({ style }: { style?: ViewStyle }) {
   const styles = useStyles();
-  const pulse = useSharedValue(0.55);
+  const still = useReducedMotion();
+  const pass = useSharedValue(0);
 
   useEffect(() => {
-    pulse.value = withRepeat(
-      withTiming(1, { duration: 750, reduceMotion: ReduceMotion.System }),
-      -1,
-      true,
-      undefined,
-      ReduceMotion.System,
-    );
-  }, [pulse]);
+    if (still) return;
+    pass.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, false, undefined, ReduceMotion.System));
+    return () => cancelAnimation(pass);
+  }, [still, pass]);
 
-  const animated = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  const light = useAnimatedStyle(() => ({ transform: [{ translateX: `${pass.get() * 240 - 120}%` }] }));
 
-  return <Animated.View style={[styles.block, style, animated]} />;
+  return (
+    <View style={[styles.block, style]}>
+      {still ? null : <Animated.View style={[StyleSheet.absoluteFill, styles.light, light]} />}
+    </View>
+  );
 }
 
 /** A list of product-card-shaped placeholders. */
@@ -67,7 +63,9 @@ const useStyles = themed(({ C }) => ({
   block: {
     backgroundColor: C.surface,
     borderRadius: Spacing.one,
+    overflow: 'hidden',
   },
+  light: { backgroundImage: `linear-gradient(100deg, rgba(255,255,255,0) 12%, ${C.shimmer} 50%, rgba(255,255,255,0) 88%)` },
   list: {
     gap: Spacing.two,
   },

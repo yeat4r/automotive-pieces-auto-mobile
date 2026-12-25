@@ -5,7 +5,7 @@ import { Border, familyFor, IconSize, Radius, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useI18n } from '@/i18n/provider';
-import { Text } from './text';
+import { Figure } from './figure';
 
 /**
  * − 1 +
@@ -80,15 +80,11 @@ export function QuantityStepper({
         />
       </Pressable>
 
-      <Text
-        style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 17, lineHeight: 22, minWidth: 28, textAlign: 'center' }}
-        // The screen reader already hears the value from the adjustable
-        // container; reading the digit again is noise.
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {value}
-      </Text>
+      {/* The screen reader already hears the value from the adjustable
+          container; reading the digit again is noise. */}
+      <View style={styles.value} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Figure text={String(value)} align="center" style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 17, lineHeight: 22, color: C.text }} />
+      </View>
 
       <Pressable
         accessibilityRole="button"
@@ -117,6 +113,7 @@ const useStyles = themed(({ C }) => ({
     backgroundColor: C.card,
     minHeight: Tap.primary,
   },
+  value: { minWidth: 28, alignItems: 'center' },
   wrapCompact: {
     minHeight: Tap.min,
   },

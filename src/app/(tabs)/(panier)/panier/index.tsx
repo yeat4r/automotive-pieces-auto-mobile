@@ -3,11 +3,13 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
 import type { CartQuoteLine } from '@/api/orders';
 import { Button } from '@/components/ui/button';
-import { CompatibilityBadge } from '@/components/ui/compatibility';
+import { DeliveryRoad } from '@/components/ui/delivery-road';
+import { Figure } from '@/components/ui/figure';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
 import { ProductTile } from '@/components/ui/product-tile';
@@ -16,7 +18,7 @@ import { Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
@@ -60,7 +62,6 @@ export default function CartScreen() {
   const items = useCart((s) => s.items);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
-  const add = useCart((s) => s.add);
   const clear = useCart((s) => s.clear);
   const { state, retry, hydrated } = useCartQuote();
   const quote = quoteOf(state);
@@ -138,23 +139,7 @@ export default function CartScreen() {
               <Text style={[styles.addMoreText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('cart.addMore')}</Text>
             </PressScale>
 
-            {quote && quote.remainingForFree > 0 ? (
-              <FreeDelivery
-                remaining={quote.remainingForFree}
-                threshold={quote.freeShippingThreshold}
-                subtotal={quote.subtotal - quote.discount}
-                suggestion={null}
-                onAdd={add}
-                onOpen={(p) => router.push({ pathname: '/produit/[slug]', params: { slug: p.slug } })}
-              />
-            ) : quote ? (
-              <View style={[styles.freeDone, row]}>
-                <Feather name="gift" size={IconSize.medium} color={C.success} />
-                <Text variant="body" tone={C.success}>
-                  {t('cart.freeEarned')}
-                </Text>
-              </View>
-            ) : null}
+            {quote ? <FreeDelivery remaining={quote.remainingForFree} threshold={quote.freeShippingThreshold} subtotal={quote.subtotal - quote.discount} /> : null}
 
             {/* Parts the shop links to what is in the basket, or that close
                 the gap to free delivery — the shop's own choice, never a
@@ -213,9 +198,7 @@ export default function CartScreen() {
               <Text variant="hint" style={start}>
                 {t('cart.subtotal')}
               </Text>
-              <Text style={[styles.payFigure, start, { fontFamily: familyFor('headingStrong', rtl) }]}>
-                {quote ? formatDT(quote.subtotal - quote.discount) : '—'}
-              </Text>
+              <Figure text={quote ? formatDT(quote.subtotal - quote.discount) : '—'} align={rtl ? 'right' : 'left'} style={[styles.payFigure, { fontFamily: familyFor('headingStrong', rtl) }]} />
             </View>
             <PressScale
               accessibilityRole="button"
@@ -314,138 +297,100 @@ function Line({
   const problem = line && !line.buyable ? (line.product ? t('cart.lineUnavailable') : t('cart.lineGone')) : null;
   const fit = product ? fitState(product) : null;
 
+  // Taken out, the row closes up and the ones under it come to fill its place.
+  const [height, setHeight] = useState(0);
+  const gone = useSharedValue(0);
+  const closing = useAnimatedStyle(() => (gone.get() === 0 ? {} : { height: height * (1 - gone.get()), opacity: 1 - gone.get() * 1.4, overflow: 'hidden' as const }));
+  const takeOut = () => {
+    if (!height) return onRemove();
+    gone.set(
+      withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }, (done) => {
+        if (done) runOnJS(onRemove)();
+      }),
+    );
+  };
+
   return (
-    <View style={[styles.line, row, problem && styles.lineProblem]}>
-      <Pressable
-        accessibilityRole={onOpen ? 'button' : undefined}
-        accessibilityLabel={name}
-        disabled={!onOpen}
-        onPress={onOpen}
-        style={({ pressed }) => [styles.art, pressed && styles.pressed]}
-      >
-        {image ? (
-          <Image source={{ uri: `${API_BASE_URL}${image}` }} style={styles.photo} contentFit="contain" />
-        ) : family ? (
-          <PartImage slug={family} size={60} />
-        ) : (
-          <Feather name="package" size={IconSize.large} color={C.textMuted} />
-        )}
-      </Pressable>
+    <Animated.View style={closing}>
+      <View style={[styles.line, row, problem && styles.lineProblem]} onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}>
+        <Pressable
+          accessibilityRole={onOpen ? 'button' : undefined}
+          accessibilityLabel={name}
+          disabled={!onOpen}
+          onPress={onOpen}
+          style={({ pressed }) => [styles.art, image ? styles.artPhoto : null, pressed && styles.pressed]}
+        >
+          {image ? (
+            <Image source={{ uri: `${API_BASE_URL}${image}` }} style={styles.photo} contentFit="contain" />
+          ) : family ? (
+            <PartImage slug={family} size={60} />
+          ) : (
+            <Feather name="package" size={IconSize.large} color={C.textMuted} />
+          )}
+        </Pressable>
 
-      <View style={styles.lineText}>
-        <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
-          {name}
-        </Text>
-        {fit ? (
-          <View style={[row, styles.fitLine]}>
-            <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
-            <Text variant="hint" tone={C[FIT_LOOK[fit].tone]} numberOfLines={1}>
-              {t(FIT_LOOK[fit].short)}
+        <View style={styles.lineText}>
+          <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
+            {name}
+          </Text>
+          {fit ? (
+            <View style={[row, styles.fitLine]}>
+              <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
+              <Text variant="hint" tone={C[FIT_LOOK[fit].tone]} numberOfLines={1}>
+                {t(FIT_LOOK[fit].short)}
+              </Text>
+            </View>
+          ) : null}
+          {problem ? (
+            <Text variant="hint" tone={C.danger} style={start}>
+              {problem}
             </Text>
-          </View>
-        ) : null}
-        {problem ? (
-          <Text variant="hint" tone={C.danger} style={start}>
-            {problem}
-          </Text>
-        ) : (
-          <Text style={[styles.linePrice, start, { fontFamily: familyFor('headingStrong', rtl) }, stale && styles.staleText]}>
-            {line ? formatDT(line.lineTotal) : '—'}
-          </Text>
-        )}
-        {line?.backorder && !problem ? (
-          <Text variant="hint" tone={C.cautionText} style={start}>
-            {t('cart.backorder')}
-          </Text>
-        ) : null}
-      </View>
+          ) : (
+            <View style={stale && styles.staleText}>
+              <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
+            </View>
+          )}
+          {line?.backorder && !problem ? (
+            <Text variant="hint" tone={C.cautionText} style={start}>
+              {t('cart.backorder')}
+            </Text>
+          ) : null}
+        </View>
 
-      {problem ? (
-        <Button label={t('common.remove')} variant="secondary" onPress={onRemove} />
-      ) : (
-        <QuantityStepper value={item.qty} onChange={onQty} onRemove={onRemove} max={MAX_QTY} size="compact" />
-      )}
-    </View>
+        {problem ? (
+          <Button label={t('common.remove')} variant="secondary" onPress={takeOut} />
+        ) : (
+          <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
+        )}
+      </View>
+    </Animated.View>
   );
 }
 
 /**
- * How far off free delivery is — what is left to spend, the bar, and under
- * its end the shop's own threshold ("Offerte dès 150,000 DT"), all from the
- * shop's settings. Shown only while there is a difference to make up.
- *
- * Under it, when the shop has one, a single part that closes the gap: one
- * the shop links to something in the basket, or one confirmed for the
- * customer's car, and on the shelf (see quoteAppCart). Never a random part to
- * make a number go up.
+ * How far off free delivery is — what is left to spend, the road there, and
+ * at its end the shop's own threshold ("Offerte dès 150,000 DT"), all from
+ * the shop's settings. Once the basket is over it the truck has arrived, and
+ * the line says so.
  */
-function FreeDelivery({
-  remaining,
-  threshold,
-  subtotal,
-  suggestion,
-  onAdd,
-  onOpen,
-}: {
-  remaining: number;
-  threshold: number;
-  subtotal: number;
-  suggestion: Product | null;
-  onAdd: (p: Product) => void;
-  onOpen: (p: Product) => void;
-}) {
+function FreeDelivery({ remaining, threshold, subtotal }: { remaining: number; threshold: number; subtotal: number }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  const share = Math.max(0, Math.min(1, subtotal / threshold));
-  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const earned = remaining <= 0;
+  const share = earned ? 1 : Math.max(0, Math.min(0.96, subtotal / threshold));
+  const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
-    <View style={styles.free}>
-      <View style={[styles.freeHead, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <Feather name="truck" size={IconSize.medium} color={C.text} />
-        <Text variant="hint" tone={C.text} style={styles.lineText}>
-          {t('cart.toFree', { amount: formatDT(remaining) })}
-        </Text>
-      </View>
-      <View style={[styles.track, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <View style={[styles.fill, { flex: share }]} />
-        <View style={{ flex: 1 - share }} />
-      </View>
-      <Text variant="hint" tone={C.textMuted} style={{ textAlign: rtl ? 'left' : 'right' }}>
-        {t('cart.freeFrom', { amount: formatDT(threshold) })}
+    <View style={styles.free} testID="free-delivery">
+      <Text style={[styles.freeText, start, { fontFamily: familyFor('bodySemi', rtl) }, earned && { color: C.success }]}>
+        {earned ? t('cart.freeEarned') : t('cart.toFree', { amount: formatDT(remaining) })}
       </Text>
-      {suggestion ? (
-        <View style={styles.suggest}>
-          <Text variant="hint" tone={C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
-            {t('cart.suggest.title')}
-          </Text>
-          <View style={[row, styles.suggestRow]}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => onOpen(suggestion)}
-              style={({ pressed }) => [row, styles.suggestOpen, pressed && styles.pressed]}
-            >
-              <View style={styles.suggestArt}>
-                {suggestion.imageUrl ? (
-                  <Image source={{ uri: `${API_BASE_URL}${suggestion.imageUrl}` }} style={styles.photo} contentFit="contain" />
-                ) : (
-                  <PartImage slug={suggestion.familySlug} size={32} />
-                )}
-              </View>
-              <View style={styles.lineText}>
-                <Text variant="body" tone={C.text} numberOfLines={2} style={{ textAlign: rtl ? 'right' : 'left' }}>
-                  {suggestion.name}
-                </Text>
-                <Text variant="rowTitle" style={{ textAlign: rtl ? 'right' : 'left' }}>
-                  {formatDT(suggestion.price)}
-                </Text>
-              </View>
-            </Pressable>
-            <Button label={t('cart.suggest.add')} icon="plus" variant="secondary" onPress={() => onAdd(suggestion)} />
-          </View>
-          {suggestion.fitment ? <CompatibilityBadge state={fitState(suggestion)} /> : null}
-        </View>
-      ) : null}
+      <DeliveryRoad share={share} />
+      {earned ? null : (
+        <Text variant="hint" tone={C.textMuted} style={{ textAlign: rtl ? 'left' : 'right' }}>
+          {t('cart.freeFrom', { amount: formatDT(threshold) })}
+        </Text>
+      )}
     </View>
   );
 }
@@ -547,7 +492,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
+const useStyles = themed(({ C, dark, Elevation }) => ({
   signInWhy: { paddingBottom: Spacing.two },
   root: { flex: 1, backgroundColor: C.background },
   list: {
@@ -603,7 +548,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   startTitle: { fontSize: 17, lineHeight: 22, color: C.text },
   startRow: { justifyContent: 'space-between' },
   startCell: { width: '24%', alignItems: 'center', gap: 6 },
-  startDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.disc, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  startDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: Border.thin, borderColor: C.border, ...studioDisc(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   startName: { textAlign: 'center', fontSize: 12, lineHeight: 15 },
   centred: { textAlign: 'center' },
   line: {
@@ -616,26 +561,19 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: Radius.card,
     backgroundColor: C.dangerSurface,
   },
-  lineTop: {
-    gap: Spacing.three,
-    borderRadius: Radius.tile,
-  },
   pressed: { backgroundColor: C.surface },
   art: {
     width: 76,
     height: 76,
     borderRadius: Radius.card,
-    backgroundColor: C.surface,
+    ...studio(C),
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A photograph shot on white fills the tile with it by night, so it has no edge.
+  artPhoto: dark ? { backgroundColor: C.plate, backgroundImage: 'none' } : {},
   photo: { width: '80%', height: '80%' },
   lineText: { flex: 1, minWidth: 0, gap: 4 },
-  lineFoot: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-  },
   staleText: { opacity: 0.55 },
   footer: {
     gap: Spacing.three,
@@ -648,40 +586,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderWidth: Border.thin,
     borderColor: C.border,
   },
-  freeHead: {
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  track: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.surface,
-    overflow: 'hidden',
-  },
-  fill: {
-    backgroundColor: C.accent,
-    borderRadius: 3,
-  },
-  suggest: {
-    gap: Spacing.two,
-    paddingTop: Spacing.two,
-    borderTopWidth: Border.hairline,
-    borderTopColor: C.border,
-  },
-  suggestRow: { alignItems: 'center', gap: Spacing.two },
-  suggestOpen: { flex: 1, alignItems: 'center', gap: Spacing.two, borderRadius: Radius.tile },
-  suggestArt: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.tile,
-    backgroundColor: C.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  freeDone: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.one,
-  },
+  freeText: { fontSize: 14, lineHeight: 20, color: C.text },
   notice: { gap: Spacing.two },
 }));

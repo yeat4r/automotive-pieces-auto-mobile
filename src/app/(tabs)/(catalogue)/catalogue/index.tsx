@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
+import { TabScroll } from '@/components/tab-scroll';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { BrandStrip } from '@/components/ui/brand-strip';
 import { MakeLogo } from '@/components/ui/make-logo';
@@ -11,15 +12,14 @@ import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
-import { SearchLauncher } from '@/components/ui/search-launcher';
+import { SearchDocked, SearchLauncher } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { useGarage } from '@/store/garage';
@@ -37,9 +37,10 @@ import { ltr } from '@/lib/format';
  *   with the add button on them, shown only while there are some (a
  *   compare-at price the owner set; nothing here invents a promotion);
  *
- *   by family — every family as a two-column grid of pictures, best stocked
- *   first, with a small box that filters them as the customer types (the
- *   families are already on the phone; no request).
+ *   by family — every family, best stocked first, four across: the sixteen
+ *   of them on one screen. They had a box of their own to filter them; the
+ *   search above finds a family as well as a part, and two boxes one under
+ *   the other asked which one to use.
  *
  * Then the parts makers, and at the foot the way out for somebody who still
  * has not found it: a photo to the shop.
@@ -51,8 +52,16 @@ import { ltr } from '@/lib/format';
  * branches (reasoning on its route handler) and they reappear on their own
  * as stock arrives.
  */
-function normal(s: string) {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/**
+ * A family's name under its disc, at a size where its longest word stays
+ * whole: "Refroidissement" is wider than a quarter of a phone, and broke
+ * before its last four letters.
+ */
+function nameType(name: string, cell: number) {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  const fontSize = Math.max(10, Math.min(12, Math.floor((12 * cell * 2) / (longest * 6.6)) / 2));
+  return { fontSize, letterSpacing: fontSize < 11 ? -0.45 : fontSize < 12 ? -0.3 : 0 };
 }
 
 export default function CatalogueScreen() {
@@ -60,11 +69,11 @@ export default function CatalogueScreen() {
   const styles = useStyles();
   const router = useRouter();
   const { t, rtl } = useI18n();
-  const tabBarSpace = useTabBarSpace();
-  const [filter, setFilter] = useState('');
   const { width } = useWindowDimensions();
-  // Four across on a phone, six on a tablet.
-  const columns = Math.min(width, MaxContentWidth) >= 600 ? 6 : 4;
+  // Four across on a phone, six on a tablet, three where a quarter of the screen would not hold a word.
+  const column = Math.min(width, MaxContentWidth) - Spacing.three * 2;
+  const columns = column >= 560 ? 6 : column >= 310 ? 4 : 3;
+  const cell = (column - Spacing.two * 2) / columns;
   const engineId = useGarage((s) => s.active?.engineId);
 
   const load = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
@@ -77,22 +86,18 @@ export default function CatalogueScreen() {
     () => (families.status === 'loaded' ? [...families.data].sort((a, b) => b.productCount - a.productCount) : []),
     [families],
   );
-  const shown = useMemo<Family[]>(() => {
-    const q = normal(filter.trim());
-    if (!q) return byStock;
-    return byStock.filter((f) => normal(f.name).includes(q) || f.subcategories.some((s) => normal(s.name).includes(q)));
-  }, [byStock, filter]);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const open = (f: Family) => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } });
-  const filtering = filter.trim().length > 0;
   const onSale = deals.status === 'loaded' ? deals.data.products : [];
 
   return (
-    <ScrollView
+    <TabScroll
+      title={t('catalog.title')}
+      dock={<SearchDocked />}
+      dockAt={104}
       keyboardDismissMode="on-drag"
-      style={styles.root}
-      contentContainerStyle={[styles.scroll, { paddingBottom: tabBarSpace }]}
+      contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
       refreshControl={refreshControl}
     >
@@ -111,39 +116,18 @@ export default function CatalogueScreen() {
               was bigger but showed four families a screen instead of sixteen. */}
           <View style={styles.column}>
             <View style={styles.familyCard}>
-              <Text style={[styles.title, align, { fontFamily: familyFor('heading', rtl) }]}>{t('look.families')}</Text>
-              <View style={[styles.filter, row]}>
-                <Feather name="filter" size={16} color={C.textMuted} />
-                <TextInput
-                  value={filter}
-                  onChangeText={setFilter}
-                  placeholder={t('look.familySearch')}
-                  placeholderTextColor={C.textFaint}
-                  accessibilityLabel={t('look.familySearch')}
-                  style={[styles.filterInput, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}
-                />
-                {filtering ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('catalog.clearFilters')} onPress={() => setFilter('')} hitSlop={10}>
-                    <Feather name="x" size={16} color={C.textMuted} />
-                  </Pressable>
-                ) : null}
-              </View>
-
+              <Text style={[styles.title, styles.familyTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('look.families')}</Text>
               {families.status === 'loading' ? (
                 <View style={[styles.grid, row]}>
-                  {Array.from({ length: 8 }, (_, i) => (
+                  {Array.from({ length: columns * 4 }, (_, i) => (
                     <View key={i} style={[styles.cell, { width: `${100 / columns}%` }]}>
                       <Skeleton style={styles.discSkeleton} />
                     </View>
                   ))}
                 </View>
-              ) : shown.length === 0 ? (
-                <Text variant="hint" style={styles.none}>
-                  {t('search.none', { q: filter.trim() })}
-                </Text>
               ) : (
                 <View style={[styles.grid, row]} testID="family-grid">
-                  {shown.map((f) => (
+                  {byStock.map((f) => (
                     <PressScale
                       key={f.id}
                       accessibilityRole="button"
@@ -155,11 +139,8 @@ export default function CatalogueScreen() {
                       <View style={styles.disc}>
                         <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
                       </View>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={styles.name}>
+                      <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.name, nameType(f.name, cell)]}>
                         {f.name}
-                      </Text>
-                      <Text variant="hint" tone={C.textFaint} style={styles.count}>
-                        {f.productCount}
                       </Text>
                     </PressScale>
                   ))}
@@ -169,7 +150,7 @@ export default function CatalogueScreen() {
           </View>
 
           {/* The shop's own markdowns, while there are any. */}
-          {onSale.length > 0 && !filtering ? (
+          {onSale.length > 0 ? (
             <View style={styles.section} testID="catalogue-deals">
               <View style={[styles.column, styles.sectionHead, row]}>
                 <View style={[styles.dealMark, row]}>
@@ -201,7 +182,7 @@ export default function CatalogueScreen() {
           </View>
         </>
       )}
-    </ScrollView>
+    </TabScroll>
   );
 }
 
@@ -285,8 +266,7 @@ function ForMyCar() {
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  root: { flex: 1, backgroundColor: C.background },
-  scroll: { paddingTop: Spacing.two, gap: Spacing.four },
+  scroll: { gap: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
   top: { gap: Spacing.three },
   flex: { flex: 1, minWidth: 0, gap: 2 },
@@ -296,31 +276,25 @@ const useStyles = themed(({ C, Elevation }) => ({
   dealMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   rail: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.one },
   dealTile: { width: 172 },
-  filter: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: Tap.min,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.pill,
-    backgroundColor: C.surface,
-  },
-  filterInput: { flex: 1, minWidth: 0, fontSize: 16, color: C.text, paddingVertical: Spacing.two, outlineStyle: 'none' } as never,
   familyCard: {
     backgroundColor: C.card,
     borderRadius: Radius.card,
     borderWidth: Border.thin,
     borderColor: C.border,
-    padding: Spacing.three,
-    gap: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    gap: Spacing.two,
     ...Elevation.resting,
   },
-  grid: { flexWrap: 'wrap', rowGap: Spacing.three },
-  cell: { alignItems: 'center', gap: 4, paddingHorizontal: 2, paddingVertical: Spacing.one, borderRadius: Radius.tile },
+  familyTitle: { paddingHorizontal: Spacing.two },
+  grid: { flexWrap: 'wrap', rowGap: Spacing.one },
+  cell: { alignItems: 'center', gap: 6, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   disc: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: C.disc,
+    ...studioDisc(C),
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
@@ -329,9 +303,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     ...Elevation.resting,
   },
   discSkeleton: { width: 64, height: 64, borderRadius: 32 },
-  name: { textAlign: 'center', fontSize: 12, lineHeight: 15, minHeight: 30 },
-  count: { fontSize: 11, lineHeight: 13 },
-  none: { textAlign: 'center', paddingVertical: Spacing.three },
+  name: { textAlign: 'center', lineHeight: 15, minHeight: 30 },
   car: {
     gap: Spacing.three,
     padding: Spacing.three,

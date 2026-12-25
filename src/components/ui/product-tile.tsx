@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import type { Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
 import { useGarage } from '@/store/garage';
-import { Brand, familyFor, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { Brand, familyFor, Radius, Spacing, studio, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -140,7 +140,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   art: {
     height: 116,
     borderRadius: 14,
-    backgroundColor: C.surface,
+    ...studio(C),
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

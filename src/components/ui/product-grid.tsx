@@ -1,4 +1,5 @@
-import { FlatList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
 import { Spacing } from '@/constants/theme';
@@ -21,21 +22,31 @@ export function ProductGrid({
   header,
   footer,
   onEndReached,
+  y,
 }: {
   products: Product[];
   header?: React.ReactElement | null;
   footer?: React.ReactElement | null;
   onEndReached?: () => void;
+  /** Follows how far the list has gone, for a screen whose head or bar moves with it. */
+  y?: SharedValue<number>;
 }) {
   const { rtl } = useI18n();
   const refreshControl = usePullRefresh();
   // Inside a tab's stack: the list ends above the tab bar (components/tab-header).
   const tabBarSpace = useTabBarSpace();
+  const own = useSharedValue(0);
+  const at = y ?? own;
+  const onScroll = useAnimatedScrollHandler((e) => {
+    at.set(e.contentOffset.y);
+  });
   const rows: (Product | null)[][] = [];
   for (let i = 0; i < products.length; i += 2) rows.push([products[i], products[i + 1] ?? null]);
 
   return (
-    <FlatList
+    <Animated.FlatList
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       data={rows}
       keyExtractor={(pair) => pair[0]!.id}
       ListHeaderComponent={header ?? undefined}

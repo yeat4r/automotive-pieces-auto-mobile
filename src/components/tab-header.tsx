@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBlurTarget } from '@/components/blur-target';
@@ -25,22 +25,23 @@ import { useI18n } from '@/i18n/provider';
  * The flows that take over the screen (checkout, the picker, sign-in, an
  * order) stay on the root stack, over the tabs.
  *
- * The tab's own first screen carries its title, large and at the start of
- * the line — "Mon garage" as in the reference — drawn here rather than by
- * the tab navigator, which on iOS 26 (the system's own tab bar) draws none.
- * Accueil has no title; its navy hero is the top of the screen.
+ * The tab's own first screen carries its title itself, large and part of the
+ * page (components/tab-scroll) — the tab navigator draws none on iOS 26,
+ * under the system's own bar. Two do without: Accueil, whose navy hero is
+ * the top of the screen, and the basket, whose small centred name is drawn
+ * here.
  *
  * On Android 12 and later the stack is what the tab bar blurs
  * (components/blur-target).
  */
-export function TabStack({ root, title, centered = false }: { root: string; title?: string; centered?: boolean }) {
+export function TabStack({ root, title }: { root: string; /** A small name in the middle of a bar, over the page. */ title?: string }) {
   const options = useStackOptions();
   return (
     <TabBlurTarget>
       <Stack screenOptions={options}>
         <Stack.Screen
           name={root}
-          options={title ? { header: () => <TabTitle title={title} centered={centered} /> } : { headerShown: false }}
+          options={title ? { header: () => <TabTitle title={title} /> } : { headerShown: false }}
         />
         <Stack.Screen name="recherche" options={{ headerShown: false, animation: 'fade' }} />
       </Stack>
@@ -48,20 +49,16 @@ export function TabStack({ root, title, centered = false }: { root: string; titl
   );
 }
 
-function TabTitle({ title, centered }: { title: string; centered: boolean }) {
+function TabTitle({ title }: { title: string }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { rtl } = useI18n();
   return (
-    <View style={[styles.header, centered && styles.headerCentered, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.header, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        style={[
-          styles.title,
-          centered && styles.titleCentered,
-          { fontFamily: familyFor('headingStrong', rtl), textAlign: centered ? 'center' : rtl ? 'right' : 'left' },
-        ]}
+        style={[styles.title, { fontFamily: familyFor('headingStrong', rtl) }]}
       >
         {title}
       </Text>
@@ -70,16 +67,8 @@ function TabTitle({ title, centered }: { title: string; centered: boolean }) {
 }
 
 const useStyles = themed(({ C }) => ({
-  header: { backgroundColor: C.background },
-  // A screen whose own content opens with a large title (the basket): the
-  // bar is a small centred name over a hairline, as a shop's app draws it.
-  headerCentered: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
-  title: {
-    minHeight: Platform.select({ ios: 52, android: 56, default: 64 }),
-    lineHeight: Platform.select({ ios: 52, android: 56, default: 64 }),
-    paddingHorizontal: Spacing.three,
-    fontSize: 24,
-    color: C.text,
-  },
-  titleCentered: { minHeight: 52, lineHeight: 52, fontSize: 17 },
+  // The basket's content opens with a large title of its own: the bar is a
+  // small centred name over a hairline, as a shop's app draws it.
+  header: { backgroundColor: C.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  title: { minHeight: 52, lineHeight: 52, paddingHorizontal: Spacing.three, fontSize: 17, textAlign: 'center', color: C.text },
 }));

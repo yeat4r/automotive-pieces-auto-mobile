@@ -2,10 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
+import { TabScroll } from '@/components/tab-scroll';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -23,7 +24,6 @@ import { useOrders } from '@/store/orders';
 import { unreadAnswers, useQuestions } from '@/store/questions';
 import { useStaff } from '@/store/staff';
 import { useProfilePhoto } from '@/store/profile-photo';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { host as widgets } from '@/widgets/host';
 
 /**
@@ -47,7 +47,6 @@ import { host as widgets } from '@/widgets/host';
 export default function AccountScreen() {
   const { C } = useTheme();
   const styles = useStyles();
-  const tabBarSpace = useTabBarSpace();
   const { t, rtl, locale, setLocale, needsRestartForRTL } = useI18n();
   const router = useRouter();
   const [languageSheet, setLanguageSheet] = useState(false);
@@ -97,7 +96,7 @@ export default function AccountScreen() {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={[styles.scroll, { paddingBottom: tabBarSpace }]}>
+    <TabScroll title={t('account.me')}>
       <View style={styles.column}>
         <View style={[styles.profile, row]}>
           <Pressable
@@ -312,7 +311,7 @@ export default function AccountScreen() {
         </View>
       </BottomSheet>
 
-    </ScrollView>
+    </TabScroll>
   );
 }
 
@@ -359,8 +358,6 @@ function Row({
 }
 
 const useStyles = themed(({ C }) => ({
-  root: { flex: 1, backgroundColor: C.background },
-  scroll: { paddingBottom: Spacing.six },
   column: {
     width: '100%',
     maxWidth: MaxContentWidth,

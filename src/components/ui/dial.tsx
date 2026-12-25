@@ -1,6 +1,7 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { Brand, familyFor } from '@/constants/theme';
@@ -15,14 +16,15 @@ const Needle = Animated.createAnimatedComponent(Path);
 /**
  * One dial of the dashboard: the arc that is left, its figure in the
  * middle. The same drawing as on the home screen's widget
- * (lib/dashboard-art), here filling up as it comes into view, the way a
- * car's needles sweep when the key turns. Still at once for a customer who
- * asked for less motion.
+ * (lib/dashboard-art), here filling up as it comes into view. With
+ * `ignition` it does what a car's needles do when the key turns: all the way
+ * round, then back to what is true — each time its screen is come back to.
+ * Still at once for a customer who asked for less motion.
  *
  * No figure (`dial` null): an empty dial, its track dashed, for a date the
  * owner has not given.
  */
-export function Dial({ dial, size, ground: on, delay = 0 }: { dial: DialFace | null; size: number; /** What it lies on; the page's own light unless said otherwise. */ ground?: Ground; delay?: number }) {
+export function Dial({ dial, size, ground: on, delay = 0, ignition = false }: { dial: DialFace | null; size: number; /** What it lies on; the page's own light unless said otherwise. */ ground?: Ground; delay?: number; ignition?: boolean }) {
   const { C, scheme } = useTheme();
   const ground = on ?? scheme;
   const { rtl } = useI18n();
@@ -34,9 +36,12 @@ export function Dial({ dial, size, ground: on, delay = 0 }: { dial: DialFace | n
   const { track, fill } = dialColours(tone, ground);
   const share = dial ? (dial.share > 0 ? Math.max(dial.share, 0.02) : 0) : 0;
   const drawn = useSharedValue(0);
+  const focused = useIsFocused();
   useEffect(() => {
-    drawn.set(withDelay(delay, withTiming(share, { duration: 700, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })));
-  }, [drawn, share, delay]);
+    if (!focused) return;
+    const settle = withTiming(share, { duration: ignition ? 820 : 700, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
+    drawn.set(withDelay(delay, ignition ? withSequence(withTiming(1, { duration: 520, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System }), settle) : settle));
+  }, [drawn, share, delay, ignition, focused]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: whole * (1 - drawn.get()) }));
 
   const ink = tone === 'late' ? (ground === 'dark' ? '#ff9aa6' : C.danger) : ground === 'dark' ? Brand.white : C.text;

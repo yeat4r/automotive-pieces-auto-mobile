@@ -6,5 +6,5 @@ export const unstable_settings = { anchor: 'panier/index' };
 
 export default function Layout() {
   const { t } = useI18n();
-  return <TabStack root="panier/index" title={t('cart.title')} centered />;
+  return <TabStack root="panier/index" title={t('cart.title')} />;
 }

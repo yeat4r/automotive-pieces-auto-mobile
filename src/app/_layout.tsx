@@ -26,6 +26,7 @@ import { useRemoteUpdates } from '@/services/updates';
 import { useAccount } from '@/store/account';
 import { useAppearance } from '@/store/appearance';
 import { useGarage } from '@/store/garage';
+import { useLaunch } from '@/store/launch';
 import { appLocale } from '@/i18n/data-locale';
 
 /**
@@ -41,6 +42,8 @@ SplashScreen.preventAutoHideAsync();
  * and people always see it. e2e/launch.mjs turns the flag off to check it.
  */
 const automated = Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.webdriver === true;
+if (automated) useLaunch.setState({ over: true });
+const launchOver = () => useLaunch.setState({ over: true });
 // Before anything renders: an error on the first frame is the one most worth knowing about.
 installCrashReporting();
 installNotificationHandler();
@@ -103,7 +106,7 @@ function App() {
   }, []);
 
   const preloader = !launched ? (
-    <Preloader ready={settled && warm} onShown={() => void SplashScreen.hideAsync()} onDone={() => setLaunched(true)} />
+    <Preloader ready={settled && warm} onShown={() => void SplashScreen.hideAsync()} onLeave={launchOver} onDone={() => setLaunched(true)} />
   ) : null;
 
   // The launch screen keeps one place in the tree from the first frame to

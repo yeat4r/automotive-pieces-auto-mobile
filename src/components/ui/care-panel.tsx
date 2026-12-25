@@ -39,7 +39,7 @@ export function CarePanel({ care, onPress }: { care: VehicleCare | undefined; on
         const colour = dial?.tone === 'late' ? C.danger : dial ? C.text : C.textMuted;
         return (
           <View key={kind} style={styles.column} testID={`dial-${kind}`}>
-            <Dial dial={dial ? dialFace(dial, t) : null} size={size} delay={i * 90} />
+            <Dial dial={dial ? dialFace(dial, t) : null} size={size} delay={120 + i * 90} ignition />
             <Text numberOfLines={2} style={[styles.label, { fontFamily: familyFor('bodySemi', rtl), color: colour }]}>
               {t(`dial.${kind}`)}
             </Text>

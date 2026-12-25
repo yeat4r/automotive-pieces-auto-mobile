@@ -37,7 +37,7 @@ const MAX_MS = 2600;
 /** The picture's side in points — `imageWidth` of expo-splash-screen in app.json. */
 export const SPLASH_WIDTH = 360;
 
-export function Preloader({ ready, onShown, onDone }: { ready: boolean; onShown: () => void; onDone: () => void }) {
+export function Preloader({ ready, onShown, onLeave, onDone }: { ready: boolean; onShown: () => void; /** It starts to lift: what is underneath may begin. */ onLeave?: () => void; onDone: () => void }) {
   const reduce = useReducedMotion();
   const [minPassed, setMinPassed] = useState(false);
   const [capPassed, setCapPassed] = useState(false);
@@ -77,12 +77,13 @@ export function Preloader({ ready, onShown, onDone }: { ready: boolean; onShown:
     leaving.current = true;
     // Should the picture never have reported in, the native splash still goes.
     shown();
+    onLeave?.();
     const motion = reduce ? ReduceMotion.Always : ReduceMotion.System;
     lift.value = withTiming(1.04, { duration: 300, easing: Easing.out(Easing.cubic), reduceMotion: motion });
     opacity.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.quad) }, (finished) => {
       if (finished) runOnJS(onDone)();
     });
-  }, [ready, capPassed, minPassed, reduce, lift, opacity, onDone, shown]);
+  }, [ready, capPassed, minPassed, reduce, lift, opacity, onLeave, onDone, shown]);
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   const logoStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));

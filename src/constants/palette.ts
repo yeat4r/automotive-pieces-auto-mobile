@@ -138,6 +138,8 @@ const day = {
   /** The ground a picture of a part stands on, and the light over it. See `studio`. */
   stage: Brand.navy50,
   stageLight: Brand.white,
+  /** A card lying on the stage. */
+  stageCard: 'rgba(255,255,255,0.92)',
   /** The same for a round disc on the page: plain white by day. */
   disc: Brand.white,
   discLight: Brand.white,
@@ -157,6 +159,9 @@ const day = {
   glassEdge: 'rgba(15,35,82,0.08)',
   /** A finger on glass. */
   glassPressed: 'rgba(15,35,82,0.06)',
+  /** The page's own colour, seen through: what a bar over a scrolling page lies on. `Solid` where the phone cannot blur. */
+  veil: 'rgba(255,255,255,0.86)',
+  veilSolid: 'rgba(255,255,255,0.97)',
 
   /** A switch, on and off. */
   switchOn: Brand.navy700,
@@ -245,6 +250,7 @@ const night: Palette = {
 
   stage: '#121c36',
   stageLight: '#2a3c6b',
+  stageCard: 'rgba(7,12,24,0.46)',
   disc: '#141e3a',
   discLight: '#2a3c6b',
   plate: Brand.white,
@@ -257,6 +263,8 @@ const night: Palette = {
   glassShine: 'rgba(214,226,255,0.18)',
   glassEdge: 'rgba(190,208,245,0.16)',
   glassPressed: 'rgba(190,208,245,0.12)',
+  veil: 'rgba(7,12,24,0.8)',
+  veilSolid: 'rgba(7,12,24,0.97)',
 
   switchOn: '#3f74e0',
   switchOff: '#36456d',

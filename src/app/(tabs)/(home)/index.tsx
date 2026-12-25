@@ -3,25 +3,29 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, type Family } from '@/api/catalogue';
+import { Arrive, useArrival } from '@/components/arrive';
 import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
+import { Dock, DOCK } from '@/components/ui/dock';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { PromoBanner } from '@/components/ui/promo-banner';
+import { SearchDocked } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Glass } from '@/components/ui/glass';
+import { Glass, LIQUID_GLASS } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { LiveOrderCard } from '@/components/ui/live-order-card';
 import { MakeRail } from '@/components/ui/make-rail';
 import { useVehicleLine } from '@/components/ui/vehicle-card';
-import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -54,9 +58,15 @@ const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
  *
  * The bell opens what the shop has said: new answers to questions when there
  * are some (its dot), the orders and their steps otherwise.
+ *
+ * It moves, and at rest it is the mock-up again. The photograph goes slower
+ * than the page over it, so the road has depth; once the search has scrolled
+ * away it comes back in a bar under the clock, with the bell; and the first
+ * time the app opens, the pieces of the navy part come up one by one as the
+ * launch screen lifts.
  */
 export default function HomeScreen() {
-  const { C } = useTheme();
+  const { C, dark } = useTheme();
   const styles = useStyles();
   const onboarded = useOnboarding((s) => s.done);
   const onboardingRead = useOnboarding((s) => s.hydrated);
@@ -93,6 +103,21 @@ export default function HomeScreen() {
   const refreshControl = usePullRefresh();
   const fadeY = useSvgId('fadeY');
 
+  const arrival = useArrival('home');
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  const [heroH, setHeroH] = useState(insets.top + 440);
+  const [docked, setDocked] = useState(false);
+  // The road is further away than the words on it; pulled down, it comes closer.
+  const far = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: y.get() > 0 ? y.get() * 0.34 : y.get() * 0.5 },
+      { scale: interpolate(y.get(), [-300, 0], [1.35, 1], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
+    ],
+  }));
+
   // Every family, most parts first — a rail to browse, not four fixed tiles.
   const rail = useMemo<Family[]>(
     () => (families.status === 'loaded' ? [...families.data].sort((a, b) => b.productCount - a.productCount) : []),
@@ -109,30 +134,32 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      {focused ? <StatusBar style="light" /> : null}
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-        <View style={[styles.hero, { minHeight: insets.top + 380 }]}>
+      {/* The clock is on the road, then on the bar that comes down over the page. */}
+      {focused ? <StatusBar style={docked && !dark ? 'dark' : 'light'} /> : null}
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+        <View style={[styles.hero, { minHeight: insets.top + 380 }]} onLayout={(e) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
           {/* The owner's photograph: the car on the evening road, its navy
               side behind the words. Mirrored for Arabic, where they start on
               the right. */}
-          <View
-            style={[styles.photo, { top: photoTop, width: photoW, height: photoH }, rtl ? { right: photoSide, transform: [{ scaleX: -1 }] } : { left: photoSide }]}
-            pointerEvents="none"
-          >
-            <Image source={HOME_ROAD} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-            {/* Into the navy under the road, where the words and the search are. */}
-            <Svg style={StyleSheet.absoluteFill} width={photoW} height={photoH}>
-              <Defs>
-                <LinearGradient id={fadeY} x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.55" />
-                  <Stop offset="0.16" stopColor={Brand.navy950} stopOpacity="0" />
-                  <Stop offset="0.58" stopColor={Brand.navy950} stopOpacity="0" />
-                  <Stop offset="0.97" stopColor={Brand.navy950} stopOpacity="1" />
-                </LinearGradient>
-              </Defs>
-              <Rect x="0" y="0" width={photoW} height={photoH} fill={`url(#${fadeY})`} />
-            </Svg>
-          </View>
+          <Animated.View style={[StyleSheet.absoluteFill, far]} pointerEvents="none">
+            <View
+              style={[styles.photo, { top: photoTop, width: photoW, height: photoH }, rtl ? { right: photoSide, transform: [{ scaleX: -1 }] } : { left: photoSide }]}
+            >
+              <Image source={HOME_ROAD} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+              {/* Into the navy under the road, where the words and the search are. */}
+              <Svg style={StyleSheet.absoluteFill} width={photoW} height={photoH}>
+                <Defs>
+                  <LinearGradient id={fadeY} x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.55" />
+                    <Stop offset="0.16" stopColor={Brand.navy950} stopOpacity="0" />
+                    <Stop offset="0.58" stopColor={Brand.navy950} stopOpacity="0" />
+                    <Stop offset="0.97" stopColor={Brand.navy950} stopOpacity="1" />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width={photoW} height={photoH} fill={`url(#${fadeY})`} />
+              </Svg>
+            </View>
+          </Animated.View>
 
           <View style={[styles.column, { paddingTop: insets.top + Spacing.two }]}>
             <View style={[styles.topRow, row]}>
@@ -151,64 +178,72 @@ export default function HomeScreen() {
             </View>
 
             {/* The car every result is judged against, and the way to change it. */}
-            <Glass tone="bright" style={styles.card}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={active ? `${t('look.forVehicle', { car: `${active.makeName} ${active.modelName}` })}, ${t('home.change')}` : t('look.noVehicleLine')}
-                onPress={() => (active ? router.navigate('/garage') : router.push('/garage/ajouter'))}
-                style={({ pressed }) => [styles.carRow, row, pressed && styles.cardPressed]}
-                testID="home-vehicle"
-              >
-                {active ? (
-                  <MakeLogo name={active.makeName} slug={active.makeSlug} size={38} lifted={false} />
-                ) : (
-                  <View style={styles.vehicleIcon}>
-                    <NavCar size={18} color={C.text} />
-                  </View>
-                )}
-                <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                  <Text numberOfLines={1} style={[styles.vehicleName, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                    {active ? `${active.makeName} ${active.modelName}` : t('look.noVehicleLine')}
-                  </Text>
+            <Arrive by={arrival} order={1} fade={!LIQUID_GLASS}>
+              <Glass tone="bright" style={styles.card}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={active ? `${t('look.forVehicle', { car: `${active.makeName} ${active.modelName}` })}, ${t('home.change')}` : t('look.noVehicleLine')}
+                  onPress={() => (active ? router.navigate('/garage') : router.push('/garage/ajouter'))}
+                  style={({ pressed }) => [styles.carRow, row, pressed && styles.cardPressed]}
+                  testID="home-vehicle"
+                >
                   {active ? (
-                    <Text numberOfLines={1} style={[styles.vehicleSub, { fontFamily: familyFor('body', rtl) }]}>
-                      {vehicleLine(active)}
+                    <MakeLogo name={active.makeName} slug={active.makeSlug} size={38} lifted={false} />
+                  ) : (
+                    <View style={styles.vehicleIcon}>
+                      <NavCar size={18} color={C.text} />
+                    </View>
+                  )}
+                  <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <Text numberOfLines={1} style={[styles.vehicleName, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                      {active ? `${active.makeName} ${active.modelName}` : t('look.noVehicleLine')}
                     </Text>
-                  ) : null}
-                </View>
-                <View style={[styles.vehicleAction, row]}>
-                  <Text style={[styles.vehicleActionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('home.choose')}</Text>
-                  <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.text} />
-                </View>
-              </Pressable>
-            </Glass>
+                    {active ? (
+                      <Text numberOfLines={1} style={[styles.vehicleSub, { fontFamily: familyFor('body', rtl) }]}>
+                        {vehicleLine(active)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={[styles.vehicleAction, row]}>
+                    <Text style={[styles.vehicleActionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('home.choose')}</Text>
+                    <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.text} />
+                  </View>
+                </Pressable>
+              </Glass>
+            </Arrive>
 
             {/* The words, on the road under the car. */}
             <View style={{ height: narrow ? 64 : 92 }} />
-            <Text style={[styles.title, narrow && styles.titleNarrow, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-              {`${t('home.title1')}\n${t('home.title2')}`}
-            </Text>
-            <Text style={[styles.tagline, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
-              {t('home.tagline')}
-            </Text>
+            <Arrive by={arrival} order={2}>
+              <Text style={[styles.title, narrow && styles.titleNarrow, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+                {`${t('home.title1')}\n${t('home.title2')}`}
+              </Text>
+            </Arrive>
+            <Arrive by={arrival} order={3}>
+              <Text style={[styles.tagline, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
+                {t('home.tagline')}
+              </Text>
+            </Arrive>
 
             {/* The search, white, its gold arrow at the end. */}
-            <Glass tone="bright" style={styles.search}>
-              <Pressable
-                accessibilityRole="search"
-                accessibilityLabel={t('home.searchA11y')}
-                onPress={() => router.push('/recherche')}
-                style={({ pressed }) => [styles.searchRow, row, pressed && styles.cardPressed]}
-              >
-                <Feather name="search" size={20} color={C.text} />
-                <Text numberOfLines={1} style={[styles.flex, styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-                  {t('home.searchHint')}
-                </Text>
-                <View style={styles.searchGo}>
-                  <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={18} color={C.onAccent} />
-                </View>
-              </Pressable>
-            </Glass>
+            <Arrive by={arrival} order={4} fade={!LIQUID_GLASS}>
+              <Glass tone="bright" style={styles.search}>
+                <Pressable
+                  accessibilityRole="search"
+                  accessibilityLabel={t('home.searchA11y')}
+                  onPress={() => router.push('/recherche')}
+                  style={({ pressed }) => [styles.searchRow, row, pressed && styles.cardPressed]}
+                >
+                  <Feather name="search" size={20} color={C.text} />
+                  <Text numberOfLines={1} style={[styles.flex, styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+                    {t('home.searchHint')}
+                  </Text>
+                  <View style={styles.searchGo}>
+                    <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={18} color={C.onAccent} />
+                  </View>
+                </Pressable>
+              </Glass>
+            </Arrive>
           </View>
         </View>
 
@@ -273,7 +308,23 @@ export default function HomeScreen() {
             <AdviceCard />
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      {/* The search and the bell again, once theirs have gone up under the clock. */}
+      <Dock y={y} at={heroH - insets.top - DOCK - Spacing.four} onDocked={setDocked}>
+        <View style={[row, styles.dock]}>
+          <SearchDocked />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.bell')}
+            onPress={() => router.push(unread ? '/compte/questions' : '/compte/commandes')}
+            style={({ pressed }) => [styles.bell, pressed && { backgroundColor: C.surface }]}
+          >
+            <Feather name="bell" size={22} color={C.text} />
+            {unread ? <View style={[styles.bellDot, { borderColor: C.background }, rtl ? { left: 9 } : { right: 9 }]} /> : null}
+          </Pressable>
+        </View>
+      </Dock>
     </View>
   );
 }
@@ -334,7 +385,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     height: 72,
     borderRadius: 36,
     overflow: 'hidden',
-    backgroundColor: C.disc,
+    ...studioDisc(C),
     borderWidth: 1,
     borderColor: C.border,
     alignItems: 'center',
@@ -343,6 +394,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   catSkeleton: { width: 72, height: 72, borderRadius: 36 },
   catName: { textAlign: 'center' },
+  dock: { alignItems: 'center', gap: Spacing.one },
   adviceWrap: { marginTop: Spacing.four },
   block: { paddingTop: Spacing.four },
 }));

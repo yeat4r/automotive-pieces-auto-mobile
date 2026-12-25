@@ -3,9 +3,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
+import { Dock, DOCK } from '@/components/ui/dock';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductGrid } from '@/components/ui/product-grid';
@@ -46,7 +48,7 @@ const TAGLINES: Record<string, DictKey> = {
 };
 
 export default function FamilyScreen() {
-  const { C } = useTheme();
+  const { C, dark } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
@@ -118,11 +120,17 @@ export default function FamilyScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
   // The picture starts under the title, however many lines it took.
   const [barHeight, setBarHeight] = useState<number>(Tap.min);
+  const [heroHeight, setHeroHeight] = useState(330);
+  const y = useSharedValue(0);
+  const [docked, setDocked] = useState(false);
+  // The picture goes slower than the page, and steps back as it leaves.
+  const far = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, y.get()) * 0.3 }, { scale: interpolate(y.get(), [-200, 0, 260], [1.2, 1, 0.84], Extrapolation.CLAMP) }],
+  }));
 
   const head = (
     <View>
-      <View style={[styles.hero, { paddingTop: insets.top + Spacing.two }]}>
-        <View style={styles.glow} pointerEvents="none" />
+      <View style={[styles.hero, rtl ? LIGHT.left : LIGHT.right, { paddingTop: insets.top + Spacing.two }]} onLayout={(e) => setHeroHeight(Math.round(e.nativeEvent.layout.height))}>
         <View style={[row, styles.bar]} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={styles.iconBtn}>
             <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={Brand.white} />
@@ -133,12 +141,12 @@ export default function FamilyScreen() {
             {name}
           </Text>
         </View>
-        <View
-          style={[styles.art, { top: insets.top + Spacing.two + barHeight + Spacing.one }, rtl ? { left: Spacing.three } : { right: Spacing.three }]}
+        <Animated.View
+          style={[styles.art, { top: insets.top + Spacing.two + barHeight + Spacing.one }, rtl ? { left: Spacing.three } : { right: Spacing.three }, far]}
           pointerEvents="none"
         >
           <PartImage slug={family} imageUrl={current?.imageUrl} size={176} label={name} fit={current?.imageUrl ? 'cover' : 'contain'} />
-        </View>
+        </Animated.View>
         <Text style={[styles.tagline, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>{tagline}</Text>
         {/* Which car this list is for (the owner, October 2026: "what you
             are shopping for"): its maker's mark and its name — every tile
@@ -215,7 +223,7 @@ export default function FamilyScreen() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, title: name }} />
-      <StatusBar style="light" />
+      <StatusBar style={docked && !dark ? 'dark' : 'light'} />
       <SortSheet
         visible={sorting}
         sort={sort}
@@ -228,6 +236,7 @@ export default function FamilyScreen() {
       {products.status === 'loaded' && products.data.products.length > 0 ? (
         <ProductGrid
           products={more.products}
+          y={y}
           header={<View style={styles.bleed}>{head}</View>}
           onEndReached={more.loadMore}
           footer={
@@ -280,6 +289,19 @@ export default function FamilyScreen() {
           </View>
         </ScrollView>
       )}
+      {/* Where one is and the way back, once the navy head has gone up: a long
+          list had neither, short of scrolling all the way to the top. */}
+      <Dock y={y} at={heroHeight - insets.top - DOCK - Spacing.four} onDocked={setDocked}>
+        <View style={[row, styles.dock]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={({ pressed }) => [styles.dockBack, pressed && { backgroundColor: C.surface }]}>
+            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />
+          </Pressable>
+          <Text numberOfLines={1} style={[styles.dockName, { fontFamily: familyFor('heading', rtl) }]}>
+            {name}
+          </Text>
+          <View style={styles.dockBack} />
+        </View>
+      </Dock>
     </View>
   );
 }
@@ -301,7 +323,14 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
   );
 }
 
+/** A studio light behind the picture, on whichever side it stands, falling off into the navy. */
+const light = (at: string) => ({ backgroundImage: `radial-gradient(circle at ${at} 48%, #31579c 0%, ${Brand.navy900} 46%, ${Brand.navy950} 82%)` });
+const LIGHT = { right: light('76%'), left: light('24%') };
+
 const useStyles = themed(({ C }) => ({
+  dock: { alignItems: 'center', gap: Spacing.two },
+  dockBack: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
+  dockName: { flex: 1, textAlign: 'center', fontSize: 17, lineHeight: 23, color: C.text },
   noMatch: { gap: Spacing.three },
   root: { flex: 1, backgroundColor: C.background },
   fill: { flexGrow: 1 },
@@ -313,16 +342,6 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.five + Spacing.two,
     overflow: 'hidden',
-  },
-  glow: {
-    position: 'absolute',
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    right: -90,
-    top: 10,
-    backgroundColor: Brand.navy700,
-    opacity: 0.55,
   },
   bar: { alignItems: 'center', gap: Spacing.one, minHeight: Tap.min },
   iconBtn: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginHorizontal: -Spacing.two },

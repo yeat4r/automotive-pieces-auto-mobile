@@ -1,9 +1,8 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from 'react-native-reanimated';
+import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, ZoomIn, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { productApi, type ProductDetail } from '@/api/product';
@@ -23,7 +22,6 @@ import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
-import { PartImage } from '@/components/ui/part-image';
 import { fitState } from '@/lib/fit';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
@@ -42,6 +40,7 @@ import { useVehicleLine } from '@/components/ui/vehicle-card';
 import { StockAlert } from '@/components/ui/stock-alert';
 import { useFlight } from '@/components/add-flight';
 import { SYSTEM_TAB_BAR, tabBarFootprint } from '@/components/tab-bar';
+import { OVERLAP, ProductHeading, ProductStage, ProductVeil, useStage } from './product-stage';
 
 /** iOS 26 and later: the header's buttons are the system's own, in liquid glass (SystemIsland). */
 const SYSTEM_GLASS = SYSTEM_TAB_BAR;
@@ -72,6 +71,9 @@ export default function ProductScreen() {
   const active = useGarage((s) => s.active);
   const engineId = active?.engineId;
 
+  // How far the page has gone, for all that moves with it: the stage, the header's veil, the name in it.
+  const y = useSharedValue(0);
+
   const load = useCallback((signal: AbortSignal) => productApi.bySlug(slug, engineId, signal), [slug, engineId]);
   const product = useResource(load);
   const settings = useShopSettings();
@@ -96,6 +98,12 @@ export default function ProductScreen() {
       <Stack.Screen
         options={{
           title: '',
+          // The page runs under it: the part's studio light goes up to the clock.
+          headerTransparent: true,
+          headerStyle: { backgroundColor: 'transparent' },
+          headerTitleAlign: 'center',
+          headerBackground: () => <ProductVeil y={y} />,
+          headerTitle: () => (product.status === 'loaded' ? <ProductHeading product={product.data} y={y} /> : null),
           headerRight: SYSTEM_GLASS ? undefined : () => (product.status === 'loaded' ? <DrawnIsland product={product.data} /> : null),
         }}
       />
@@ -103,19 +111,28 @@ export default function ProductScreen() {
       {product.status === 'loading' ? (
         <ProductSkeleton />
       ) : product.status === 'failed' ? (
-        product.failure.kind === 'notFound' ? (
-          <Empty title={t('product.goneTitle')} body={t('product.goneBody')} />
-        ) : (
-          <Failed failure={product.failure} onRetry={product.retry} />
-        )
+        <BelowHeader>
+          {product.failure.kind === 'notFound' ? (
+            <Empty title={t('product.goneTitle')} body={t('product.goneBody')} />
+          ) : (
+            <Failed failure={product.failure} onRetry={product.retry} />
+          )}
+        </BelowHeader>
       ) : (
-        <ProductBody product={product.data} settings={settings.status === 'loaded' ? settings.data : null} />
+        <ProductBody product={product.data} settings={settings.status === 'loaded' ? settings.data : null} y={y} />
       )}
     </>
   );
 }
 
-function ProductBody({ product, settings }: { product: ProductDetail; settings: ShopSettings | null }) {
+/** What the page says when there is no part to show: under the header, which it otherwise runs beneath. */
+function BelowHeader({ children }: { children: React.ReactNode }) {
+  const styles = useStyles();
+  const { top } = useStage();
+  return <View style={[styles.root, { paddingTop: top }]}>{children}</View>;
+}
+
+function ProductBody({ product, settings, y }: { product: ProductDetail; settings: ShopSettings | null; y: SharedValue<number> }) {
   const { C } = useTheme();
   const styles = useStyles();
   // One delivery promise across the app: the delay the checkout will show,
@@ -269,275 +286,283 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
           }
         : { icon: 'slash' as const, tone: C.textFaint, label: t('stock.unavailable'), detail: t('product.unavailableDetail') };
 
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+
   return (
     <View style={styles.root}>
-      <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: BAR_HEIGHT + bottom + Spacing.four }]}
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: BAR_HEIGHT + bottom + Spacing.four }}
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
       >
-        <View style={styles.column}>
+        <ProductStage product={product} y={y}>
           <ShoppingFor />
-          <Gallery product={product} />
+        </ProductStage>
+        <View style={styles.sheet}>
+          <View style={styles.column}>
 
-          {/* The maker's logo, then the name — the reference's order. */}
-          <View style={styles.identity}>
-            {product.brand ? <BrandLogo name={product.brand} /> : null}
-            <Text style={[styles.name, { fontFamily: familyFor('heading', rtl) }]}>{product.name}</Text>
-            <View style={[styles.refRow, row]}>
-              <Text variant="hint" selectable>
-                {t('product.ref', { sku: product.sku })}
-              </Text>
-              {position.map((p) => (
-                <View key={p} style={styles.tag}>
-                  <Text variant="hint" tone={C.text}>
-                    {p}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          <View style={[styles.priceRow, row]}>
-            <Text style={[styles.price, { fontFamily: familyFor('headingStrong', rtl) }]}>{formatDT(product.price)}</Text>
-            {product.compareAtPrice !== null && product.compareAtPrice > product.price ? (
-              <>
-                <Text variant="hint" tone={C.textFaint} style={styles.struck}>
-                  {formatDT(product.compareAtPrice)}
+            {/* The maker's logo, then the name — the reference's order. */}
+            <View style={styles.identity}>
+              {product.brand ? <BrandLogo name={product.brand} /> : null}
+              <Text style={[styles.name, { fontFamily: familyFor('heading', rtl) }]}>{product.name}</Text>
+              <View style={[styles.refRow, row]}>
+                <Text variant="hint" selectable>
+                  {t('product.ref', { sku: product.sku })}
                 </Text>
-                {/* The shop's own reference price, never an invented "was". */}
-                <View style={styles.save}>
-                  <Text style={[styles.saveText, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                    {t('product.save', { amount: formatDT(product.compareAtPrice - product.price) })}
-                  </Text>
-                </View>
-              </>
-            ) : null}
-          </View>
-          <View style={[styles.stock, row]}>
-            <View style={[styles.dot, { backgroundColor: stock.tone }]} />
-            <Text variant="hint" tone={stock.tone} style={styles.noShrink}>
-              {stock.label}
-            </Text>
-            {buyable && shipLine ? <Text variant="hint" style={styles.shrink}>{`·  ${shipLine}`}</Text> : null}
-          </View>
-          {stock.detail ? <Text variant="hint">{stock.detail}</Text> : null}
-          {/* Not on the shelf: one push the day it is (phones with push only). */}
-          {product.availability !== 'IN_STOCK' ? <StockAlert slug={product.slug} /> : null}
-
-          {/* The verdict against their car, on one line. Why — the shop's
-              own reasons — opens under it from the (i), so the price and the
-              button stay the loudest things here. */}
-          <View style={[styles.fitBlock, { backgroundColor: fit.bg }]}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={fit.why ? { expanded: whyOpen } : undefined}
-              accessibilityHint={fit.why ? t('product.fitWhy') : undefined}
-              disabled={!fit.why}
-              onPress={() => setWhyOpen((v) => !v)}
-              testID="fit-info"
-              style={[row, styles.fitHead]}
-            >
-              <Feather name={fit.icon} size={20} color={fit.fg} />
-              <Text style={[styles.fitTitle, styles.flex, { fontFamily: familyFor('bodySemi', rtl), color: fit.titleTone, textAlign: rtl ? 'right' : 'left' }]}>{fit.text}</Text>
-              {fit.why ? <Feather name={whyOpen ? 'x' : 'info'} size={20} color={C.textMuted} /> : null}
-            </Pressable>
-            {whyOpen && fit.why ? (
-              <Text variant="hint" tone={C.textMuted} style={[styles.fitWhy, { textAlign: rtl ? 'right' : 'left' }]}>
-                {fit.why}
-              </Text>
-            ) : null}
-            {product.fitment === null ? (
-              <Button label={t('look.changeVehicle')} icon="plus" variant="secondary" onPress={() => router.push('/garage/ajouter')} style={styles.fitButton} />
-            ) : null}
-            {product.fitment === null && product.compatibility.total > 0 ? (
-              <View style={[row, styles.fitActions]}>
-                <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} />
-              </View>
-            ) : null}
-            {product.fitment !== null ? (
-              <View style={[row, styles.fitActions]}>
-                {product.compatibility.total > 0 ? <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} /> : null}
-                {product.fitment === 'FITS' ? (
-                  // The shop's own guarantee for a part it confirmed (/garanties).
-                  <Pressable accessibilityRole="link" onPress={() => router.push('/garanties')} style={styles.fitLink}>
-                    <Text variant="hint" tone={C.text} style={styles.underline}>
-                      {t('look.ourGuarantees')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {product.fitment === 'UNKNOWN' ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/demande', params: { sku: product.sku } })}
-                    style={styles.fitLink}
-                  >
-                    <Text variant="hint" tone={C.text} style={styles.underline}>
-                      {t('expert.askShop')}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {product.fitment === 'UNKNOWN' && settings?.contact.whatsapp ? (
-                  // A link with the green mark, not a green button: the
-                  // question is a side door, the basket is the way on.
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel={t('help.whatsapp')}
-                    onPress={() => {
-                      track('whatsapp_opened', { from: 'to_check', sku: product.sku });
-                      track('fitment_question_sent', { productId: product.id, sku: product.sku, channel: 'whatsapp' });
-                      const text = t('product.whatsappCheck', { name: product.name, sku: product.sku, car: vehicleLabel(active) ?? '' });
-                      void Linking.openURL(whatsappUrl(settings.contact.whatsapp!, text)).catch(() => undefined);
-                    }}
-                    style={[row, styles.fitLink, styles.waLink]}
-                  >
-                    <FontAwesome name="whatsapp" size={16} color={C.success} />
-                    <Text variant="hint" tone={C.success} style={styles.underline}>
-                      WhatsApp
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {product.fitment === 'DOES_NOT_FIT' && active ? (
-                  // The way out of a part that does not fit is the parts of
-                  // the same kind that do — for this car, compatible first.
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })}
-                    style={styles.fitLink}
-                  >
-                    <Text variant="hint" tone={C.text} style={styles.underline}>
-                      {t('look.seeFitsMine', { make: active.makeName })}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
-            {fitsOpen && product.compatibility.total > 0 ? (
-              <View style={styles.fitList} testID="fit-vehicles">
-                <Compatibility product={product} activeEngineId={active?.engineId} />
-              </View>
-            ) : null}
-          </View>
-
-
-          {/* Quantity and the button, side by side, as in the reference. */}
-          {/* Three facts, each the shop's own: its delay, its warranty, its
-              return window. */}
-          {/* The whole row opens "Retours et garantie": what each promise
-              means, and how to use it. */}
-          {settings ? (
-            <Pressable
-              accessibilityRole="link"
-              accessibilityHint={t('returns.policy')}
-              onPress={() => router.push('/garanties')}
-              style={({ pressed }) => [styles.facts, row, pressed && styles.factsPressed]}
-            >
-              <Fact icon="truck" title={t('product.deliveryShort')} value={shipShort ?? t('product.cod')} />
-              <View style={styles.factRule} />
-              <Fact icon="shield" title={t('product.warrantyShort')} value={t('product.months', { n: settings.warrantyMonths })} />
-              <View style={styles.factRule} />
-              <Fact icon="rotate-ccw" title={t('product.returnShort')} value={t('product.days', { n: settings.returnDays })} />
-            </Pressable>
-          ) : null}
-
-          <View style={styles.sections}>
-            {product.description ? (
-              <Accordion title={t('product.description')}>
-                <Text variant="body" selectable>
-                  {product.description}
-                </Text>
-              </Accordion>
-            ) : null}
-
-            {specRows.length ? (
-              <Accordion title={t('product.specsLong')}>
-                {specRows.map((r) => (
-                  <KeyValue key={r.label} label={r.label} value={r.value} />
-                ))}
-              </Accordion>
-            ) : null}
-
-            <Accordion
-              title={t('product.compat')}
-              summary={
-                product.compatibility.total
-                  ? t('product.compatCount', { n: product.compatibility.total })
-                  : t('fit.unknownShort')
-              }
-            >
-              <Compatibility product={product} activeEngineId={active?.engineId} />
-            </Accordion>
-
-            {refCount ? (
-              <Accordion title={t('product.oemLong')}>
-                {product.oeGroups.length ? (
-                  <View style={styles.refGroup}>
-                    <Text variant="label">{t('product.oem')}</Text>
-                    {product.oeGroups.map((g) => (
-                      <KeyValue key={g.owner || '—'} label={g.owner || '—'} value={g.refs.map((r) => r.raw).join('  ·  ')} mono />
-                    ))}
-                  </View>
-                ) : null}
-                {product.aftermarketRefs.length ? (
-                  <View style={styles.refGroup}>
-                    <Text variant="label">{t('product.aftermarket')}</Text>
-                    {product.aftermarketRefs.map((r) => (
-                      <KeyValue key={`${r.brand}-${r.raw}`} label={r.brand || '—'} value={r.raw} mono />
-                    ))}
-                  </View>
-                ) : null}
-              </Accordion>
-            ) : null}
-
-            {product.packContents.length ? (
-              <Accordion title={t('product.pack')} initiallyOpen>
-                {product.packContents.map((p) => (
-                  <Pressable
-                    key={p.slug}
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/produit/[slug]', params: { slug: p.slug } })}
-                    style={({ pressed }) => [styles.packRow, row, pressed && styles.pressed]}
-                  >
-                    <Text variant="body" style={styles.flex} numberOfLines={2}>
-                      {p.name}
-                    </Text>
+                {position.map((p) => (
+                  <View key={p} style={styles.tag}>
                     <Text variant="hint" tone={C.text}>
-                      {formatDT(p.price)}
+                      {p}
                     </Text>
-                  </Pressable>
-                ))}
-              </Accordion>
-            ) : null}
-
-            {product.manufacturer ? (
-              <Accordion title={t('product.manufacturer')}>
-                {[product.manufacturer.legalName, product.manufacturer.address, product.manufacturer.phone, product.manufacturer.email, product.manufacturer.website]
-                  .filter(Boolean)
-                  .map((line) => (
-                    <Text key={line} variant="body" selectable>
-                      {line}
-                    </Text>
-                  ))}
-              </Accordion>
-            ) : null}
-          </View>
-
-          {product.boughtTogether.length > 0 ? (
-            <View style={styles.together}>
-              <Text style={[styles.togetherTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-                {t('product.boughtTogether')}
-              </Text>
-              <Rail contentContainerStyle={[styles.togetherRow, row]}>
-                {product.boughtTogether.map((p) => (
-                  <View key={p.id} style={styles.togetherTile}>
-                    <ProductTile product={p} />
                   </View>
                 ))}
-              </Rail>
+              </View>
             </View>
-          ) : null}
+
+            <View style={[styles.priceRow, row]}>
+              <Text style={[styles.price, { fontFamily: familyFor('headingStrong', rtl) }]}>{formatDT(product.price)}</Text>
+              {product.compareAtPrice !== null && product.compareAtPrice > product.price ? (
+                <>
+                  <Text variant="hint" tone={C.textFaint} style={styles.struck}>
+                    {formatDT(product.compareAtPrice)}
+                  </Text>
+                  {/* The shop's own reference price, never an invented "was". */}
+                  <View style={styles.save}>
+                    <Text style={[styles.saveText, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                      {t('product.save', { amount: formatDT(product.compareAtPrice - product.price) })}
+                    </Text>
+                  </View>
+                </>
+              ) : null}
+            </View>
+            <View style={[styles.stock, row]}>
+              <View style={[styles.dot, { backgroundColor: stock.tone }]} />
+              <Text variant="hint" tone={stock.tone} style={styles.noShrink}>
+                {stock.label}
+              </Text>
+              {buyable && shipLine ? <Text variant="hint" style={styles.shrink}>{`·  ${shipLine}`}</Text> : null}
+            </View>
+            {stock.detail ? <Text variant="hint">{stock.detail}</Text> : null}
+            {/* Not on the shelf: one push the day it is (phones with push only). */}
+            {product.availability !== 'IN_STOCK' ? <StockAlert slug={product.slug} /> : null}
+
+            {/* The verdict against their car, on one line. Why — the shop's
+                own reasons — opens under it from the (i), so the price and the
+                button stay the loudest things here. */}
+            <View style={[styles.fitBlock, { backgroundColor: fit.bg }]}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={fit.why ? { expanded: whyOpen } : undefined}
+                accessibilityHint={fit.why ? t('product.fitWhy') : undefined}
+                disabled={!fit.why}
+                onPress={() => setWhyOpen((v) => !v)}
+                testID="fit-info"
+                style={[row, styles.fitHead]}
+              >
+                <Feather name={fit.icon} size={20} color={fit.fg} />
+                <Text style={[styles.fitTitle, styles.flex, { fontFamily: familyFor('bodySemi', rtl), color: fit.titleTone, textAlign: rtl ? 'right' : 'left' }]}>{fit.text}</Text>
+                {fit.why ? <Feather name={whyOpen ? 'x' : 'info'} size={20} color={C.textMuted} /> : null}
+              </Pressable>
+              {whyOpen && fit.why ? (
+                <Text variant="hint" tone={C.textMuted} style={[styles.fitWhy, { textAlign: rtl ? 'right' : 'left' }]}>
+                  {fit.why}
+                </Text>
+              ) : null}
+              {product.fitment === null ? (
+                <Button label={t('look.changeVehicle')} icon="plus" variant="secondary" onPress={() => router.push('/garage/ajouter')} style={styles.fitButton} />
+              ) : null}
+              {product.fitment === null && product.compatibility.total > 0 ? (
+                <View style={[row, styles.fitActions]}>
+                  <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} />
+                </View>
+              ) : null}
+              {product.fitment !== null ? (
+                <View style={[row, styles.fitActions]}>
+                  {product.compatibility.total > 0 ? <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} /> : null}
+                  {product.fitment === 'FITS' ? (
+                    // The shop's own guarantee for a part it confirmed (/garanties).
+                    <Pressable accessibilityRole="link" onPress={() => router.push('/garanties')} style={styles.fitLink}>
+                      <Text variant="hint" tone={C.text} style={styles.underline}>
+                        {t('look.ourGuarantees')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {product.fitment === 'UNKNOWN' ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/demande', params: { sku: product.sku } })}
+                      style={styles.fitLink}
+                    >
+                      <Text variant="hint" tone={C.text} style={styles.underline}>
+                        {t('expert.askShop')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {product.fitment === 'UNKNOWN' && settings?.contact.whatsapp ? (
+                    // A link with the green mark, not a green button: the
+                    // question is a side door, the basket is the way on.
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={t('help.whatsapp')}
+                      onPress={() => {
+                        track('whatsapp_opened', { from: 'to_check', sku: product.sku });
+                        track('fitment_question_sent', { productId: product.id, sku: product.sku, channel: 'whatsapp' });
+                        const text = t('product.whatsappCheck', { name: product.name, sku: product.sku, car: vehicleLabel(active) ?? '' });
+                        void Linking.openURL(whatsappUrl(settings.contact.whatsapp!, text)).catch(() => undefined);
+                      }}
+                      style={[row, styles.fitLink, styles.waLink]}
+                    >
+                      <FontAwesome name="whatsapp" size={16} color={C.success} />
+                      <Text variant="hint" tone={C.success} style={styles.underline}>
+                        WhatsApp
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {product.fitment === 'DOES_NOT_FIT' && active ? (
+                    // The way out of a part that does not fit is the parts of
+                    // the same kind that do — for this car, compatible first.
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })}
+                      style={styles.fitLink}
+                    >
+                      <Text variant="hint" tone={C.text} style={styles.underline}>
+                        {t('look.seeFitsMine', { make: active.makeName })}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              {fitsOpen && product.compatibility.total > 0 ? (
+                <View style={styles.fitList} testID="fit-vehicles">
+                  <Compatibility product={product} activeEngineId={active?.engineId} />
+                </View>
+              ) : null}
+            </View>
+
+
+              {/* Three facts, each the shop's own: its delay, its warranty, its
+                return window. */}
+            {/* The whole row opens "Retours et garantie": what each promise
+                means, and how to use it. */}
+            {settings ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityHint={t('returns.policy')}
+                onPress={() => router.push('/garanties')}
+                style={({ pressed }) => [styles.facts, row, pressed && styles.factsPressed]}
+              >
+                <Fact icon="truck" title={t('product.deliveryShort')} value={shipShort ?? t('product.cod')} />
+                <View style={styles.factRule} />
+                <Fact icon="shield" title={t('product.warrantyShort')} value={t('product.months', { n: settings.warrantyMonths })} />
+                <View style={styles.factRule} />
+                <Fact icon="rotate-ccw" title={t('product.returnShort')} value={t('product.days', { n: settings.returnDays })} />
+              </Pressable>
+            ) : null}
+
+            <View style={styles.sections}>
+              {product.description ? (
+                <Accordion title={t('product.description')}>
+                  <Text variant="body" selectable>
+                    {product.description}
+                  </Text>
+                </Accordion>
+              ) : null}
+
+              {specRows.length ? (
+                <Accordion title={t('product.specsLong')}>
+                  {specRows.map((r) => (
+                    <KeyValue key={r.label} label={r.label} value={r.value} />
+                  ))}
+                </Accordion>
+              ) : null}
+
+              <Accordion
+                title={t('product.compat')}
+                summary={
+                  product.compatibility.total
+                    ? t('product.compatCount', { n: product.compatibility.total })
+                    : t('fit.unknownShort')
+                }
+              >
+                <Compatibility product={product} activeEngineId={active?.engineId} />
+              </Accordion>
+
+              {refCount ? (
+                <Accordion title={t('product.oemLong')}>
+                  {product.oeGroups.length ? (
+                    <View style={styles.refGroup}>
+                      <Text variant="label">{t('product.oem')}</Text>
+                      {product.oeGroups.map((g) => (
+                        <KeyValue key={g.owner || '—'} label={g.owner || '—'} value={g.refs.map((r) => r.raw).join('  ·  ')} mono />
+                      ))}
+                    </View>
+                  ) : null}
+                  {product.aftermarketRefs.length ? (
+                    <View style={styles.refGroup}>
+                      <Text variant="label">{t('product.aftermarket')}</Text>
+                      {product.aftermarketRefs.map((r) => (
+                        <KeyValue key={`${r.brand}-${r.raw}`} label={r.brand || '—'} value={r.raw} mono />
+                      ))}
+                    </View>
+                  ) : null}
+                </Accordion>
+              ) : null}
+
+              {product.packContents.length ? (
+                <Accordion title={t('product.pack')} initiallyOpen>
+                  {product.packContents.map((p) => (
+                    <Pressable
+                      key={p.slug}
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/produit/[slug]', params: { slug: p.slug } })}
+                      style={({ pressed }) => [styles.packRow, row, pressed && styles.pressed]}
+                    >
+                      <Text variant="body" style={styles.flex} numberOfLines={2}>
+                        {p.name}
+                      </Text>
+                      <Text variant="hint" tone={C.text}>
+                        {formatDT(p.price)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </Accordion>
+              ) : null}
+
+              {product.manufacturer ? (
+                <Accordion title={t('product.manufacturer')}>
+                  {[product.manufacturer.legalName, product.manufacturer.address, product.manufacturer.phone, product.manufacturer.email, product.manufacturer.website]
+                    .filter(Boolean)
+                    .map((line) => (
+                      <Text key={line} variant="body" selectable>
+                        {line}
+                      </Text>
+                    ))}
+                </Accordion>
+              ) : null}
+            </View>
+
+            {product.boughtTogether.length > 0 ? (
+              <View style={styles.together}>
+                <Text style={[styles.togetherTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+                  {t('product.boughtTogether')}
+                </Text>
+                <Rail contentContainerStyle={[styles.togetherRow, row]}>
+                  {product.boughtTogether.map((p) => (
+                    <View key={p.id} style={styles.togetherTile}>
+                      <ProductTile product={p} />
+                    </View>
+                  ))}
+                </Rail>
+              </View>
+            ) : null}
+          </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={[styles.bar, { paddingBottom: bottom + Spacing.three }]}>
         <View style={[styles.barInner, row]}>
@@ -573,80 +598,6 @@ function ProductBody({ product, settings }: { product: ProductDetail; settings: 
           <Button label={t('garage.cancel')} onPress={() => setConfirming(false)} />
         </View>
       </BottomSheet>
-    </View>
-  );
-}
-
-/**
- * The part itself — a photograph when the shop uploaded one, otherwise the
- * family's drawing, labelled as a drawing so a screen reader does not
- * describe it as a photo of this part.
- */
-function Gallery({ product }: { product: ProductDetail }) {
-  const styles = useStyles();
-  const { t } = useI18n();
-  const { width } = useWindowDimensions();
-  const [index, setIndex] = useState(0);
-  const [zoomed, setZoomed] = useState<string | null>(null);
-  const slide = Math.min(width, MaxContentWidth) - Spacing.three * 2;
-
-  if (product.gallery.length === 0) {
-    // Shorter than a photograph's frame. A drawing of the family is a
-    // placeholder for a photo the shop does not have yet, and giving it the
-    // photo's 240pt made the first screen a large grey box with a small icon
-    // in it — the "giant empty rectangle" the old storefront cards had.
-    return (
-      <View
-        style={[styles.gallery, styles.galleryDrawing]}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={t('product.illustration', { family: product.family.name })}
-      >
-        <PartImage slug={product.familySlug} size={220} tagIllustration />
-      </View>
-    );
-  }
-
-  return (
-    <View>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / slide))}
-        // A ScrollView's own style must not carry alignItems/justifyContent —
-        // React Native throws on it (that crashed every product with photos).
-        style={[styles.galleryScroll, { width: slide }]}
-      >
-        {product.gallery.map((src) => (
-          // Tap for the photo full screen — a part is chosen by its details.
-          <Pressable key={src} accessibilityRole="imagebutton" accessibilityLabel={product.name} onPress={() => setZoomed(src)}>
-            <Image source={{ uri: `${API_BASE_URL}${src}` }} style={{ width: slide, height: GALLERY_HEIGHT }} contentFit="contain" transition={150} />
-          </Pressable>
-        ))}
-      </ScrollView>
-      <Modal visible={zoomed !== null} transparent animationType="fade" onRequestClose={() => setZoomed(null)}>
-        <View style={styles.zoom}>
-          <ScrollView
-            maximumZoomScale={4}
-            minimumZoomScale={1}
-            centerContent
-            contentContainerStyle={styles.zoomContent}
-            showsHorizontalScrollIndicator={false}
-            showsVerticalScrollIndicator={false}
-          >
-            {zoomed ? <Image source={{ uri: `${API_BASE_URL}${zoomed}` }} style={{ width, height: width }} contentFit="contain" /> : null}
-          </ScrollView>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('product.zoomClose')} onPress={() => setZoomed(null)} hitSlop={12} style={styles.zoomClose}>
-            <Feather name="x" size={26} color={Brand.white} />
-          </Pressable>
-        </View>
-      </Modal>
-      {product.gallery.length > 1 ? (
-        <Text variant="hint" style={styles.counter}>
-          {`${index + 1} / ${product.gallery.length}`}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -1014,9 +965,9 @@ function ShoppingFor() {
 
 function ProductSkeleton() {
   const styles = useStyles();
+  const { height } = useStage();
   return (
-    <View style={[styles.column, styles.skeleton]}>
-      <Skeleton style={styles.skeletonImage} />
+    <View style={[styles.root, styles.column, styles.skeleton, { paddingTop: height - OVERLAP }]}>
       <Skeleton style={{ height: 14, width: 80, borderRadius: 7 }} />
       <Skeleton style={{ height: 26, width: '85%', borderRadius: 8 }} />
       <Skeleton style={{ height: 48, borderRadius: Radius.card }} />
@@ -1025,13 +976,13 @@ function ProductSkeleton() {
   );
 }
 
-const GALLERY_HEIGHT = 210;
 /** The purchase bar's height above the safe area, for the scroll padding under it. */
 const BAR_HEIGHT = 76;
 
 const useStyles = themed(({ C, dark, shadow }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  scroll: { paddingBottom: Spacing.five },
+  // The page, over the part: the corner of a sheet of paper, as on Accueil and on a family's page.
+  sheet: { marginTop: -OVERLAP, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, backgroundColor: C.background, ...(dark ? {} : shadow(-6, 18, 0.05)) },
   column: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -1039,32 +990,8 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     paddingHorizontal: Spacing.three,
   },
   flex: { flex: 1 },
-  // White, as in the reference: the part on the page, not in a grey box.
-  gallery: {
-    height: GALLERY_HEIGHT,
-    marginTop: Spacing.two,
-    borderRadius: Radius.card,
-    backgroundColor: C.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  galleryScroll: {
-    height: GALLERY_HEIGHT,
-    marginTop: Spacing.two,
-    borderRadius: Radius.card,
-    backgroundColor: C.background,
-    overflow: 'hidden',
-  },
-  galleryDrawing: {
-    height: 176,
-  },
-  counter: {
-    textAlign: 'center',
-    paddingTop: Spacing.one,
-  },
   identity: {
-    paddingTop: Spacing.three,
+    paddingTop: Spacing.four,
     gap: Spacing.one,
   },
   name: { fontSize: 21, lineHeight: 27, color: C.text },
@@ -1082,7 +1009,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   // Wraps as a row, never inside the price: "89,000 DT" stays on one line and
   // the saving moves under it when the three do not fit.
   priceRow: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.two, rowGap: Spacing.one, paddingTop: Spacing.three },
-  price: { fontSize: 26, lineHeight: 32, color: C.text, flexShrink: 0 },
+  price: { fontSize: 30, lineHeight: 37, letterSpacing: -0.5, color: C.text, flexShrink: 0 },
   struck: { textDecorationLine: 'line-through' },
   dot: { width: 8, height: 8, borderRadius: 4 },
   // Reassurance, not a second call to action: no box, muted, below the button.
@@ -1235,9 +1162,6 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   fitList: { paddingTop: Spacing.one, paddingBottom: Spacing.two },
   noShrink: { flexShrink: 0 },
   shrink: { flexShrink: 1 },
-  zoom: { flex: 1, backgroundColor: 'rgba(3,10,26,0.96)' },
-  zoomContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  zoomClose: { position: 'absolute', top: 48, right: 20, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   save: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.pill, backgroundColor: C.successSurface },
   saveText: { fontSize: 13, lineHeight: 18, color: C.success },
   together: { gap: Spacing.two, paddingTop: Spacing.four },
@@ -1261,7 +1185,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     gap: Spacing.three,
     paddingBottom: Spacing.two,
   },
-  forCar: { alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingHorizontal: Spacing.three, marginTop: Spacing.two, marginBottom: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.surface },
+  forCar: { alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingHorizontal: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.stageCard },
   forCarText: { flex: 1, minWidth: 0 },
   forCarName: { fontSize: 15, lineHeight: 20, color: C.text },
   carList: { maxHeight: 420 },
@@ -1271,11 +1195,6 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   forCarAction: { fontSize: 14, lineHeight: 20, color: C.text, textDecorationLine: 'underline' },
   skeleton: {
     gap: Spacing.three,
-  },
-  skeletonImage: {
-    height: GALLERY_HEIGHT,
-    marginTop: Spacing.three,
-    borderRadius: Radius.card,
   },
 }));
 

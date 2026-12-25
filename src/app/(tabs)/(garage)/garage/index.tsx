@@ -2,9 +2,10 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { TabScroll } from '@/components/tab-scroll';
 import { Button } from '@/components/ui/button';
 import { CarePanel } from '@/components/ui/care-panel';
 import { initials, MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
@@ -14,7 +15,6 @@ import { Text } from '@/components/ui/text';
 import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useSvgId } from '@/hooks/use-svg-id';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useI18n } from '@/i18n/provider';
 import { CarKey } from '@/illustrations/car-key';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
@@ -44,7 +44,6 @@ export default function GarageScreen() {
   const styles = useStyles();
   const router = useRouter();
   const { t, rtl } = useI18n();
-  const tabBarSpace = useTabBarSpace();
   const vehicles = useGarage((s) => s.vehicles);
   const active = useGarage((s) => s.active);
   const hydrated = useGarage((s) => s.hydrated);
@@ -74,7 +73,7 @@ export default function GarageScreen() {
   const full = isFull();
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={[styles.scroll, { paddingBottom: tabBarSpace }]} showsVerticalScrollIndicator={false}>
+    <TabScroll title={t('garage.title')} contentContainerStyle={styles.scroll}>
       <View style={styles.column}>
         <Hero vehicle={active} mileage={care?.mileageKm} />
 
@@ -127,7 +126,7 @@ export default function GarageScreen() {
           {t('garage.full')}
         </Text>
       ) : null}
-    </ScrollView>
+    </TabScroll>
   );
 }
 
