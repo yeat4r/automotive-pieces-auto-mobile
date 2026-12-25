@@ -282,6 +282,21 @@ if (ref) {
   check(lookup.status === 200, 'delete: the order is still the shop’s record, recoverable by ref + phone', lookup.status);
 }
 
+// ---- a phone whose session the shop has closed: told so, with the way back in — the shop did answer
+const phoneC = await open({ width: 390, token: 'x'.repeat(43) });
+try {
+  const { page } = phoneC;
+  await go(page, '/compte/adresses');
+  check((await says(page, 'Session terminée')) && !(await says(page, 'ne répond pas')), 'closed session: the addresses say it is over');
+  await page.getByRole('button', { name: 'Se connecter' }).last().click();
+  await page.waitForTimeout(1500);
+  check(page.url().endsWith('/compte/connexion'), 'closed session: and lead to the sign-in', page.url());
+} catch (e) {
+  check(false, 'phone C threw', String(e).split('\n')[0]);
+} finally {
+  await phoneC.browser.close();
+}
+
 // ---- a customer session is not a staff session
 const staffTry = await api('/admin/dashboard', { headers: { authorization: 'Bearer ' + 'x'.repeat(43) } });
 check(staffTry.status === 401, 'api: a random bearer opens nothing at the staff door');

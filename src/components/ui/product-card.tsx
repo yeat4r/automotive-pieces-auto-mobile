@@ -8,6 +8,7 @@ import { API_BASE_URL } from '@/constants/config';
 import { Brand, familyFor, IconSize, Radius, Spacing, Tap, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
+import { shortCarName } from '@/lib/car-name';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
@@ -55,7 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
   const engineId = useGarage((st) => st.active?.engineId);
   const addToCart = useAddToCart();
   const stock = STOCK[product.availability];
-  const car = useGarage((st) => (st.active ? `${st.active.makeName} ${st.active.modelName}` : ''));
+  const car = useGarage((st) => shortCarName(st.active, st.vehicles));
   // The verdict as a sentence naming THEIR car where there is one — the line
   // the brief puts straight under the name — quiet text, not another pill.
   const state = fitState(product);

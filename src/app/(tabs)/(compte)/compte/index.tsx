@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -9,6 +9,7 @@ import { Image } from 'expo-image';
 import { TabScroll } from '@/components/tab-scroll';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Group } from '@/components/ui/group';
 import { Text } from '@/components/ui/text';
 import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -154,7 +155,7 @@ export default function AccountScreen() {
 
         {/* The account's own first, as the reference lists them; then the
             shop; then the app itself. One card each. */}
-        <Group>
+        <Group style={styles.group}>
           {signedIn ? <Row icon="user" label={t('profile.title')} onPress={() => router.push('/compte/profil')} /> : null}
           {/* Orders and addresses are the account's: a guest has neither. */}
           {signedIn ? <Row icon="bag" label={t('account.orders')} value={orders.length ? String(orders.length) : null} onPress={() => router.push('/compte/commandes')} /> : null}
@@ -169,14 +170,14 @@ export default function AccountScreen() {
           {signedIn ? <Row icon="pin" label={t('account.addresses')} onPress={() => router.push('/compte/adresses')} /> : null}
           {signedIn ? <Row icon="lock" label={t('security.row')} onPress={() => router.push('/compte/securite')} /> : null}
         </Group>
-        <Group>
+        <Group style={styles.group}>
           <Row icon="return" label={t('returns.title')} onPress={() => router.push('/garanties')} />
           {questions.length ? (
             <Row icon="message" label={t('account.questions')} value={unread ? t('account.questionsNew', { n: unread }) : String(questions.length)} onPress={() => router.push('/compte/questions')} />
           ) : null}
           <Row icon="help" label={t('account.helpContact')} onPress={() => router.push('/aide')} />
         </Group>
-        <Group>
+        <Group style={styles.group}>
           {/* Only where the phone can have them; in development, everywhere, to look at. */}
           {widgets.available || __DEV__ ? <Row icon="widgets" label={t('widget.title')} onPress={() => router.push('/compte/widgets')} /> : null}
           <Row icon="appearance" label={t('theme.title')} value={t(`theme.${appearance}`)} onPress={() => router.push('/compte/apparence')} />
@@ -194,13 +195,13 @@ export default function AccountScreen() {
             A customer never sees it. The shop checks the role on every
             request behind it regardless. */}
         {account?.staff || staffSignedIn ? (
-          <Group>
+          <Group style={styles.group}>
             <Row icon="briefcase" label={t('staff.entry')} value={staffSignedIn ? t('staff.connected') : t('staff.entryHint')} onPress={() => router.push('/gestion')} />
           </Group>
         ) : null}
 
         {signedIn ? (
-          <Group inset={0}>
+          <Group style={styles.group} inset={0}>
             <Pressable
               accessibilityRole="button"
               onPress={async () => {
@@ -286,23 +287,6 @@ export default function AccountScreen() {
   );
 }
 
-/** Rows that belong together, on one card, a hairline between them that starts where their words do. */
-function Group({ children, inset = Spacing.three + IconSize.large + Spacing.three }: { children: ReactNode; inset?: number }) {
-  const styles = useStyles();
-  const { rtl } = useI18n();
-  const rows = Children.toArray(children);
-  return (
-    <View style={styles.group}>
-      {rows.map((row, i) => (
-        <Fragment key={i}>
-          {i ? <View style={[styles.rule, rtl ? { marginRight: inset } : { marginLeft: inset }]} /> : null}
-          {row}
-        </Fragment>
-      ))}
-    </View>
-  );
-}
-
 function Row({ icon, label, value, onPress }: { icon: AccountIconName; label: string; value?: string | null; onPress: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -365,8 +349,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     justifyContent: 'center',
   },
   name: { fontSize: 19, lineHeight: 25, color: C.text },
-  group: { marginTop: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
-  rule: { height: Border.hairline, backgroundColor: C.border },
+  group: { marginTop: Spacing.three },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two, paddingHorizontal: Spacing.three },
   rowRule: { borderBottomWidth: Border.hairline, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },

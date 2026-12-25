@@ -207,14 +207,14 @@ function CentrePin({ width, height, size }: { width: number; height: number; siz
  * delivery spot at the top of its checkout. Nothing on it moves; the screen
  * around it decides what a tap does.
  */
-export function MapPreview({ center, height = 150, zoom = 16 }: { center: LatLng; height?: number; zoom?: number }) {
+export function MapPreview({ center, height = 150, zoom = 16, bare = false }: { center: LatLng; height?: number; zoom?: number; bare?: boolean }) {
   const styles = useStyles();
   const { t } = useI18n();
   const [width, setWidth] = useState(0);
   const tiles = width ? tilesFor(center, zoom, width, height) : [];
   const headers = Platform.OS === 'web' ? undefined : { 'User-Agent': 'AutomotivePiecesAuto/1.0 (app de la boutique)' };
   return (
-    <View pointerEvents="none" style={[styles.map, { height }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} testID="map-preview">
+    <View pointerEvents="none" style={[styles.map, { height }, bare && { borderRadius: 0 }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} testID="map-preview">
       {tiles.map((tile) => (
         <Image
           key={tile.key}

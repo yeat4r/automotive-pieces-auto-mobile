@@ -22,6 +22,7 @@ import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
+import { shortCarName } from '@/lib/car-name';
 import { fitState } from '@/lib/fit';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
 import { Spring } from '@/lib/motion';
@@ -231,7 +232,7 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
     ...product.specs,
   ];
 
-  const carName = active ? `${active.makeName} ${active.modelName}` : '';
+  const carName = useGarage((s) => shortCarName(s.active, s.vehicles));
   const engineLine = active ? ltr(active.engineName) : '';
   // Incompatible is a neutral panel with a red mark, not a red alarm: the
   // part is fine, it is just not listed for this car — and here is why.
@@ -1181,7 +1182,8 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   // small so it still reads as one compact line.
   fitBlock: { marginTop: Spacing.three, borderRadius: Radius.tile, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
   fitHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
-  fitTitle: { fontSize: 15, lineHeight: 20 },
+  // "Compatible avec votre BMW Série 1" on one line of a 390 pt phone.
+  fitTitle: { fontSize: 14.5, lineHeight: 20 },
   fitWhy: { paddingBottom: Spacing.two },
   fitButton: { marginBottom: Spacing.two },
   // Small links on one line where they fit.

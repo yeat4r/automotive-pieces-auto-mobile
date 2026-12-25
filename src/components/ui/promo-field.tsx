@@ -22,6 +22,8 @@ import { Text } from './text';
  * its minimum) stays, and starts applying by itself once the basket is big
  * enough; a code the shop does not know is taken out at once (see
  * store/cart dropPromo) and said once.
+ *
+ * It is a row of the payment's card (ui/group), whichever of its faces shows.
  */
 export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: boolean }) {
   const { C } = useTheme();
@@ -54,14 +56,14 @@ export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: b
         : t('cart.promo.checking', { code });
     return (
       <View style={[styles.held, row, applied ? styles.heldOk : problem ? styles.heldProblem : null]}>
-        <Feather name={applied ? 'check-circle' : problem ? 'alert-circle' : 'tag'} size={IconSize.medium} color={applied ? C.success : problem ? C.cautionText : C.textMuted} />
+        <Feather name={applied ? 'check-circle' : problem ? 'alert-circle' : 'tag'} size={IconSize.large} color={applied ? C.success : problem ? C.cautionText : C.textMuted} />
         <View style={styles.flex}>
           <Text variant="body" tone={applied ? C.success : C.text} style={align} accessibilityLiveRegion="polite">
             {line}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('cart.promo.remove')} hitSlop={10} onPress={() => setCode(null)} style={styles.x}>
-          <Feather name="x" size={IconSize.medium} color={C.textMuted} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('cart.promo.remove')} onPress={() => setCode(null)} style={styles.x}>
+          <Feather name="x" size={IconSize.large} color={C.textMuted} />
         </Pressable>
       </View>
     );
@@ -69,11 +71,12 @@ export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: b
 
   if (!open && !dropped) {
     return (
-      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={[styles.ask, row]} hitSlop={6}>
-        <Feather name="tag" size={IconSize.small} color={C.text} />
-        <Text variant="hint" tone={C.text} style={styles.link}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen(true)} style={({ pressed }) => [styles.ask, row, pressed && styles.pressed]}>
+        <Feather name="tag" size={IconSize.large} color={C.text} />
+        <Text variant="body" tone={C.text} style={[styles.flex, align]}>
           {t('cart.promo.ask')}
         </Text>
+        <Feather name="plus" size={IconSize.large} color={C.textMuted} />
       </Pressable>
     );
   }
@@ -110,10 +113,10 @@ export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: b
 }
 
 const useStyles = themed(({ C }) => ({
-  flex: { flex: 1, gap: 2 },
-  ask: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, alignSelf: 'flex-start' },
-  link: { textDecorationLine: 'underline' },
-  form: { gap: Spacing.one },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  ask: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingHorizontal: Spacing.three },
+  pressed: { backgroundColor: C.surface },
+  form: { gap: Spacing.two, padding: Spacing.three },
   entry: { gap: Spacing.two, alignItems: 'center' },
   input: {
     flex: 1,
@@ -126,15 +129,8 @@ const useStyles = themed(({ C }) => ({
     fontSize: 16,
     letterSpacing: 1,
   },
-  held: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
-  },
-  heldOk: { borderColor: C.success, backgroundColor: C.successSurface },
-  heldProblem: { borderColor: C.caution, backgroundColor: C.cautionSurface },
-  x: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  held: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  heldOk: { backgroundColor: C.successSurface },
+  heldProblem: { backgroundColor: C.cautionSurface },
+  x: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginHorizontal: -(Tap.min - IconSize.large) / 2 },
 }));

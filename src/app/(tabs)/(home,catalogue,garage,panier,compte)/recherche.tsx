@@ -15,12 +15,14 @@ import { ProductCard } from '@/components/ui/product-card';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Glass } from '@/components/ui/glass';
+import { Group } from '@/components/ui/group';
 import { Text } from '@/components/ui/text';
 import { VehicleBar } from '@/components/ui/vehicle-bar';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, Type } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { shortCarName } from '@/lib/car-name';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { whatsappUrl } from '@/components/ui/shop-contact';
@@ -75,7 +77,7 @@ export default function SearchScreen() {
   const { t, rtl } = useI18n();
 
   const engineId = useGarage((s) => s.active?.engineId);
-  const car = useGarage((s) => (s.active ? `${s.active.makeName} ${s.active.modelName}` : ''));
+  const car = useGarage((s) => shortCarName(s.active, s.vehicles));
   const active = useGarage((s) => s.active);
   const shop = useShopSettings();
   const whatsapp = shop.status === 'loaded' ? shop.data.contact.whatsapp : null;
@@ -269,62 +271,66 @@ export default function SearchScreen() {
       {showFamilies ? (
         <View style={styles.group}>
           <Text variant="label">{t('look.suggestions')}</Text>
-          {result.families.map((f) => (
-            <Pressable
-              key={f.slug}
-              accessibilityRole="button"
-              onPress={() => {
-                recents.add(trimmed);
-                router.push({
-                  pathname: '/famille/[family]',
-                  params: {
-                    family: f.familySlug,
-                    familyName: f.parentName ?? f.name,
-                    ...(f.slug !== f.familySlug ? { subcategory: f.slug } : {}),
-                  },
-                });
-              }}
-              style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.rowPressed]}
-            >
-              <View style={styles.thumb}>
-                <PartImage slug={f.familySlug} size={30} />
-              </View>
-              <View style={styles.rowText}>
-                <Text variant="rowTitle" numberOfLines={1}>
-                  {f.name}
-                </Text>
-                {f.parentName ? (
-                  <Text variant="hint" numberOfLines={1}>
-                    {t('search.inFamily', { family: f.parentName })}
+          <Group inset={ROW_INSET}>
+            {result.families.map((f) => (
+              <Pressable
+                key={f.slug}
+                accessibilityRole="button"
+                onPress={() => {
+                  recents.add(trimmed);
+                  router.push({
+                    pathname: '/famille/[family]',
+                    params: {
+                      family: f.familySlug,
+                      familyName: f.parentName ?? f.name,
+                      ...(f.slug !== f.familySlug ? { subcategory: f.slug } : {}),
+                    },
+                  });
+                }}
+                style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.rowPressed]}
+              >
+                <View style={styles.thumb}>
+                  <PartImage slug={f.familySlug} size={30} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text variant="rowTitle" numberOfLines={1}>
+                    {f.name}
                   </Text>
-                ) : null}
-              </View>
-              <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
-            </Pressable>
-          ))}
+                  {f.parentName ? (
+                    <Text variant="hint" numberOfLines={1}>
+                      {t('search.inFamily', { family: f.parentName })}
+                    </Text>
+                  ) : null}
+                </View>
+                <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
+              </Pressable>
+            ))}
+          </Group>
         </View>
       ) : null}
 
       {showBrands ? (
         <View style={styles.group}>
           <Text variant="label">{t('search.scopeBrands')}</Text>
-          {result.brands.map((b) => (
-            <Pressable
-              key={b.name}
-              accessibilityRole="button"
-              onPress={() => submit(b.name)}
-              style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.rowPressed]}
-            >
-              <MakeLogo name={b.name} kind="parts" size={40} lifted={false} />
-              <View style={styles.rowText}>
-                <Text variant="rowTitle" numberOfLines={1}>
-                  {b.name}
-                </Text>
-                <Text variant="hint">{t('catalog.partCount', { n: b.productCount })}</Text>
-              </View>
-              <Feather name="search" size={IconSize.medium} color={C.textMuted} />
-            </Pressable>
-          ))}
+          <Group inset={ROW_INSET}>
+            {result.brands.map((b) => (
+              <Pressable
+                key={b.name}
+                accessibilityRole="button"
+                onPress={() => submit(b.name)}
+                style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.rowPressed]}
+              >
+                <MakeLogo name={b.name} kind="parts" size={40} lifted={false} />
+                <View style={styles.rowText}>
+                  <Text variant="rowTitle" numberOfLines={1}>
+                    {b.name}
+                  </Text>
+                  <Text variant="hint">{t('catalog.partCount', { n: b.productCount })}</Text>
+                </View>
+                <Feather name="search" size={IconSize.medium} color={C.textMuted} />
+              </Pressable>
+            ))}
+          </Group>
         </View>
       ) : null}
 
@@ -580,6 +586,10 @@ function ScopeChip({ label, selected, onPress }: { label: string; selected: bool
   );
 }
 
+/** A suggestion's row: its disc, then its words — where the hairline between two of them starts. */
+const ROW_GAP = Spacing.two + 4;
+const ROW_INSET = Spacing.three + 40 + ROW_GAP;
+
 const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   column: {
@@ -674,11 +684,10 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   row: {
     alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: 56,
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.one,
-    borderRadius: Radius.tile,
+    gap: ROW_GAP,
+    minHeight: 60,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
   },
   rowPressed: {
     backgroundColor: C.surface,
@@ -707,6 +716,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     alignItems: 'center',
     gap: Spacing.three,
     minHeight: Tap.primary + Spacing.one,
+    paddingVertical: Spacing.two + 4,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.card,
     backgroundColor: C.successSurface,

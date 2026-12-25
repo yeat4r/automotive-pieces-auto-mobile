@@ -91,7 +91,7 @@ function MessageCard({ item, onPress }: { item: MessageRow; onPress: () => void 
       </Text>
       <View style={[row, styles.meta]}>
         <Feather name={item.inApp ? 'smartphone' : 'globe'} size={IconSize.small} color={C.textMuted} />
-        <Text variant="hint" numberOfLines={1} style={[styles.flex, align]}>
+        <Text variant="hint" numberOfLines={2} style={[styles.flex, align]}>
           {[item.name, item.phone, formatDate(item.createdAt, locale, true), item.photoCount ? t('staff.msg.photos', { n: item.photoCount }) : null]
             .filter(Boolean)
             .join(' · ')}

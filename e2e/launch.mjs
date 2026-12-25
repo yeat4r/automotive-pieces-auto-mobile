@@ -8,11 +8,11 @@ import { APP_URL, CHROMIUM } from './lib/drive.mjs';
  * Every other suite runs with `navigator.webdriver` set, which skips the
  * launch screen so they can get on with the app. This one turns the flag off
  * before the first script runs, then checks: the launch screen is up on the
- * first frames, on the shop's navy (black by night), with the name where the native splash
- * puts it and the red swoosh drawing itself in under it; it leaves by itself
- * — never before its minimum, never after its cap — and the home is
- * underneath. And with reduced motion asked for, the swoosh is simply there
- * and the screen still comes and goes.
+ * first frames, on the shop's navy (black by night, `THEME=dark`), with the
+ * name where the native splash puts it and the red swoosh drawing itself in
+ * under it; it leaves by itself — never before its minimum, never after its
+ * cap — and the home is underneath. And with reduced motion asked for, the
+ * swoosh is simply there and the screen still comes and goes.
  */
 const SHOTS = process.env.SHOTS ?? '/tmp/apa-launch';
 const MIN_MS = 1000;
@@ -33,6 +33,7 @@ async function launch({ reducedMotion = 'no-preference' } = {}) {
     isMobile: true,
     hasTouch: true,
     locale: 'fr-FR',
+    colorScheme: process.env.THEME === 'dark' ? 'dark' : 'light',
     reducedMotion,
   });
   await context.addInitScript(() => {

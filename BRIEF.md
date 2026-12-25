@@ -68,6 +68,12 @@ red-600   #c50e26     red-500   #e1112c
 background #ffffff    foreground #0f2352
 ```
 
+Since December 25, 2026 (the owner, on two pictures they sent) the app's own
+pages are neutral: a card white on a pale grey page by day, graphite on black
+by night, words in black or white. The colours above are the logo's, the
+drawings', the evening road's and the gold button's. The website keeps them
+for its pages.
+
 Type: **Barlow** (body), **Barlow Semi Condensed** (display / uppercase
 labels), **Archivo** (headings, extrabold, tight tracking), **Cairo** for
 Arabic — Barlow and Archivo have no Arabic glyphs, so the whole family stack

@@ -169,7 +169,7 @@ try {
   // ---- search: what fits first, and only what fits
   await go('/recherche?q=filtre', 3500);
   const verdicts = await page.evaluate(() =>
-    [...document.querySelectorAll('[aria-label*=" DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => {
+    [...document.querySelectorAll('[aria-label*="\u00a0DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => {
       const t = e.textContent ?? '';
       return t.includes('Compatible avec') ? 'F' : t.includes('Ne correspond pas') ? 'N' : 'U';
     }),
@@ -179,7 +179,7 @@ try {
   check(verdicts.includes('F') && (firstNot === -1 || lastFit < firstNot), 'search: parts that fit come before parts that do not', verdicts.join(''));
   await page.getByRole('switch').first().click();
   await page.waitForTimeout(700);
-  const onlyFits = await page.evaluate(() => [...document.querySelectorAll('[aria-label*=" DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => (e.textContent ?? '').includes('Compatible avec')));
+  const onlyFits = await page.evaluate(() => [...document.querySelectorAll('[aria-label*="\u00a0DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => (e.textContent ?? '').includes('Compatible avec')));
   check(onlyFits.length > 0 && onlyFits.every(Boolean), 'search: the switch keeps only confirmed parts', onlyFits.length);
 
   // ---- family: compatible first, quick add

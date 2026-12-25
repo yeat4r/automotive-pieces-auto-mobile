@@ -2326,44 +2326,51 @@ every screen; the toast reads it too.
 ## 41. Day and night, and a page that moves as one thing (December 25, 2026)
 
 The owner asked for a dark mode, and for an app one would show as an example
-of design. Both came down to the same thing: every surface had to be named.
+of design; then, on the first dark mode, for one that is "literally black, not
+blue". All of it came down to the same thing: every surface had to be named.
 
 **One palette, two hours.** `constants/palette.ts` holds the brand's ramp and,
 for each thing a colour is *for*, its value by day and by night. A screen
 writes no colour of its own. `useTheme()` gives it `C`, `dark`, `shadow` and
 `Elevation`; `themed(({ C }) => ({ … }))` makes its styles, one sheet for each
-hour, kept. The night is not the day turned over: a card is lighter than the
-page it lies on, shadows give way to a fine edge, gold is still the button,
-and the parts stand in a studio light (`studio(C)`) that keeps dark steel from
-sinking into a dark page. What was navy by day — the home's road, the car's
-card, an order's card — is the same at both hours and uses `Brand`.
+hour, kept. The night is `#000000` and every grey in it is a grey: a test
+refuses any that leans to blue. Depth is said by lightness — page, card,
+surface, pressed, raised — because black does not show a shadow. The parts
+stand in a studio light (`studio(C)`) that keeps dark steel from sinking into
+a dark page.
 
 Three rules, each written after breaking it:
 
 - A word on `C.ink` (anything chosen: a chip, a tick, a dot) is `C.onInk`; on
-  `C.accent` it is `C.onAccent`. Ink is navy by day and white by night, so the
-  wrong one reads perfectly at one hour and not at all at the other.
+  `C.accent` it is `C.onAccent`. Ink is black by day and white by night, so
+  the wrong one reads perfectly at one hour and not at all at the other.
 - What the shop uploaded was photographed on white and keeps a white plate at
   night (`C.plate`). The shop's drawings are asked for with `?theme=dark`
-  (website `api/part-art`), which lightens their outline and nothing else.
+  (website `api/part-art`); the app's own go through `illustrations/drawing`,
+  which turns the artist's navies to graphite.
 - A gradient's id is global to the page on the web: every drawing takes one
   from `useSvgId`.
 
 **Apparence** (Compte, `compte/apparence`, `store/appearance`): Automatique,
 Clair, Sombre. A choice goes through `Appearance.setColorScheme`, so the
-keyboard, the menus and iOS's own tab bar follow it. Nothing is painted before
-the choice is read: a white flash at night is the first thing anyone would
-notice. Two settings are the build's, not the code's — `userInterfaceStyle:
-automatic`, without which the phone never says it is dark, and
-`expo-navigation-bar`, for Android's three buttons. **An app built before them
-needs building again;** until then it runs, by day, and the module is loaded
-only if it is there (`lib/system-buttons`).
+keyboard, the menus and iOS's own tab bar follow it. Only that page animates
+while the light goes; the rest of the app is told once it has settled —
+repainting forty screens in the middle of it is what made it stutter. Nothing
+is painted before the choice is read: a white flash at night is the first
+thing anyone would notice. Three settings are the build's, not the code's —
+`userInterfaceStyle: automatic`, without which the phone never says it is
+dark; `expo-navigation-bar`, for Android's three buttons; and the splash
+screen's `dark`, black. **An app built before them needs building again;**
+until then it runs, by day, and the module is loaded only if it is there
+(`lib/system-buttons`).
 
-**The road.** The setting, the welcome and the sign-in share one scene
-(`components/road-scene`, drawn in `lib/road-art`): a car on a coast road,
-from noon to night, everything following one number on the UI thread. The
-welcome drives from noon to night over its three steps; Apparence turns the
-headlights on.
+**The road** (`components/road-photo`): the setting, the welcome and the
+sign-in share the owner's own photograph of a car on an evening road, by day,
+and by night with its headlights on. The night is made from the day by
+`scripts/make-night-photos.py`: the car cut out on pure black, and its lights
+on a picture of their own, so they come up as lamps do. The two stand on the
+same pixels, so nothing moves as the light goes. To put other pictures in
+their place, keep the size (1672 × 941) and the place of the car.
 
 **A page moves as one thing.** Accueil, Catalogue, Mon garage, Mon compte, a
 family and a part all do the same: what is at the head of the page is part of
@@ -2373,20 +2380,85 @@ the search; on a part, its name and price, after the part itself has gone
 under the sheet (`screens/product-stage`). At rest the home is still the
 owner's picture, to the pixel.
 
-**The small things that move** say something: a figure turns over like a
-mileage counter, in the direction it changed (`ui/figure`); the truck in the
-basket stands where the order is on the way to free delivery
-(`ui/delivery-road`); the car's dials go all the way round and back when the
-garage opens, and one of them is what the app shows while something loads
-(`ui/gauge`). All of it stands still for a phone that asks for less motion.
-
 **Words.** French punctuation and units are bound once, for every string
-(`i18n/typeset`). A name too long for its place is cut where a person would
-cut it (`lib/fit-word`). The picker says how far along, what is asked and what
-was answered in one row (`ui/chip`).
+(`i18n/typeset`), and an amount never leaves its "DT" on the next line. A name
+too long for its place is set a little smaller, and only then cut, where a
+person would cut it (`lib/fit-word`, `ui/family-name`). In a sentence a car goes
+by the name its owner gives it, "BMW Série 1", and its generation only when two
+cars in the garage would share that name (`lib/car-name`). On the iPhone lines
+break as the system's own labels do. The picker says how
+far along, what is asked and what was answered in one row (`ui/chip`).
 
 **Checked** by `e2e/theme` and `e2e/theme-inside`: every word and icon,
 against what is really painted behind it, on every screen, in the sheets that
 open over them and in the shop's own area, at both hours. The second suite
-exists because the first one passed while the address form had navy words on a
-navy chip: nobody had opened it.
+exists because the first one passed while the address form had dark words on a
+dark chip: nobody had opened it.
+
+## 42. The neutral style, the ticket, and one set of springs (December 25, 2026)
+
+The owner sent two pictures — a calendar app, by day and by night, and a
+receipt — with "I very much like this style".
+
+**A card on a page.** By day the page is `#f7f7f8` and a card is white; by
+night the page is black and a card `#212121`, both measured off the picture.
+No line round a card: it is its own colour, and by day a faint wide shadow
+(`Elevation.resting`; `Elevation.clipped` on a card that clips what it holds,
+because the iPhone clips the other kind with it). A hairline is only ever
+between two rows. Words are black, what is quiet is a neutral grey, titles are
+a weight lighter than they were. The second of two buttons is a grey
+(`C.button`) without an outline.
+
+What was a navy panel — an order's head, the car's, a family's, the help
+page's — is a card, or the studio the part is lit in. **Dark is now a
+photograph, or it is night.** The brand is what stands out from that: gold for
+the one thing to do, navy in the logo, the drawings and the evening road.
+Mon compte is three cards: the account's, the shop's, the app's. In the basket
+each part has its card, its name in full on a line of its own.
+
+Rows that belong together share one card, with a hairline that starts where
+their words do (`ui/group`). At the checkout the door on the map opens such a
+card, and the address, the person and the note follow it; the payment and the
+promo code are another; the figures lie on the receipt's paper with no card of
+their own.
+
+The home-screen widgets follow: white by day, graphite by night, on both
+phones (`src/widgets`, `Ground = 'light' | 'dark'`).
+
+The parts' renders stood on a shadow cut at the edge of the picture, unseen on
+white and plain on grey: `scripts/soften-renders.py` lets it go before.
+
+**An order's ticket** (`ui/ticket`, `commande/confirmation`). The till prints
+it: thanks on the stub, the facts under the tear, the day the parts arrive in
+a tile of its own, a barcode at the foot; then the popper goes off
+(`ui/confetti`). The barcode is real — Code 128 of the order's number, worked
+out in `lib/barcode`, read back by its test and by a scanner's own library —
+so at the counter it can be scanned into the shop's search. The outline, with
+its bites, is `lib/ticket-shape`. By night the bars keep a white plate: a
+scanner does not read them the other way round.
+
+**One set of springs** (`lib/motion`). What a finger starts is a spring, by
+the names SwiftUI gives them and written the way it writes them: how long it
+feels, how much it gives. What happens by itself follows one of three curves. All of
+it stands still for a phone that asks for less motion.
+
+- A sheet (`ui/bottom-sheet`) is where the finger has it: dragged, thrown,
+  caught half way, resisting past its place. What it does when let go is
+  decided on where the throw would have landed (`landing`). When its content
+  changes size it slides to its new height. `scrolls` says something in it
+  scrolls: then only its head is a handle.
+- The drawn tab bar's lens moved from the app's thread to the drawing one
+  (`react-native-gesture-handler`): it keeps up while the app is busy opening
+  the tab it is going to, and is drawn longer and thinner the faster it runs.
+- A section (`ui/accordion`) is laid out whole under a window that grows, so
+  nothing reflows and the last line is never cut.
+- From iOS 18 a part's tile grows into its page and goes back into it, with
+  the system's own zoom (`ui/zoom`, expo-router's `Link.AppleZoom`). Elsewhere
+  the page comes in from the side.
+- A figure turns over like a mileage counter (`ui/figure`); a truck and a
+  needle travel (`Spring.travel`) and a truck uncovers the gold behind it, so
+  the road is never further than it is (`ui/order-road`, `ui/delivery-road`);
+  a switch's thumb slides (`ui/segmented`).
+
+A tab bar slide on the web build ends in a click on the tab it began on:
+`slid` in `components/tab-bar` is there for that, and nothing else.

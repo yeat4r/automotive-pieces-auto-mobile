@@ -80,9 +80,9 @@ await journey('1 car, no part', async ({ page }) => {
   await addBmw(page);
   await page.goto(`${APP_URL}/pieces-compatibles`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);
-  const cards = await page.locator('[aria-label*=" DT"]:visible').count();
+  const cards = await page.locator('[aria-label*="\u00a0DT"]:visible').count();
   check(cards > 0, '1 car, no part: confirmed parts listed', { cards });
-  await page.locator('[aria-label*=" DT"]:visible').first().click();
+  await page.locator('[aria-label*="\u00a0DT"]:visible').first().click();
   await page.waitForTimeout(2500);
   check((await bodyText(page)).includes('Compatible avec votre BMW'), '1 car, no part: the part page says it fits, naming the car');
 });

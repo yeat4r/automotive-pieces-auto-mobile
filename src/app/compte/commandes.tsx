@@ -222,7 +222,10 @@ const useStyles = themed(({ C, Elevation }) => ({
     alignItems: 'center',
     gap: Spacing.three,
     minHeight: Tap.primary,
-    paddingVertical: Spacing.two,
+    padding: Spacing.three,
+    borderRadius: Radius.card,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  findIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  findIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
 }));

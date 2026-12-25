@@ -75,5 +75,7 @@ export function Text({ variant = 'body', tone, style, ...rest }: Props) {
     ...(variant === 'label' && !rtl ? { textTransform: 'uppercase' as const } : null),
   };
 
-  return <RNText {...rest} style={StyleSheet.compose(base, style)} />;
+  // Lines broken as the iPhone's own labels break them: a last word is not
+  // left alone on its line when one more can keep it company.
+  return <RNText lineBreakStrategyIOS="standard" {...rest} style={StyleSheet.compose(base, style)} />;
 }

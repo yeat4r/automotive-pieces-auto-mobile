@@ -17,12 +17,15 @@ import { inspect } from './lib/inspect.mjs';
  * arc must say so loudly; one that quietly passes because it measured nothing
  * is worse than no check, which is a lesson from the website's suite.
  *
- * Run: npx expo start --web, then `npm run e2e`.
+ * Run: npx expo start --web, then `npm run e2e`. `WIDTHS=390` measures at the
+ * widths named and no other.
  */
 
-const VIEWPORTS = [320, 360, 375, 390, 393, 414, 430, 768, 1024];
+const only = process.env.WIDTHS?.split(',').map(Number);
+const asked = (width) => !only || only.includes(width);
+const VIEWPORTS = [320, 360, 375, 390, 393, 414, 430, 768, 1024].filter(asked);
 /** The buying screens are swept at the narrowest phone, the common one and a tablet. */
-const SCREEN_VIEWPORTS = [320, 390, 768];
+const SCREEN_VIEWPORTS = [320, 390, 768].filter(asked);
 const TAP_FLOOR = 43.5; // 44, less a rounding point
 
 let failures = 0;
@@ -103,7 +106,7 @@ for (const width of SCREEN_VIEWPORTS) {
 
     // Open a part from the list, put it in the basket, then walk the basket
     // and the first checkout step.
-    await page.locator('[aria-label*=" DT"]:visible').first().click();
+    await page.locator('[aria-label*="\u00a0DT"]:visible').first().click();
     await page.waitForTimeout(2500);
     let r = await inspect(page, width);
     if (r.hScroll || r.offscreen.length || r.clipped.length || r.small.length) fail(`product ${width}`, r);

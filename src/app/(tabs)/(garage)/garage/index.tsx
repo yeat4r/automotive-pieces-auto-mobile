@@ -200,11 +200,13 @@ function EmptyGarage() {
           <View style={styles.tileIcon}>
             <Feather name="credit-card" size={18} color={C.text} />
           </View>
-          <Text style={[styles.tileLabel, styles.flex, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.scanCard')}</Text>
+          <Text style={[styles.vinLabel, styles.flex, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.scanCard')}</Text>
           <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.textMuted} />
         </PressScale>
       </View>
-      <MakeRail />
+      <View style={styles.makes}>
+        <MakeRail />
+      </View>
     </TabScroll>
   );
 }
@@ -410,6 +412,9 @@ const useStyles = themed(({ C, Elevation }) => ({
   place: { position: 'absolute', top: 22, width: 108, height: 84, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
   emptyWhy: { fontSize: 15, lineHeight: 21, color: C.onDarkMuted, marginTop: 4 },
   vin: { alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
+  vinLabel: { fontSize: 15, lineHeight: 20, color: C.text },
+  // The rail brings its own air above it.
+  makes: { marginTop: -Spacing.four },
   centred: { textAlign: 'center' },
   fullNote: { paddingHorizontal: Spacing.three },
 

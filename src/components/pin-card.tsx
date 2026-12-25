@@ -14,8 +14,9 @@ import type { LatLng } from '@/lib/map-tiles';
  * owner, October 2026): the still map with the customer's pin on it — or,
  * before there is one, the artist's map and the invitation to place it.
  * Either way a tap opens the map picker; the screen around it says how.
+ * `bare`: it opens a card (ui/group) and leaves the corners and shadow to it.
  */
-export function PinCard({ pin, onPress, height = 150, testID }: { pin: LatLng | null; onPress: () => void; height?: number; testID?: string }) {
+export function PinCard({ pin, onPress, height = 150, bare = false, testID }: { pin: LatLng | null; onPress: () => void; height?: number; bare?: boolean; testID?: string }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -29,9 +30,9 @@ export function PinCard({ pin, onPress, height = 150, testID }: { pin: LatLng | 
         accessibilityLabel={`${t('addr.pinSet')}, ${t('addr.mapEdit')}`}
         onPress={onPress}
         testID={testID}
-        style={({ pressed }) => [styles.map, pressed && styles.pressed]}
+        style={({ pressed }) => [!bare && styles.map, pressed && styles.pressed]}
       >
-        <MapPreview center={pin} height={height} />
+        <MapPreview center={pin} height={height} bare={bare} />
         <View style={[styles.edit, row, rtl ? styles.editRtl : styles.editLtr]} pointerEvents="none">
           <Feather name="edit-2" size={13} color={C.text} />
           <Text style={[styles.editText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('addr.mapEdit')}</Text>
@@ -46,7 +47,7 @@ export function PinCard({ pin, onPress, height = 150, testID }: { pin: LatLng | 
       accessibilityLabel={t('addr.mapInviteTitle')}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [styles.invite, row, pressed && styles.invitePressed]}
+      style={({ pressed }) => [styles.invite, !bare && styles.inviteCard, row, pressed && styles.invitePressed]}
     >
       <AddressArt width={height > 130 ? 96 : 76} />
       <View style={styles.flex}>
@@ -80,10 +81,8 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: Spacing.three,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: Radius.card,
-    backgroundColor: C.card,
-    ...Elevation.resting,
   },
+  inviteCard: { borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   invitePressed: { backgroundColor: C.surfacePressed },
   title: { fontSize: 15, lineHeight: 20, color: C.text },
 }));

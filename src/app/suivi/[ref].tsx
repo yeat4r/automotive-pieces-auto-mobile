@@ -338,7 +338,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
                 {item.familySlug ? <PartImage slug={item.familySlug} size={34} /> : <Feather name="package" size={IconSize.large} color={C.textMuted} />}
               </View>
               <View style={styles.stepText}>
-                <Text variant="body" tone={C.text} numberOfLines={2}>
+                <Text variant="body" tone={C.text} numberOfLines={3}>
                   {`${item.qty} × ${item.name}`}
                 </Text>
                 <Text variant="hint">

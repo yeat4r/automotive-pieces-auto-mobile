@@ -6,6 +6,7 @@ import { staffApi, type Dashboard } from '@/api/staff';
 import { Feather } from '@expo/vector-icons';
 import { Card, MenuRow, StatusPill, useStaffStyles } from '@/components/staff/kit';
 import { Button } from '@/components/ui/button';
+import { Group } from '@/components/ui/group';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, IconSize, Spacing, Tap } from '@/constants/theme';
@@ -201,23 +202,23 @@ function Periods({ data }: { data: Dashboard }) {
   // ends in "…" is a number the owner cannot read.
   return (
     <View style={staffStyles.gap}>
-      <View style={styles.periods}>
-        {rows.map((p, i) => (
-          <View key={p.label} style={[styles.period, { flexDirection: rtl ? 'row-reverse' : 'row' }, i > 0 && styles.periodRule]}>
+      <Group inset={Spacing.three}>
+        {rows.map((p) => (
+          <View key={p.label} style={[styles.period, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
             <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-              <Text variant="body" tone={Brand.white}>
+              <Text variant="body" tone={C.text}>
                 {p.label}
               </Text>
-              <Text variant="hint" tone={Brand.gold400}>
+              <Text variant="hint">
                 {t('staff.ordersN', { n: p.orders })}
               </Text>
             </View>
-            <Text style={{ fontFamily: familyFor('headingStrong', false), fontSize: 22, lineHeight: 28, color: Brand.white }}>
+            <Text style={{ fontFamily: familyFor('headingStrong', false), fontSize: 22, lineHeight: 28, color: C.text }}>
               {formatDT(p.revenue)}
             </Text>
           </View>
         ))}
-      </View>
+      </Group>
       <Text variant="hint" tone={C.textMuted}>
         {t('staff.periodsWhy')}
       </Text>
@@ -229,9 +230,7 @@ const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   setup: { backgroundColor: C.cautionSurface, borderColor: Brand.gold500, gap: Spacing.two },
   setupHead: { alignItems: 'center', gap: Spacing.two },
-  periods: { backgroundColor: C.slab, borderRadius: 18, paddingHorizontal: Spacing.three },
-  period: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
-  periodRule: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
+  period: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
   order: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two, paddingVertical: Spacing.one },
   mono: { fontVariant: ['tabular-nums'] },
   pressed: { opacity: 0.6 },

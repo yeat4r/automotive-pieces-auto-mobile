@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -66,9 +67,14 @@ export function Empty({ title, body }: { title: string; body?: string | null }) 
  */
 export function Failed({ failure, onRetry }: { failure: ApiFailure; onRetry: () => void }) {
   const { t } = useI18n();
+  const router = useRouter();
 
-  const [title, body]: [DictKey, DictKey] =
-    failure.kind === 'offline' || failure.kind === 'timeout'
+  // The shop did answer: it no longer knows this phone. Asking again changes
+  // nothing; signing in does, and the screen reads itself again on the way back.
+  const signedOut = failure.kind === 'unauthorized';
+  const [title, body]: [DictKey, DictKey] = signedOut
+    ? ['state.signedOutTitle', 'state.signedOutBody']
+    : failure.kind === 'offline' || failure.kind === 'timeout'
       ? ['state.offlineTitle', 'state.offlineBody']
       : ['state.serverTitle', 'state.serverBody'];
 
@@ -87,7 +93,11 @@ export function Failed({ failure, onRetry }: { failure: ApiFailure; onRetry: () 
           {`${API_BASE_URL}\nnpm run dev:lan`}
         </Text>
       ) : null}
-      <Button label={t('state.retry')} onPress={onRetry} variant="secondary" style={styles.retry} />
+      {signedOut ? (
+        <Button label={t('auth.signIn')} onPress={() => router.push('/compte/connexion')} style={styles.retry} />
+      ) : (
+        <Button label={t('state.retry')} onPress={onRetry} variant="secondary" style={styles.retry} />
+      )}
     </View>
   );
 }

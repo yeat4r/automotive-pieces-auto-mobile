@@ -14,6 +14,7 @@ import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
+import { Group } from '@/components/ui/group';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { PromoField } from '@/components/ui/promo-field';
 import { Failed, Loading } from '@/components/ui/states';
@@ -330,7 +331,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
             <Feather name={open ? 'chevron-up' : 'chevron-down'} size={24} color={C.textMuted} />
           </Pressable>
           {open ? (
-            <View style={styles.lines}>
+            <Group inset={Spacing.three} style={styles.lines}>
               {items.map((i) => {
                 const line = quote?.lines.find((l) => l.productId === i.productId);
                 const fit = active && line?.product ? fitState(line.product) : null;
@@ -353,7 +354,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                   </View>
                 );
               })}
-            </View>
+            </Group>
           ) : null}
 
           {/* Parts not confirmed for the car: one short line in bold; the
@@ -419,14 +420,16 @@ function Checkout({ settings }: { settings: ShopSettings }) {
 
           {/* Where, and who. */}
           <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(method === 'PICKUP' ? 'checkout.pickupAt' : 'checkout.addressTitle')}</Text>
-          {/* Collected in store: the shop is the place — no address to give. */}
-          {method === 'PICKUP' && settings.pickup ? (
-            <Row icon="home" title={settings.pickup.address} sub={settings.pickup.hours} />
-          ) : null}
-          {/* Glovo's checkout: the door on the map, the address under it. */}
-          {method === 'DELIVERY' ? (
-            <View style={styles.where}>
-              <PinCard pin={details.pin ?? null} onPress={() => openSheet('address', 'map')} testID="checkout-map" />
+          {/* Glovo's checkout: the door on the map, the address under it, who
+              opens it — one card. Collected in store, the shop is the place
+              and there is no address to give. */}
+          <Group
+            head={method === 'DELIVERY' ? <PinCard bare pin={details.pin ?? null} onPress={() => openSheet('address', 'map')} testID="checkout-map" /> : null}
+          >
+            {method === 'PICKUP' && settings.pickup ? (
+              <Row icon="home" title={settings.pickup.address} sub={settings.pickup.hours} />
+            ) : null}
+            {method === 'DELIVERY' ? (
               <Row
                 lead={<MapPin size={26} shadow={false} />}
                 title={addressSet ? details.address.trim() : details.pin ? t('addr.addStreet') : t('checkout.addAddress')}
@@ -436,38 +439,38 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                 testID="checkout-address"
                 onPress={() => openSheet('address', addresses.length ? 'list' : null)}
               />
-            </View>
-          ) : null}
-          <Row
-            icon="user"
-            title={contactSet ? details.customerName.trim() : t('checkout.addContact')}
-            sub={contactSet ? ltr(`+216 ${details.phone.trim()}`) : null}
-            strong={!contactSet}
-            error={contactError}
-            testID="checkout-contact"
-            onPress={() => openSheet('contact')}
-          />
-          <Row
-            icon="message-square"
-            title={details.notes.trim() ? details.notes.trim() : t('checkout.noteRow')}
-            onPress={() => openSheet('note')}
-          />
+            ) : null}
+            <Row
+              icon="user"
+              title={contactSet ? details.customerName.trim() : t('checkout.addContact')}
+              sub={contactSet ? ltr(`+216 ${details.phone.trim()}`) : null}
+              strong={!contactSet}
+              error={contactError}
+              testID="checkout-contact"
+              onPress={() => openSheet('contact')}
+            />
+            <Row
+              icon="message-square"
+              title={details.notes.trim() ? details.notes.trim() : t('checkout.noteRow')}
+              onPress={() => openSheet('note')}
+            />
+          </Group>
 
           {/* How it is paid: one way, said plainly. */}
           <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.paymentTitle')}</Text>
-          <View style={[styles.row, row]} accessibilityRole="radio" accessibilityState={{ checked: true }}>
-            {/* A banknote, not a dollar: this shop is paid in dinars. */}
-            <AccountIcon name="cash" size={IconSize.large} color={C.text} weight={2} />
-            <View style={styles.flex}>
-              <Text variant="body" tone={C.text} style={start}>
-                {t('checkout.cod')}
-              </Text>
+          <Group>
+            <View style={[styles.row, row]} accessibilityRole="radio" accessibilityState={{ checked: true }}>
+              {/* A banknote, not a dollar: this shop is paid in dinars. */}
+              <AccountIcon name="cash" size={IconSize.large} color={C.text} weight={2} />
+              <View style={styles.flex}>
+                <Text variant="body" tone={C.text} style={start}>
+                  {t('checkout.cod')}
+                </Text>
+              </View>
+              <Feather name="check-circle" size={IconSize.large} color={C.success} />
             </View>
-            <Feather name="check-circle" size={IconSize.large} color={C.success} />
-          </View>
-          <View style={styles.promo}>
             <PromoField quote={quote} stale={state.status === 'loading'} />
-          </View>
+          </Group>
         </View>
 
         {/* The shop's figures, on a receipt. */}
@@ -476,6 +479,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
             <Text style={[styles.h2, styles.receiptTitle, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.summary')}</Text>
             {quote ? (
               <OrderSummary
+                bare
                 subtotal={quote.subtotal}
                 discount={quote.discount}
                 promoCode={quote.promo?.code}
@@ -1039,7 +1043,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { backgroundColor: C.surface },
   underline: { textDecorationLine: 'underline' },
-  where: { gap: Spacing.two },
   lead: { width: IconSize.large, alignItems: 'center' },
   saved: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two, borderRadius: Radius.tile },
   savedIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
@@ -1057,8 +1060,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   orderHead: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.four, paddingBottom: Spacing.two },
   h1: { fontSize: 26, lineHeight: 32, letterSpacing: -0.3, color: C.text },
   h2: { fontSize: 21, lineHeight: 27, color: C.text, paddingTop: Spacing.four, paddingBottom: Spacing.two },
-  lines: { gap: Spacing.two, paddingVertical: Spacing.two },
-  lineRow: { gap: Spacing.three, alignItems: 'flex-start' },
+  lines: { marginBottom: Spacing.two },
+  lineRow: { gap: Spacing.three, alignItems: 'flex-start', paddingHorizontal: Spacing.three, paddingVertical: Spacing.two + 4 },
   fitLine: { alignItems: 'center', gap: Spacing.one, marginTop: 2 },
   toCheck: {
     paddingHorizontal: Spacing.three,
@@ -1068,7 +1071,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     backgroundColor: C.cautionSurface,
     borderColor: C.cautionBorder,
   },
-  row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 8, paddingVertical: Spacing.two, borderRadius: Radius.tile },
+  row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   rowTitle: { fontSize: 16, lineHeight: 22, color: C.text },
   options: { gap: Spacing.two },
   option: {
@@ -1088,7 +1091,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   optionPrice: { fontSize: 16, lineHeight: 22, color: C.text },
   freeTag: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 6, backgroundColor: C.successSurface },
   freeText: { fontSize: 14, lineHeight: 20, color: C.success },
-  promo: { paddingTop: Spacing.two },
   receipt: { marginTop: Spacing.four, flexGrow: 1 },
   teeth: { marginBottom: -1 },
   receiptBody: { flexGrow: 1, backgroundColor: C.card, paddingBottom: Spacing.five },

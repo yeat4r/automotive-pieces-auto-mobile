@@ -32,6 +32,7 @@ export function OrderSummary({
   total,
   deliveryLabel,
   stale = false,
+  bare = false,
 }: {
   subtotal: number;
   /** Off the parts by a promo code, as the shop worked it out. */
@@ -46,6 +47,8 @@ export function OrderSummary({
   deliveryLabel?: string;
   /** A figure being replaced by a newer one — dimmed, never hidden. */
   stale?: boolean;
+  /** On paper already — the checkout's receipt: no card of its own. */
+  bare?: boolean;
 }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -53,7 +56,7 @@ export function OrderSummary({
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <View style={[styles.card, stale && styles.stale]} accessibilityState={{ busy: stale }}>
+    <View style={[styles.figures, !bare && styles.card, stale && styles.stale]} accessibilityState={{ busy: stale }}>
       <View style={[styles.row, row]}>
         <Text variant="body">{t('cart.subtotal')}</Text>
         <Text variant="body">{formatDT(subtotal)}</Text>
@@ -97,13 +100,9 @@ export function OrderSummary({
   );
 }
 
-const useStyles = themed(({ C }) => ({
-  card: {
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
-    backgroundColor: C.surface,
-  },
+const useStyles = themed(({ C, Elevation }) => ({
+  figures: { gap: Spacing.two },
+  card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   stale: {
     opacity: 0.55,
   },
