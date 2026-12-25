@@ -1,0 +1,12 @@
+{
+  "name": "iphone-tests",
+  "private": true,
+  "description": "The app's screens, run as an iPhone runs them. A package of its own so that `npm install` in the app stays as it is.",
+  "devDependencies": {
+    "@react-native/jest-preset": "0.88.2",
+    "@testing-library/react-native": "^14.1.1",
+    "jest": "^30.0.0",
+    "jest-expo": "~58.0.18",
+    "test-renderer": "1.3.0"
+  }
+}

@@ -62,25 +62,29 @@ the root of this repository, and upload the service-account key with
 
 ### On your own iPhone, with a free Apple ID (seven days at a time)
 
-Needs a Mac with Xcode, the iPhone plugged in, and *Developer Mode* on
-(Settings → Privacy & Security). No paid account: Apple then refuses push
-notifications, so this build leaves them out; the widgets are in it.
+On a Mac with macOS 26.2 or later:
 
 ```bash
-APP_ENV=production IOS_FREE_TEAM=1 npx expo run:ios --device --configuration Release
+npm run iphone
 ```
 
-Xcode asks once for your Apple ID (Settings → Accounts) and for your team on
-both targets, the app and `ExpoWidgetsTarget`. This build reads the live
-shop. After a week it stops opening: run the command again. The native
-folders it creates (`ios/`) are not committed; delete them before a build
-with other settings.
+It looks at what is needed — Xcode 26.4, CocoaPods, your Apple account in
+Xcode, the phone — and explains the first thing that is missing, in French; run it again
+after each. Then it builds and asks which phone. The iPhone is plugged in,
+with *Developer Mode* on (Settings → Privacy & Security). The first time, iOS
+wants the developer trusted before it opens the app (Settings → General → VPN
+& Device Management).
+
+No paid account: Apple then refuses push notifications, so this build leaves
+them out; the widgets are in it. It reads the live shop. After a week it stops
+opening: run the command again. The native folder it makes (`ios/`) is not
+committed, and is made afresh each time.
 
 ### Widgets
 
 Three of them, iPhone and Android: *Ma commande*, *Mon véhicule*,
 *Raccourcis*. They are part of the installed app, so they need a new build
-(`eas build`, or the command above) and never appear in Expo Go; Compte →
+(`eas build`, or `npm run iphone`) and never appear in Expo Go; Compte →
 Widgets shows them there all the same. The simulator has them too:
 `npx expo run:ios`.
 
@@ -141,6 +145,7 @@ src/i18n/         fr / en / ar, and the RTL handling
 src/illustrations/ the drawings: part families, the car, the logo
 src/store/        the customer's cars, on this phone
 e2e/              checks that drive the real app in a browser
+tests/iphone/     the same app opened as an iPhone opens it, without an iPhone
 ```
 
 `ARCHITECTURE.md` explains the shape and the reasoning behind each of these.
@@ -153,7 +158,13 @@ npx expo start --web          # leave running in one terminal, with the website 
 npm run e2e                   # layout + journeys; or e2e:layout / e2e:journeys alone
 npm run e2e:staff             # the shop's own screens (/gestion), signed in as the seed admin
 npm run e2e:theme             # day and night: every word and icon readable, in every sheet
+
+npm ci --prefix tests/iphone  # once: its tools are a package of their own
+npm run test:iphone           # every page on an iPhone, iOS 26 and iOS 18; needs nothing running
 ```
+
+The browser never runs the lines that are iOS's alone; `test:iphone` does
+(ARCHITECTURE §43). GitHub runs it on every push.
 
 Any suite runs at night with `THEME=dark` in front of it.
 

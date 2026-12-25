@@ -2462,3 +2462,34 @@ it stands still for a phone that asks for less motion.
 
 A tab bar slide on the web build ends in a click on the tab it began on:
 `slid` in `components/tab-bar` is there for that, and nothing else.
+
+## 43. The iPhone's own lines, run without an iPhone (December 25, 2026)
+
+The owner's iPhone showed an error on every list of parts, while every suite
+was green. The link that zooms into a part (`components/ui/zoom`) exists on
+iOS 18 and later only; the suites in `e2e/` drive the web build, which never
+reads that line. A card handed over its style as a list, and expo-router
+refuses a list there.
+
+`npm run test:iphone` opens all 43 pages, and does the first tap, the
+purchase and a sheet, in Node, with iOS's own files and branches: once as
+iOS 26 (the system's tab bar and glass) and once as iOS 18 (ours). A page
+passes when it shows the shop's answer and the app has complained of nothing,
+in red or in yellow.
+
+- **Its tools are a package of their own** (`tests/iphone/package.json`): the
+  app's `npm install` stays as it was.
+- **The shop is recorded** (`shop.json`), so it needs neither network nor
+  database. When a screen asks something new, the test names the question;
+  `node tests/iphone/record.mjs` asks a local shop and writes it all again.
+- **Reanimated is the real one**, so an animation that ends does what it does
+  on the phone. Nothing is measured, though: a sheet is told its height
+  (`measured`, in `phone.js`).
+- **What it cannot see**: what the screen looks like, the native views
+  themselves (the zoom, the glass, the map), and the widgets
+  (`npm run widgets:check` has those).
+
+**On a phone, from a Mac** (`npm run iphone`, `scripts/iphone.mjs`). A free
+Apple account may install on its own phone, for seven days at a time and
+without push. The command makes `ios/` afresh each time, because Expo asks
+Apple for a new seven days only when the project carries no team yet.

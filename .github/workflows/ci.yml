@@ -1,6 +1,6 @@
-# Every push and pull request: install, lint, typecheck, unit tests, and a
-# JavaScript bundle for each platform — the build that catches an import
-# that only breaks one of them.
+# Every push and pull request: install, lint, typecheck, unit tests, every page
+# opened as an iPhone opens it, and a JavaScript bundle for each platform — the
+# build that catches an import that only breaks one of them.
 #
 # Native binaries are built by EAS (eas.json), not here. The e2e suites in
 # e2e/ drive the web build against a running local shop and are run by hand
@@ -37,6 +37,8 @@ jobs:
         run: npm test
       - name: iPhone widgets, drawn in the runtime iOS gives them
         run: npm run widgets:check
+      - name: Every page as an iPhone opens it (iOS 26 and iOS 18)
+        run: npm ci --prefix tests/iphone && npm run test:iphone
       - name: Bundle iOS, Android and web (production environment)
         run: APP_ENV=production npx expo export --platform all --output-dir dist
       - name: Refuse a preview build that points at the live shop

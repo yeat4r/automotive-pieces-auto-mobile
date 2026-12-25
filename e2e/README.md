@@ -56,6 +56,7 @@ whole folder exists to avoid.
 
 Web is not a shipping target — the app is iOS and Android — so this proves
 layout, text fitting, target size and direction, not platform behaviour.
+`npm run test:iphone` runs the lines that are iOS's alone (ARCHITECTURE §43).
 Where the two genuinely differ, it is stated at the point it matters.
 
 A missing precondition is a failure, not a skip. A check that cannot find what

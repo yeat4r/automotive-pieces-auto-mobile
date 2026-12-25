@@ -80,6 +80,8 @@
     "e2e:returns": "node e2e/returns.mjs",
     "e2e:widgets": "node e2e/widgets.mjs",
     "e2e:theme": "node e2e/theme.mjs && node e2e/theme-inside.mjs",
+    "test:iphone": "node --experimental-vm-modules tests/iphone/node_modules/jest/bin/jest.js --config tests/iphone/jest.config.js",
+    "iphone": "node scripts/iphone.mjs",
     "widgets:check": "node --import tsx scripts/check-widgets.mjs"
   },
   "private": true,

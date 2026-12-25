@@ -1,0 +1,21 @@
+{
+  "car": {
+    "makeId": "bmw",
+    "makeName": "BMW",
+    "makeSlug": "bmw",
+    "modelId": "e87",
+    "modelName": "Série 1 (E87)",
+    "modelSlug": "serie-1-e87",
+    "engineId": "cmxyzf3u800ay7dwp4o54qglf",
+    "engineName": "116i"
+  },
+  "part": {
+    "id": "cmxyzf41j00h47dwp3g9l9yp7",
+    "slug": "bougie-d-allumage-ngk-bkr6e-x4-sp-5001",
+    "name": "Bougie d'allumage NGK BKR6E (x4)",
+    "sku": "SP-5001"
+  },
+  "coming": "CMD-1168",
+  "comingId": "cmy3g5olr00ea7ddpm7krzjzc",
+  "delivered": "CMD-1169"
+}
