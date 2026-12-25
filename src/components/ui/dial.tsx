@@ -1,13 +1,14 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedProps, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { familyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { dialArc, dialColours, dialLength } from '@/lib/dashboard-art';
+import { Ease, Spring, timed } from '@/lib/motion';
 import type { DialFace } from '@/lib/widget-faces';
 import { Text } from './text';
 
@@ -38,8 +39,8 @@ export function Dial({ dial, size, delay = 0, ignition = false }: { dial: DialFa
   const focused = useIsFocused();
   useEffect(() => {
     if (!focused) return;
-    const settle = withTiming(share, { duration: ignition ? 820 : 700, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
-    drawn.set(withDelay(delay, ignition ? withSequence(withTiming(1, { duration: 520, easing: Easing.inOut(Easing.quad), reduceMotion: ReduceMotion.System }), settle) : settle));
+    const settle = withSpring(share, Spring.travel);
+    drawn.set(withDelay(delay, ignition ? withSequence(withTiming(1, timed(560, Ease.inOut)), settle) : settle));
   }, [drawn, share, delay, ignition, focused]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: whole * (1 - drawn.get()) }));
 

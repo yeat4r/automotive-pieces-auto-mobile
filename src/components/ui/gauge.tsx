@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { ActivityIndicator } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '@/hooks/use-theme';
 import { dialArc, dialColours, dialLength } from '@/lib/dashboard-art';
+import { Ease } from '@/lib/motion';
 
 const Needle = Animated.createAnimatedComponent(Path);
 
@@ -24,7 +25,7 @@ export function Gauge({ size = 48 }: { size?: number }) {
   const share = useSharedValue(0);
   useEffect(() => {
     if (still) return;
-    const ease = Easing.inOut(Easing.cubic);
+    const ease = Ease.inOut;
     share.set(withRepeat(withSequence(withTiming(1, { duration: 760, easing: ease }), withDelay(60, withTiming(0.04, { duration: 680, easing: ease }))), -1));
     return () => cancelAnimation(share);
   }, [share, still]);

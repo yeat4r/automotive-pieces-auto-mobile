@@ -2,7 +2,7 @@ import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming, ZoomIn, type SharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, ZoomIn, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { productApi, type ProductDetail } from '@/api/product';
@@ -24,6 +24,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { fitState } from '@/lib/fit';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
+import { Spring } from '@/lib/motion';
 import { useI18n } from '@/i18n/provider';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { track } from '@/services/analytics';
@@ -748,7 +749,7 @@ function DrawnIsland({ product }: { product: ProductDetail }) {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <Animated.View layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)} style={[styles.island, row]} testID="product-island">
+    <Animated.View layout={LinearTransition.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)} style={[styles.island, row]} testID="product-island">
       <IslandButton
         accessibilityLabel={t('search.sendPhoto')}
         onPress={() => router.push({ pathname: '/demande', params: { photo: '1', sku: product.sku } })}
@@ -784,7 +785,7 @@ function DrawnIsland({ product }: { product: ProductDetail }) {
         >
           <Feather name="shopping-cart" size={19} color={C.text} />
           {count > 0 ? (
-            <Animated.View key={count} entering={ZoomIn.duration(220).reduceMotion(ReduceMotion.System)} style={[styles.islandBadge, rtl ? { left: -10 } : { right: -10 }]}>
+            <Animated.View key={count} entering={ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={[styles.islandBadge, rtl ? { left: -10 } : { right: -10 }]}>
               <Text style={[styles.islandBadgeText, { fontFamily: familyFor('headingStrong', false) }]}>{count > 99 ? '99+' : String(count)}</Text>
             </Animated.View>
           ) : null}
@@ -793,9 +794,6 @@ function DrawnIsland({ product }: { product: ProductDetail }) {
     </Animated.View>
   );
 }
-
-const LENS_IN = { duration: 110, reduceMotion: ReduceMotion.System };
-const LENS_OUT = { duration: 320, reduceMotion: ReduceMotion.System };
 
 /** One of the island's buttons: the lens of glass swells under the finger and settles when it lifts. */
 function IslandButton({
@@ -820,10 +818,10 @@ function IslandButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onPressIn={() => {
-        press.set(withTiming(1, LENS_IN));
+        press.set(withSpring(1, Spring.press));
       }}
       onPressOut={() => {
-        press.set(withTiming(0, LENS_OUT));
+        press.set(withSpring(0, Spring.smooth));
       }}
       style={style}
       testID={testID}
@@ -914,7 +912,7 @@ function ShoppingFor() {
         <Text style={[styles.forCarAction, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('look.choose')}</Text>
       </Pressable>
 
-      <BottomSheet visible={open} onClose={() => setOpen(false)} title={t('look.myVehiclesTitle')}>
+      <BottomSheet scrolls visible={open} onClose={() => setOpen(false)} title={t('look.myVehiclesTitle')}>
         <ScrollView style={styles.carList}>
           {vehicles.map((v) => {
             const on = v.engineId === active?.engineId;

@@ -24,6 +24,7 @@ const contrast = (a: RGB, b: RGB) => {
 const WORDS: [ThemeColor[], ThemeColor[]][] = [
   [['text', 'textMuted', 'textFaint'], ['background', 'card']],
   [['text', 'textMuted'], ['surface', 'surfacePressed', 'raised']],
+  [['text'], ['button', 'buttonPressed']],
   [['textInverse', 'onDarkMuted'], ['deep', 'slab', 'slabPressed']],
   [['textInverse'], ['avatar']],
   // The studio a part is shown in carries a page's title and its line.
@@ -73,7 +74,7 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
 }
 
 /** The greys: page, card, words, lines. Nothing in them leans to the shop's navy, by day or by night. */
-const GREYS: ThemeColor[] = ['text', 'textMuted', 'textFaint', 'onDarkMuted', 'background', 'card', 'surface', 'surfacePressed', 'raised', 'border', 'slab', 'slabPressed', 'ink', 'onInk', 'onAccent', 'stage', 'stageLight', 'disc', 'discLight', 'mark', 'markDisc', 'glass', 'glassSolid', 'glassRim', 'glassEdge', 'glassPressed', 'veil', 'veilSolid', 'switchOff', 'mapGround', 'mapShade', 'scrim', 'ripple', 'shimmer'];
+const GREYS: ThemeColor[] = ['text', 'textMuted', 'textFaint', 'onDarkMuted', 'background', 'card', 'surface', 'surfacePressed', 'raised', 'button', 'buttonPressed', 'border', 'slab', 'slabPressed', 'ink', 'onInk', 'onAccent', 'stage', 'stageLight', 'disc', 'discLight', 'mark', 'markDisc', 'glass', 'glassSolid', 'glassRim', 'glassEdge', 'glassPressed', 'veil', 'veilSolid', 'switchOff', 'mapGround', 'mapShade', 'scrim', 'ripple', 'shimmer'];
 for (const scheme of ['light', 'dark'] as Scheme[]) {
   it(`the greys are grey, ${scheme === 'light' ? 'by day' : 'by night'}`, () => {
     const C = Palettes[scheme];

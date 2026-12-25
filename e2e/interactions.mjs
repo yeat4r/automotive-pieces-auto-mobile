@@ -303,8 +303,8 @@ try {
   check(page.url().includes('/garage/ajouter/bmw') && (await step('Modèle, Étape 2')) === 1, 'vin: continues at the model step', page.url());
 
   // The picker, then the VIN, an unknown maker, "Toutes les marques": back to
-  // that same picker — not a second one over it, whose card went white (the
-  // two cards' gradients shared an id, and the hidden one's was painted).
+  // that same picker — not a second one over it, whose card lost its light
+  // (the two cards' gradients shared an id, and the hidden one's was painted).
   await go('/garage/ajouter');
   await page.getByRole('button', { name: /Entrer mon VIN/ }).click();
   await page.waitForTimeout(1500);
@@ -316,11 +316,10 @@ try {
   const pickers = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('[data-testid="vin-first"]')];
     const shown = cards.find((c) => c.getBoundingClientRect().height > 0);
-    const fill = shown?.querySelector('rect')?.getAttribute('fill') ?? '';
-    const id = fill.match(/url\(#(.+)\)/)?.[1];
-    return { count: cards.length, ownGradient: Boolean(id && shown?.querySelector(`[id="${id}"]`)), background: shown ? getComputedStyle(shown).backgroundColor : null };
+    const style = shown ? getComputedStyle(shown) : null;
+    return { count: cards.length, light: style?.backgroundImage.slice(0, 60) ?? '', background: style?.backgroundColor ?? null };
   });
-  check(pickers.count === 1 && pickers.ownGradient && pickers.background === 'rgb(15, 35, 82)', 'vin: "Toutes les marques" goes back to the one picker, its card navy', pickers);
+  check(pickers.count === 1 && pickers.light.startsWith('radial-gradient') && /^rgb\((255, 255, 255|33, 33, 33)\)$/.test(pickers.background), 'vin: "Toutes les marques" goes back to the one picker, its card lit', pickers);
 
   // ---- each tab keeps its place (the owner, October 2026): a part page
   // opened in Catalogue is still there after a look at Compte; tapping the

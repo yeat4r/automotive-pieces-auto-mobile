@@ -1,5 +1,4 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
@@ -15,6 +14,7 @@ import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Price } from './price';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /**
  * A part as a half-width tile — the reference's "Nos produits" grid.
@@ -42,7 +42,6 @@ export function ProductTile({ product }: { product: Product }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  const router = useRouter();
   const engineId = useGarage((st) => st.active?.engineId);
   const addToCart = useAddToCart();
   const quickAdd = product.availability !== 'UNAVAILABLE' && product.fitment !== 'DOES_NOT_FIT';
@@ -56,49 +55,50 @@ export function ProductTile({ product }: { product: Product }) {
 
   return (
     <View style={styles.wrap}>
-    <PressScale
-      accessibilityRole="button"
-      accessibilityLabel={[product.brand, product.name, fit ? t(fit.key) : null, stockLine].filter(Boolean).join(', ')}
-      onPressIn={() => productApi.prefetch(product.slug, engineId)}
-      onPress={() => router.push({ pathname: '/produit/[slug]', params: { slug: product.slug } })}
-      style={styles.tile}
-      pressedStyle={styles.pressed}
-    >
-      <View style={styles.art}>
-        <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration />
-      </View>
-      <View style={[styles.body, start]}>
-        {product.brand ? (
-          <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
-            {product.brand.toUpperCase()}
-          </Text>
-        ) : null}
-        <Text style={[styles.name, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={3}>
-          {product.name}
-        </Text>
-        {fit ? (
-          <View style={[row, styles.line]}>
-            <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
-            <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>
-              {t(fit.key)}
+      <ZoomLink href={{ pathname: '/produit/[slug]', params: { slug: product.slug } }}>
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={[product.brand, product.name, fit ? t(fit.key) : null, stockLine].filter(Boolean).join(', ')}
+          onPressIn={() => productApi.prefetch(product.slug, engineId)}
+          style={styles.tile}
+          pressedStyle={styles.pressed}
+        >
+          <ZoomFrom style={styles.art}>
+            <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration />
+          </ZoomFrom>
+          <View style={[styles.body, start]}>
+            {product.brand ? (
+              <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+                {product.brand.toUpperCase()}
+              </Text>
+            ) : null}
+            <Text style={[styles.name, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={3}>
+              {product.name}
             </Text>
+            {fit ? (
+              <View style={[row, styles.line]}>
+                <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
+                <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>
+                  {t(fit.key)}
+                </Text>
+              </View>
+            ) : null}
+            {/* Clear of the "+" in the corner: a long price ("118,00 DT" under
+                "138,60 DT") ran under it and lost its last digits. */}
+            <View style={[styles.foot, start, quickAdd && (rtl ? { paddingLeft: ADD_ROOM } : { paddingRight: ADD_ROOM })]}>
+              <View style={styles.price}>
+                <Price value={product.price} compareAt={product.compareAtPrice} />
+              </View>
+              <View style={[row, styles.line]}>
+                <View style={[styles.dot, { backgroundColor: C[stock.tone] }]} />
+                <Text variant="hint" tone={C[stock.tone]} numberOfLines={1} style={styles.shrink}>
+                  {stockLine}
+                </Text>
+              </View>
+            </View>
           </View>
-        ) : null}
-        {/* Clear of the "+" in the corner: a long price ("118,00 DT" under
-            "138,60 DT") ran under it and lost its last digits. */}
-        <View style={[styles.foot, start, quickAdd && (rtl ? { paddingLeft: ADD_ROOM } : { paddingRight: ADD_ROOM })]}>
-          <View style={styles.price}>
-            <Price value={product.price} compareAt={product.compareAtPrice} />
-          </View>
-          <View style={[row, styles.line]}>
-            <View style={[styles.dot, { backgroundColor: C[stock.tone] }]} />
-            <Text variant="hint" tone={C[stock.tone]} numberOfLines={1} style={styles.shrink}>
-              {stockLine}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </PressScale>
+        </PressScale>
+      </ZoomLink>
       {quickAdd ? (
         <PressScale
           accessibilityRole="button"

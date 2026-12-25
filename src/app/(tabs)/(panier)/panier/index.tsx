@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
 import type { CartQuoteLine } from '@/api/orders';
@@ -25,6 +25,7 @@ import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
 import { formatDT, ltr } from '@/lib/format';
+import { Spring } from '@/lib/motion';
 import { useI18n } from '@/i18n/provider';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
@@ -301,11 +302,11 @@ function Line({
   // Taken out, the row closes up and the ones under it come to fill its place.
   const [height, setHeight] = useState(0);
   const gone = useSharedValue(0);
-  const closing = useAnimatedStyle(() => (gone.get() === 0 ? {} : { height: height * (1 - gone.get()), opacity: 1 - gone.get() * 1.4, overflow: 'hidden' as const }));
+  const closing = useAnimatedStyle(() => (gone.get() === 0 ? {} : { height: height * (1 - gone.get()), opacity: 1 - gone.get() * 1.4, transform: [{ scale: 1 - gone.get() * 0.06 }], overflow: 'hidden' as const }));
   const takeOut = () => {
     if (!height) return onRemove();
     gone.set(
-      withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }, (done) => {
+      withSpring(1, Spring.leave, (done) => {
         if (done) runOnJS(onRemove)();
       }),
     );

@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { familyFor, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Spring } from '@/lib/motion';
 import { Text } from './text';
 
 /**
@@ -76,10 +77,10 @@ function Reached({ fresh, rtl }: { fresh: boolean; rtl: boolean }) {
   const styles = useStyles();
   const share = useSharedValue(fresh ? 0 : 1);
   useEffect(() => {
-    share.set(withDelay(160, withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })));
+    share.set(withDelay(160, withSpring(1, Spring.travel)));
   }, [share]);
-  const fill = useAnimatedStyle(() => ({ width: `${share.get() * 100}%` }));
-  return <Animated.View style={[styles.fill, rtl && styles.fillEnd, fill]} />;
+  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(share.get() - 1) * (rtl ? -100 : 100)}%` }] }));
+  return <Animated.View style={[styles.fill, fill]} />;
 }
 
 const useStyles = themed(({ C }) => ({
@@ -88,7 +89,6 @@ const useStyles = themed(({ C }) => ({
   pressed: { opacity: 0.6 },
   bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: C.border },
   fill: { height: 4, borderRadius: 2, backgroundColor: C.accent },
-  fillEnd: { alignSelf: 'flex-end' },
   words: { alignItems: 'center', gap: 4 },
   label: { flexShrink: 1, fontSize: 13, lineHeight: 18 },
 }));

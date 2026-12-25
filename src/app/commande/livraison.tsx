@@ -516,6 +516,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
       {/* Where: the form, and the governorate and delegation lists inside
           the same sheet, so a sheet never opens over (or after) a sheet. */}
       <BottomSheet
+        scrolls
         visible={sheet === 'address'}
         onClose={() => (pick && pick !== 'list' ? setPick(null) : setSheet(null))}
         title={t(
@@ -688,11 +689,11 @@ function Checkout({ settings }: { settings: ShopSettings }) {
         )}
       </BottomSheet>
 
-      <BottomSheet visible={sheet === 'contact'} onClose={() => setSheet(null)} title={t('checkout.contactTitle')}>
+      <BottomSheet scrolls visible={sheet === 'contact'} onClose={() => setSheet(null)} title={t('checkout.contactTitle')}>
         <ContactFields details={details} errors={errors} edit={edit} onDone={() => setSheet(null)} />
       </BottomSheet>
 
-      <BottomSheet visible={sheet === 'note'} onClose={() => setSheet(null)} title={t('checkout.noteRow')}>
+      <BottomSheet scrolls visible={sheet === 'note'} onClose={() => setSheet(null)} title={t('checkout.noteRow')}>
         <View style={styles.fields}>
           <FormField label={t('checkout.notes')} value={details.notes} onChangeText={(v) => update({ notes: v })} multiline maxLength={1000} />
           <Button label={t('checkout.save')} onPress={() => setSheet(null)} />
@@ -700,7 +701,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
       </BottomSheet>
 
       {/* The account, opened here: the number just typed, confirmed by SMS. */}
-      <BottomSheet visible={sheet === 'confirm'} onClose={() => setSheet(null)} title={t('checkout.confirmPhone')}>
+      <BottomSheet scrolls visible={sheet === 'confirm'} onClose={() => setSheet(null)} title={t('checkout.confirmPhone')}>
         <View style={styles.fields}>
           <Text variant="hint" style={start}>
             {t('checkout.confirmPhoneWhy')}

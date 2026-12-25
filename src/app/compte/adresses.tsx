@@ -193,6 +193,7 @@ export default function AddressesScreen() {
       )}
 
       <BottomSheet
+        scrolls
         visible={draft != null}
         onClose={() => (pick ? setPick(null) : setDraft(null))}
         title={t(pick === 'governorate' ? 'checkout.chooseGovernorate' : pick === 'delegation' ? 'checkout.chooseDelegation' : pick === 'map' ? 'addr.pinTitle' : draft?.id ? 'addr.edit' : 'addr.new')}

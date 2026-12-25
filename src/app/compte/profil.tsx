@@ -288,7 +288,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
   const proofReady = !emailChanged || (byCode ? code.length === 6 : password.length > 0);
 
   return (
-    <BottomSheet visible={field !== null} onClose={onClose} title={field === 'email' ? t('profile.editEmail') : t('profile.editName')}>
+    <BottomSheet scrolls visible={field !== null} onClose={onClose} title={field === 'email' ? t('profile.editEmail') : t('profile.editName')}>
       <View style={styles.sheet}>
         {field === 'name' ? (
           <FormField

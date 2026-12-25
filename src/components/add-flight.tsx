@@ -3,7 +3,6 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated, {
-  Easing,
   FadeInUp,
   FadeOut,
   ReduceMotion,
@@ -19,6 +18,7 @@ import { Text } from '@/components/ui/text';
 import { Brand, familyFor, Radius, Spacing, ZIndex } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Ease, Spring } from '@/lib/motion';
 
 type Point = { x: number; y: number };
 
@@ -92,7 +92,7 @@ function Token({ flight }: { flight: Flight }) {
   const styles = useStyles();
   const progress = useSharedValue(0);
   useEffect(() => {
-    progress.set(withTiming(1, { duration: FLY_MS, easing: Easing.bezier(0.3, 0.1, 0.25, 1), reduceMotion: ReduceMotion.System }));
+    progress.set(withTiming(1, { duration: FLY_MS, easing: Ease.inOut, reduceMotion: ReduceMotion.System }));
   }, [progress]);
   const { from, to } = flight;
   const style = useAnimatedStyle(() => {
@@ -124,7 +124,7 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
   }, [t]);
   return (
     <Animated.View
-      entering={FadeInUp.duration(200).reduceMotion(ReduceMotion.System)}
+      entering={FadeInUp.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)}
       style={[styles.said, { right: Spacing.three, top: at.y + 30 }]}
     >

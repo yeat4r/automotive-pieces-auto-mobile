@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
@@ -11,12 +10,14 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT } from '@/lib/format';
-import { PartImage } from './part-image';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useGarage } from '@/store/garage';
+import { PartImage } from './part-image';
+import { PressScale } from './press-scale';
 import { Price } from './price';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /**
  * One part in a list.
@@ -51,7 +52,6 @@ export function ProductCard({ product }: { product: Product }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  const router = useRouter();
   const engineId = useGarage((st) => st.active?.engineId);
   const addToCart = useAddToCart();
   const stock = STOCK[product.availability];
@@ -76,87 +76,86 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <View style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        // One sentence for the whole card, in the order the eye reads it.
-        accessibilityLabel={[product.brand, product.name, formatDT(product.price), stockLine]
-          .filter(Boolean)
-          .join(', ')}
-        onPressIn={() => productApi.prefetch(product.slug, engineId)}
-        onPress={() => router.push({ pathname: '/produit/[slug]', params: { slug: product.slug } })}
-        style={({ pressed }) => [
-          styles.pressable,
-          { flexDirection: rtl ? 'row-reverse' : 'row' },
-          pressed && styles.pressed,
-        ]}
-      >
-        <View style={styles.art}>
-          {product.imageUrl ? (
-            <Image
-              source={{ uri: `${API_BASE_URL}${product.imageUrl}` }}
-              style={styles.photo}
-              contentFit="contain"
-              // The part on a plain tile, never cropped to fill: a brake pad
-              // cropped square loses the shape that identifies it.
-              transition={120}
-            />
-          ) : (
-            // Most of the catalogue. The family's own drawing rather than a
-            // photograph of a different part — the shop's rule, and the same
-            // answer the website gives.
-            <PartImage slug={product.familySlug} size={48} />
-          )}
-        </View>
+      <ZoomLink href={{ pathname: '/produit/[slug]', params: { slug: product.slug } }}>
+        <PressScale
+          accessibilityRole="button"
+          // One sentence for the whole card, in the order the eye reads it.
+          accessibilityLabel={[product.brand, product.name, formatDT(product.price), stockLine]
+            .filter(Boolean)
+            .join(', ')}
+          onPressIn={() => productApi.prefetch(product.slug, engineId)}
+          style={[styles.pressable, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
+          pressedStyle={styles.pressed}
+          scaleTo={0.985}
+        >
+          <ZoomFrom style={styles.art}>
+            {product.imageUrl ? (
+              <Image
+                source={{ uri: `${API_BASE_URL}${product.imageUrl}` }}
+                style={styles.photo}
+                contentFit="contain"
+                // The part on a plain tile, never cropped to fill: a brake pad
+                // cropped square loses the shape that identifies it.
+                transition={120}
+              />
+            ) : (
+              // Most of the catalogue. The family's own drawing rather than a
+              // photograph of a different part — the shop's rule, and the same
+              // answer the website gives.
+              <PartImage slug={product.familySlug} size={48} />
+            )}
+          </ZoomFrom>
 
-        <View style={styles.body}>
-          {product.brand ? (
-            <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
-              {product.brand.toUpperCase()}
+          <View style={styles.body}>
+            {product.brand ? (
+              <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+                {product.brand.toUpperCase()}
+              </Text>
+            ) : null}
+
+            {/* Three lines, not two. A part name's distinguishing word is
+                usually at the end — "frein arrière SACHS" against "frein avant
+                SACHS" — so clamping to two lines on a 320pt phone truncated
+                exactly the word the customer needed. */}
+            <Text variant="rowTitle" numberOfLines={3}>
+              {product.name}
             </Text>
-          ) : null}
 
-          {/* Three lines, not two. A part name's distinguishing word is
-              usually at the end — "frein arrière SACHS" against "frein avant
-              SACHS" — so clamping to two lines on a 320pt phone truncated
-              exactly the word the customer needed. */}
-          <Text variant="rowTitle" numberOfLines={3}>
-            {product.name}
-          </Text>
+            {fit ? (
+              <View style={[styles.fitRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                <Feather name={fit.icon} size={14} color={C[fit.iconTone]} />
+                <Text variant="hint" tone={C[fit.tone]} numberOfLines={2} style={styles.fitText}>
+                  {fit.text}
+                </Text>
+              </View>
+            ) : null}
 
-          {fit ? (
-            <View style={[styles.fitRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-              <Feather name={fit.icon} size={14} color={C[fit.iconTone]} />
-              <Text variant="hint" tone={C[fit.tone]} numberOfLines={2} style={styles.fitText}>
-                {fit.text}
-              </Text>
-            </View>
-          ) : null}
+            <View
+              style={[
+                styles.foot,
+                { flexDirection: rtl ? 'row-reverse' : 'row' },
+                // Room for the "+" that sits over this corner — beside the
+                // price, and tall enough that it never reaches up into the name.
+                quickAdd && styles.footWithAdd,
+                quickAdd && (rtl ? { paddingLeft: Tap.min + Spacing.two } : { paddingRight: Tap.min + Spacing.two }),
+              ]}
+            >
+              <Price value={product.price} compareAt={product.compareAtPrice} />
 
-          <View
-            style={[
-              styles.foot,
-              { flexDirection: rtl ? 'row-reverse' : 'row' },
-              // Room for the "+" that sits over this corner — beside the
-              // price, and tall enough that it never reaches up into the name.
-              quickAdd && styles.footWithAdd,
-              quickAdd && (rtl ? { paddingLeft: Tap.min + Spacing.two } : { paddingRight: Tap.min + Spacing.two }),
-            ]}
-          >
-            <Price value={product.price} compareAt={product.compareAtPrice} />
-
-            <View style={[styles.stock, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-              <Feather name={stock.icon} size={IconSize.small} color={C[stock.tone]} />
-              <Text variant="hint" tone={C[stock.tone]} numberOfLines={1}>
-                {/* A count, never urgency. "il ne reste que 2, dépêchez-vous"
-                    is the thing this project does not do; the shop's own
-                    low-stock threshold decides when the number is worth
-                    printing at all. */}
-                {stockLine}
-              </Text>
+              <View style={[styles.stock, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                <Feather name={stock.icon} size={IconSize.small} color={C[stock.tone]} />
+                <Text variant="hint" tone={C[stock.tone]} numberOfLines={1}>
+                  {/* A count, never urgency. "il ne reste que 2, dépêchez-vous"
+                      is the thing this project does not do; the shop's own
+                      low-stock threshold decides when the number is worth
+                      printing at all. */}
+                  {stockLine}
+                </Text>
+              </View>
             </View>
           </View>
-        </View>
-      </Pressable>
+        </PressScale>
+      </ZoomLink>
 
       {quickAdd ? (
         <Pressable

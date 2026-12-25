@@ -2,7 +2,6 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, {
-  Easing,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
@@ -17,30 +16,31 @@ import { Text } from '@/components/ui/text';
 import { Brand, familyFor, Spacing, ZIndex } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Ease, Spring, timed } from '@/lib/motion';
 import { useAccount } from '@/store/account';
 
 /**
  * The moment of signing in or out, drawn over the whole app.
  *
- * The shop's navy washes in, a disc springs up in the middle with a ring
- * opening out behind it — gold with a tick and "Bienvenue, Prénom" on the
- * way in, white with the door icon and "À bientôt" on the way out — and the
- * navy lifts away onto the screen the app has moved to underneath. About a
+ * The page's own ground washes in, a disc springs up in the middle with a
+ * ring opening out behind it — gold with a tick and "Bienvenue, Prénom" on
+ * the way in, dark with the door icon and "À bientôt" on the way out — and
+ * the ground lifts away onto the screen the app has moved to underneath. About a
  * second and a half; it never takes a tap, so nothing waits on it. With
  * reduced motion on, the same words simply fade in and out.
  *
  * It reads `moment` from the account store, which only a sign-in, sign-up
  * or sign-out sets — never the quiet check of a saved session at launch.
  */
-const IN_MS = 220;
+const IN_MS = 260;
 const HOLD_MS = 950;
-const OUT_MS = 320;
+const OUT_MS = 380;
 
 export function AuthMoment() {
   const moment = useAccount((s) => s.moment);
   const clear = useAccount((s) => s.clearMoment);
   const { t, rtl } = useI18n();
-  const { C, dark } = useTheme();
+  const { C } = useTheme();
   const reduce = useReducedMotion();
 
   const wash = useSharedValue(0);
@@ -53,12 +53,12 @@ export function AuthMoment() {
     const text = moment.kind === 'in' ? t('auth.welcome', { name: moment.name }) : t('auth.seeYou');
     AccessibilityInfo.announceForAccessibility(text);
 
-    // The store keeps the moment until the navy has lifted, so the words
+    // The store keeps the moment until the ground has lifted, so the words
     // never vanish before it does.
     const done = () => clear();
     wash.value = withSequence(
-      withTiming(1, { duration: IN_MS, easing: Easing.out(Easing.quad) }),
-      withDelay(HOLD_MS, withTiming(0, { duration: OUT_MS, easing: Easing.in(Easing.quad) }, (fin) => fin && runOnJS(done)())),
+      withTiming(1, { duration: IN_MS, easing: Ease.settle }),
+      withDelay(HOLD_MS, withTiming(0, { duration: OUT_MS, easing: Ease.inOut }, (fin) => fin && runOnJS(done)())),
     );
     if (reduce) {
       pop.value = 1;
@@ -69,9 +69,9 @@ export function AuthMoment() {
     pop.value = 0;
     ring.value = 0;
     words.value = 0;
-    pop.value = withDelay(IN_MS * 0.6, withSpring(1, { damping: 11, stiffness: 180, mass: 0.8 }));
-    ring.value = withDelay(IN_MS, withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }));
-    words.value = withDelay(IN_MS + 120, withTiming(1, { duration: 320, easing: Easing.out(Easing.cubic) }));
+    pop.value = withDelay(IN_MS * 0.6, withSpring(1, Spring.bouncy));
+    ring.value = withDelay(IN_MS, withTiming(1, timed(1000)));
+    words.value = withDelay(IN_MS + 120, withTiming(1, timed(520)));
     // `at` makes a second sign-in in a row a new moment; t and clear are stable enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [moment?.at]);
@@ -92,8 +92,8 @@ export function AuthMoment() {
 
   if (!moment) return null;
   const signedIn = moment.kind === 'in';
-  const accent = signedIn ? Brand.gold500 : Brand.white;
-  const veil = { backgroundColor: dark ? 'rgba(0,0,0,0.92)' : 'rgba(8,22,51,0.94)' };
+  const accent = signedIn ? C.accent : C.ink;
+  const veil = { backgroundColor: C.veilSolid };
 
   return (
     <Animated.View pointerEvents="none" style={[styles.wash, veil, washStyle]} testID="auth-moment">
@@ -103,16 +103,16 @@ export function AuthMoment() {
           <Feather
             name={signedIn ? 'check' : 'log-out'}
             size={40}
-            color={Brand.navy950}
+            color={signedIn ? C.onAccent : C.onInk}
             style={!signedIn && rtl ? { transform: [{ scaleX: -1 }] } : undefined}
           />
         </Animated.View>
       </View>
       <Animated.View style={[styles.words, wordsStyle]}>
-        <Text style={[styles.title, { fontFamily: familyFor('display', rtl) }]} numberOfLines={2}>
+        <Text style={[styles.title, { fontFamily: familyFor('headingStrong', rtl), color: C.text }]} numberOfLines={2}>
           {signedIn ? t('auth.welcome', { name: moment.name }) : t('auth.seeYou')}
         </Text>
-        <Text style={[styles.body, { fontFamily: familyFor('body', rtl), color: C.onDarkMuted }]} numberOfLines={2}>
+        <Text style={[styles.body, { fontFamily: familyFor('body', rtl), color: C.textMuted }]} numberOfLines={2}>
           {signedIn ? t('auth.momentIn') : t('auth.signedOut')}
         </Text>
       </Animated.View>

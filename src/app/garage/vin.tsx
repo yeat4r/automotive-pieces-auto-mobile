@@ -16,6 +16,7 @@ import { useSaveVehicle } from '@/hooks/use-save-vehicle';
 import { CarteGrise } from '@/illustrations/carte-grise';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { Spring } from '@/lib/motion';
 import { track } from '@/services/analytics';
 
 /** 17 characters; I, O and Q never appear in a VIN, so they are refused as typed. */
@@ -131,7 +132,7 @@ export default function VinScreen() {
           ) : null}
 
           {found?.make ? (
-            <Animated.View entering={FadeInDown.duration(220).reduceMotion(ReduceMotion.System)}>
+            <Animated.View entering={FadeInDown.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System)}>
               <VinResult
                 answer={found}
                 onEngine={(model, engine) =>

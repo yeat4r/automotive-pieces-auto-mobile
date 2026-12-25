@@ -1,12 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Spring } from '@/lib/motion';
 import { roadShare, roadSvg } from '@/lib/dashboard-art';
 
 const PUCK = 30;
@@ -24,7 +25,7 @@ export function OrderRoad({ step, steps, icon = 'truck' }: { step: number; steps
   const along = useSharedValue(0);
   const share = roadShare(step, steps);
   useEffect(() => {
-    along.set(withDelay(120, withTiming(share, { duration: 900, easing: Easing.inOut(Easing.cubic), reduceMotion: ReduceMotion.System })));
+    along.set(withDelay(160, withSpring(share, Spring.travel)));
   }, [along, share]);
   const travel = Math.max(0, width - PUCK);
   const truck = useAnimatedStyle(() => ({ transform: [{ translateX: (rtl ? 1 - along.get() : along.get()) * travel }] }));

@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring } from 'react-native-reanimated';
 
 import { Brand } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Spring } from '@/lib/motion';
 
 const PUCK = 32;
 const LANE = 8;
@@ -33,10 +34,10 @@ export function DeliveryRoad({ share }: { share: number }) {
     along.set(
       withDelay(
         100,
-        withTiming(to, { duration: 850, easing: Easing.inOut(Easing.cubic), reduceMotion: ReduceMotion.System }, (done) => {
+        withSpring(to, Spring.travel, (done) => {
           if (!done || to < 1) return;
           runOnJS(setThere)(true);
-          cheer.set(withSequence(withTiming(1.24, { duration: 140, reduceMotion: ReduceMotion.System }), withSpring(1, { damping: 7, stiffness: 190, reduceMotion: ReduceMotion.System })));
+          cheer.set(withSequence(withSpring(1.22, Spring.press), withSpring(1, Spring.bouncy)));
         }),
       ),
     );
@@ -44,7 +45,8 @@ export function DeliveryRoad({ share }: { share: number }) {
   const travel = Math.max(0, width - PUCK);
   const flip = rtl ? -1 : 1;
   const truck = useAnimatedStyle(() => ({ transform: [{ translateX: flip * along.get() * travel }, { scale: cheer.get() }] }));
-  const lane = useAnimatedStyle(() => ({ width: along.get() * travel + PUCK / 2 }));
+  // Slid out from under the truck rather than stretched: nothing is laid out again on the way.
+  const lane = useAnimatedStyle(() => ({ transform: [{ translateX: flip * (along.get() - 1) * travel }] }));
   const end = rtl ? { left: 0 } : { right: 0 };
   const start = rtl ? { right: 0 } : { left: 0 };
   return (
@@ -52,12 +54,14 @@ export function DeliveryRoad({ share }: { share: number }) {
       {width ? (
         <>
           <View style={styles.rest} />
-          <Animated.View style={[styles.done, start, lane]} />
+          <View style={styles.lane}>
+            <Animated.View style={[styles.done, start, { width: travel + PUCK / 2 }, lane]} />
+          </View>
           <View style={[styles.puck, styles.goal, end]}>
             <Feather name="gift" size={15} color={C.textMuted} />
           </View>
           <Animated.View style={[styles.puck, styles.truck, start, truck]}>
-            <Feather name={there ? 'gift' : 'truck'} size={16} color={Brand.navy950} style={rtl && !there ? { transform: [{ scaleX: -1 }] } : undefined} />
+            <Feather name={there ? 'gift' : 'truck'} size={16} color={C.onAccent} style={rtl && !there ? { transform: [{ scaleX: -1 }] } : undefined} />
           </Animated.View>
         </>
       ) : null}
@@ -68,6 +72,7 @@ export function DeliveryRoad({ share }: { share: number }) {
 const useStyles = themed(({ C, shadow }) => ({
   road: { height: PUCK, justifyContent: 'center' },
   rest: { height: LANE, marginHorizontal: PUCK / 2, borderRadius: LANE / 2, backgroundColor: C.surfacePressed },
+  lane: { position: 'absolute', left: 0, right: 0, height: LANE, borderRadius: LANE / 2, overflow: 'hidden' },
   done: { position: 'absolute', height: LANE, borderRadius: LANE / 2, backgroundColor: Brand.gold500 },
   puck: { position: 'absolute', top: 0, width: PUCK, height: PUCK, borderRadius: PUCK / 2, alignItems: 'center', justifyContent: 'center' },
   goal: { backgroundColor: C.surface, borderWidth: 2, borderColor: C.surfacePressed },

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { Motion } from '@/constants/theme';
+import { Spring } from '@/lib/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -32,19 +32,18 @@ export function PressScale({
   // Tracked here rather than through Pressable's style callback: an animated
   // component's style must be a value, not a function.
   const [pressed, setPressed] = useState(false);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const spring = { ...Motion.spring, reduceMotion: ReduceMotion.System };
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   return (
     <AnimatedPressable
       {...rest}
       onPressIn={(e) => {
-        scale.set(withSpring(scaleTo, spring));
+        scale.set(withSpring(scaleTo, Spring.press));
         setPressed(true);
         rest.onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.set(withSpring(1, spring));
+        scale.set(withSpring(1, Spring.snappy));
         setPressed(false);
         rest.onPressOut?.(e);
       }}

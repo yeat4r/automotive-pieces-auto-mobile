@@ -2,18 +2,20 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, Extrapolation, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ProductDetail } from '@/api/product';
 import { PartImage } from '@/components/ui/part-image';
 import { Text } from '@/components/ui/text';
 import { Veil } from '@/components/ui/veil';
+import { ZOOMS, ZoomTo } from '@/components/ui/zoom';
 import { API_BASE_URL } from '@/constants/config';
 import { Brand, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
+import { Spring } from '@/lib/motion';
 
 /** The header the page runs under, below the clock: UIKit's bar, Material's, and the browser's. */
 const HEADER = Platform.select({ ios: 44, android: 56, default: 64 });
@@ -51,15 +53,16 @@ export function ProductStage({ product, y, children }: { product: ProductDetail 
   const { top, height } = useStage();
   const photos = Boolean(product?.gallery.length);
 
-  const come = useSharedValue(0);
+  // Where the system brings the part here itself, it is already in its place.
+  const come = useSharedValue(ZOOMS ? 1 : 0);
   useEffect(() => {
-    come.set(withTiming(1, { duration: 520, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
+    come.set(withSpring(1, Spring.travel));
   }, [come]);
   const back = useAnimatedStyle(() => ({ transform: [{ translateY: Math.min(0, y.get()) }] }));
   const part = useAnimatedStyle(() => {
     const p = y.get();
     return {
-      opacity: come.get() * interpolate(p, [ROOM * 0.35, ROOM * 1.15], [1, 0], Extrapolation.CLAMP),
+      opacity: Math.min(1, come.get() * 1.6) * interpolate(p, [ROOM * 0.35, ROOM * 1.15], [1, 0], Extrapolation.CLAMP),
       transform: [
         { translateY: p > 0 ? p * 0.42 : p * 0.5 },
         { scale: (0.9 + come.get() * 0.1) * interpolate(p, [-240, 0, ROOM], [1.3, 1, 0.82], Extrapolation.CLAMP) },
@@ -73,7 +76,7 @@ export function ProductStage({ product, y, children }: { product: ProductDetail 
       <View style={[styles.column, { paddingTop: top + Spacing.one }]}>
         <View style={{ height: CAR - Spacing.one }}>{children}</View>
         <Animated.View style={[styles.room, part]}>
-          {product ? <Gallery product={product} /> : null}
+          <ZoomTo style={styles.target}>{product ? <Gallery product={product} /> : null}</ZoomTo>
         </Animated.View>
       </View>
     </View>
@@ -192,7 +195,8 @@ const useStyles = themed(({ C }) => ({
   } as object,
   white: { backgroundColor: C.plate, backgroundImage: 'none' } as object,
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
-  room: { height: ROOM, alignItems: 'center', justifyContent: 'center' },
+  room: { height: ROOM },
+  target: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   drawing: { alignItems: 'center', justifyContent: 'center' },
   photos: { height: ROOM - Spacing.three, borderRadius: Radius.card, backgroundColor: C.plate, overflow: 'hidden' },
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, paddingTop: Spacing.two },

@@ -1,6 +1,7 @@
 /**
- * The shop's tokens: type, space, depth, motion — and its colours, which are
- * written in `palette.ts` and handed on from here.
+ * The shop's tokens: type, space, depth — and its colours, which are written
+ * in `palette.ts` and handed on from here. How things move is in
+ * `lib/motion.ts`.
  *
  * Lifted from the website's globals.css, the reference for both:
  * automotive-pieces-auto.vercel.app.
@@ -275,27 +276,6 @@ export const IconSize = {
   large: 20,
   /** Inside a soft square on a card. */
   feature: 22,
-} as const;
-
-/**
- * Motion.
- *
- * Fast, and fewer options than a design system usually ships, because motion
- * here is information rather than decoration: it says where a thing came from
- * and whether a tap registered. Anything above `slow` on a phone reads as the
- * app hesitating.
- *
- * `press` is deliberately near-instant. The one thing a tap must never do is
- * look dead, and a 200ms fade-in on a pressed state is long enough to feel
- * like lag on a mid-range Android.
- */
-export const Motion = {
-  press: 80,
-  fast: 140,
-  normal: 220,
-  slow: 320,
-  /** A sheet or a screen arriving. Slightly overshooting, never bouncy. */
-  spring: { damping: 22, stiffness: 240, mass: 0.9 },
 } as const;
 
 /**

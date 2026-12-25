@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing, Tap, ZIndex } from '@/constants/theme';
+import { Spring } from '@/lib/motion';
 import { Veil } from './veil';
 
 /** What the dock takes from the top of the screen, under the clock. */
@@ -36,7 +37,7 @@ export function Dock({ y, at, onDocked, children }: { y: SharedValue<number>; at
       if (now === before || (before === null && !now)) return;
       runOnJS(settle)(now);
       down.set(
-        withTiming(now ? 1 : 0, { duration: now ? 240 : 160, easing: now ? Easing.out(Easing.cubic) : Easing.in(Easing.quad), reduceMotion: ReduceMotion.System }, (done) => {
+        withSpring(now ? 1 : 0, now ? Spring.smooth : Spring.leave, (done) => {
           if (done && !now) runOnJS(gone)();
         }),
       );

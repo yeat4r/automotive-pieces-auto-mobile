@@ -8,6 +8,7 @@ import { SYSTEM_TAB_BAR, tabBarFootprint } from '@/components/tab-bar';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, TabBarHeight, Tap, ZIndex } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Ease, Spring } from '@/lib/motion';
 import { useToast } from '@/store/toast';
 import { Text } from './text';
 
@@ -51,8 +52,8 @@ export function ToastHost() {
     <View pointerEvents="box-none" style={[styles.layer, { bottom: (SYSTEM_TAB_BAR ? insets.bottom + TabBarHeight : tabBarFootprint(insets.bottom)) + Spacing.two }]}>
       <Animated.View
         key={toast.id}
-        entering={FadeInDown.duration(180).reduceMotion(ReduceMotion.System)}
-        exiting={FadeOutDown.duration(140).reduceMotion(ReduceMotion.System)}
+        entering={FadeInDown.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}
+        exiting={FadeOutDown.duration(200).easing(Ease.leave).reduceMotion(ReduceMotion.System)}
         accessibilityLiveRegion="polite"
         style={[
           styles.toast,

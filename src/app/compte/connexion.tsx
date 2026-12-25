@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -10,12 +10,14 @@ import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { PhoneSignIn } from '@/components/phone-sign-in';
 import { RoadPhoto } from '@/components/road-photo';
+import { Segmented } from '@/components/ui/segmented';
 import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useKeyboardUp } from '@/hooks/use-keyboard-up';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { Ease, Spring, timed } from '@/lib/motion';
 import { fieldProblem, isEmail, signupProblems, type SignupField } from '@/lib/account';
 import { useAccount } from '@/store/account';
 
@@ -149,26 +151,19 @@ export default function SignInScreen() {
           </Text>
 
           {phoneCode ? (
-            <View style={[styles.switch, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="tablist">
-              {(['phone', 'email'] as const).map((m) => (
-                <Pressable
-                  key={m}
-                  accessibilityRole="tab"
-                  aria-selected={method === m}
-                  onPress={() => {
-                    setChosen(m);
-                    setError(null);
-                    setErrors({});
-                  }}
-                  style={[styles.switchItem, method === m && styles.switchOn]}
-                  testID={`auth-method-${m}`}
-                >
-                  <Text style={[styles.switchText, { fontFamily: familyFor('bodySemi', rtl) }, method === m && styles.switchTextOn]}>
-                    {t(m === 'phone' ? 'auth.byPhone' : 'auth.byEmail')}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            <Segmented
+              testID="auth-method"
+              value={method}
+              onChange={(m) => {
+                setChosen(m);
+                setError(null);
+                setErrors({});
+              }}
+              options={[
+                { key: 'phone', label: t('auth.byPhone') },
+                { key: 'email', label: t('auth.byEmail') },
+              ]}
+            />
           ) : null}
 
           {method === 'phone' ? (
@@ -288,11 +283,11 @@ function Road() {
   const typing = useKeyboardUp();
   const hour = useSharedValue(dark ? 1 : 0);
   useEffect(() => {
-    hour.set(withTiming(dark ? 1 : 0, { duration: 700, reduceMotion: ReduceMotion.System }));
+    hour.set(withTiming(dark ? 1 : 0, timed(900, Ease.inOut)));
   }, [dark, hour]);
   const open = useSharedValue(1);
   useEffect(() => {
-    open.set(withTiming(typing ? 0 : 1, { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
+    open.set(withSpring(typing ? 0 : 1, Spring.smooth));
   }, [typing, open]);
   // The column's own gap closes with it.
   const room = useAnimatedStyle(() => ({ height: ROAD * open.get(), opacity: open.get(), marginBottom: -Spacing.three * (1 - open.get()) }));
@@ -315,7 +310,7 @@ function Link({ label, onPress, rtl }: { label: string; onPress: () => void; rtl
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -327,10 +322,5 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   road: { borderRadius: Radius.sheet, overflow: 'hidden' },
   links: { gap: Spacing.one, alignItems: 'center' },
-  switch: { padding: 4, gap: 4, borderRadius: Radius.pill, backgroundColor: C.surface },
-  switchItem: { flex: 1, minHeight: Tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
-  switchOn: { backgroundColor: C.raised, ...Elevation.resting },
-  switchText: { fontSize: 15, color: C.textMuted },
-  switchTextOn: { color: C.text },
   link: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.two },
 }));

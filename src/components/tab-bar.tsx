@@ -2,9 +2,12 @@ import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { Tabs } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   type SharedValue,
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -22,6 +25,7 @@ import { Brand, familyFor, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
+import { landing, Spring, timed } from '@/lib/motion';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -46,11 +50,16 @@ const SWELL_X = 0.14;
 const SWELL_Y = 0.3;
 /** How much the lens magnifies what it passes over, at full swell. */
 const MAGNIFY = 0.2;
-const SPRING = { damping: 20, stiffness: 260, mass: 0.7 };
+/** A drop of glass: it runs, and gives a little where it stops. */
+const RUN = { ...Spring.smooth, duration: 400, dampingRatio: 0.8 };
 /** The lens's breath: out as it leaves, back into the pill as it lands — about half a second. */
-const SWELL_IN = { duration: 120 };
-const SWELL_OUT = { duration: 280 };
-const LANDING = 160;
+const SWELL_IN = Spring.press;
+const SWELL_OUT = { ...Spring.smooth, duration: 360, dampingRatio: 0.72 };
+const LANDING = 170;
+/** At this many points a frame it is as long and as thin as it gets. */
+const FAST = 26;
+const LONGER = 0.2;
+const THINNER = 0.17;
 /** What the liquid lens calls the bar it slides over. */
 const BAR_BACKDROP = 'tab-bar';
 
@@ -97,15 +106,19 @@ function barLift(insetBottom: number) {
  * a lens: white glass with a rim that catches colour, wider than its slot and
  * taller than the bar, magnifying each tab it passes over. When it lands it
  * shrinks back into the pill. A finger can also take hold of the bar and
- * slide: the lens swells under it, follows it, and the tab it is let go over
- * opens.
+ * slide: the lens swells under it, follows it, and the tab it is thrown at —
+ * or let go over — opens. The faster it runs the longer and thinner it is
+ * drawn, as a drop would be, and it is round again when it stops.
+ *
+ * All of that happens on the phone's drawing thread, the finger included:
+ * the lens keeps up while the app is busy opening the tab it is going to.
  *
  * The bar is glass. On Android 13 and later it is liquid glass
  * (components/liquid), over the open tab's content (components/blur-target):
  * what scrolls under it shows through, softened, and bends at the bar's
  * edge; the lens bends the page, the bar and the tabs it passes over, their
  * colours parting a little at its corners. Android 12 blurs it live, with a
- * line of light along its top edge. Either way a soft navy shadow lies under
+ * line of light along its top edge. Either way a soft shadow lies under
  * it — not the grey slab Android's elevation draws. On the web it is a
  * backdrop blur; on older Androids a near-opaque frost.
  *
@@ -120,10 +133,9 @@ function barLift(insetBottom: number) {
  * The open tab is the lens (shape and place), the icon filling with the
  * shop's gold and the label going bold, and `accessibilityState.selected`
  * for the screen reader — never colour alone. Every label keeps the text's
- * own colour, navy by day and near white by night, on glass that is smoked
- * with it. The
- * springs follow the phone's reduced-motion setting (Reanimated's default),
- * which leaves the lens jumping straight to its tab.
+ * own colour, black by day and near white by night, on glass that is smoked
+ * with it. The springs follow the phone's reduced-motion setting, which
+ * leaves the lens jumping straight to its tab.
  *
  * It floats over the screens. Content scrolls on under it; every tab screen
  * keeps the bar's footprint clear at its end (useTabBarSpace,
@@ -143,31 +155,46 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
   const x = useSharedValue(0);
   // 0 the pill at rest, 1 the lens in flight.
   const grow = useSharedValue(0);
-  const placed = useRef<{ slot: number } | null>(null);
-  const barRef = useRef<HostInstance>(null);
-  const barLeft = useRef(0);
-  const dragging = useRef(false);
+  // How drawn out it is by its own speed.
+  const pull = useSharedValue(0);
   // The tab the sliding lens is over, so each new one is felt once.
-  const over = useRef(-1);
-  // A slide already sent the lens to the tab it opens: the tab change that follows must not send it again.
-  const released = useRef(false);
+  const over = useSharedValue(-1);
+  const placed = useRef<{ slot: number } | null>(null);
+  // While a finger has the lens, and until the tab it was let go over has opened, it goes where the finger said.
+  const held = useRef(false);
+  // When a slide ended: the mouse that made it also clicks the tab it began on, and that is not a tap.
+  const slid = useRef(0);
 
-  const xFor = (v: number) => v * slot + (slot - lensW) / 2;
+  const xFor = (v: number) => {
+    'worklet';
+    return v * slot + (slot - lensW) / 2;
+  };
+
+  useAnimatedReaction(
+    () => x.get(),
+    (now, before) => {
+      if (before === null || now === before) return;
+      const speed = Math.min(1, Math.abs(now - before) / FAST);
+      // Followed rather than copied, and let go the moment nothing moves.
+      pull.set(pull.get() + (speed - pull.get()) * 0.4);
+      pull.set(withDelay(32, withTiming(0, timed(200))));
+    },
+  );
 
   useEffect(() => {
-    if (!slot || dragging.current) return;
+    if (!slot) return;
     const to = xFor(visual);
-    if (released.current) {
-      released.current = false;
+    if (held.current) {
+      held.current = false;
       placed.current = { slot };
       return;
     }
     if (!placed.current || placed.current.slot !== slot) {
       // The first measure — or a turned phone — places the lens; after that it travels.
-      x.value = to;
-    } else if (Math.abs(x.value - to) > 1) {
-      x.value = withSpring(to, SPRING);
-      grow.value = withSequence(withTiming(1, SWELL_IN), withDelay(LANDING, withTiming(0, SWELL_OUT)));
+      x.set(to);
+    } else if (Math.abs(x.get() - to) > 1) {
+      x.set(withSpring(to, RUN));
+      grow.set(withSequence(withSpring(1, SWELL_IN), withDelay(LANDING - 60, withSpring(0, SWELL_OUT))));
     }
     placed.current = { slot };
     // xFor reads slot and lensW, both listed.
@@ -191,109 +218,107 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: TabBarPro
   // when let go is the one that opens. A tap never gets here — the move has
   // to be sideways and further than a wobble before the bar takes it from
   // the tab under the finger.
-  const latest = useRef({ slot, lensW, count, rtl, visual, open });
-  useEffect(() => {
-    latest.current = { slot, lensW, count, rtl, visual, open };
+  const taken = () => {
+    slid.current = Number.MAX_SAFE_INTEGER;
+    feel.grab();
+  };
+  const arrived = (at: number) => {
+    slid.current = Date.now();
+    held.current = at !== visual;
+    if (at !== visual) open(rtl ? count - 1 - at : at);
+  };
+  const pan = usePanGesture({
+    enabled: slot > 0,
+    activeOffsetX: [-10, 10],
+    failOffsetY: [-16, 16],
+    onActivate: () => {
+      over.set(visual);
+      grow.set(withSpring(1, SWELL_IN));
+      runOnJS(taken)();
+    },
+    onUpdate: (e) => {
+      x.set(Math.max(-4, Math.min(count * slot - lensW + 4, e.x - lensW / 2)));
+      const under = Math.max(0, Math.min(count - 1, Math.floor(e.x / slot)));
+      if (under === over.get()) return;
+      over.set(under);
+      runOnJS(feel.glide)();
+    },
+    onDeactivate: (e) => {
+      // Where the throw would take it, one tab further than the finger at most.
+      const here = Math.max(0, Math.min(count - 1, Math.floor(e.x / slot)));
+      const there = Math.round((landing(x.get(), e.velocityX * 0.5) - (slot - lensW) / 2) / slot);
+      const at = Math.max(0, Math.min(count - 1, Math.max(here - 1, Math.min(here + 1, there))));
+      x.set(withSpring(xFor(at), { ...RUN, velocity: e.velocityX }));
+      grow.set(withDelay(LANDING, withSpring(0, SWELL_OUT)));
+      runOnJS(arrived)(at);
+    },
   });
-  const pan = useMemo(() => {
-    const release = () => {
-      dragging.current = false;
-      const { slot: s, lensW: w, count: n, rtl: r, visual: v, open: go } = latest.current;
-      grow.set(withDelay(LANDING, withTiming(0, SWELL_OUT)));
-      if (!s) return;
-      const over = Math.max(0, Math.min(n - 1, Math.round((x.get() + w / 2 - s / 2) / s)));
-      x.set(withSpring(over * s + (s - w) / 2, SPRING));
-      if (over !== v) {
-        released.current = true;
-        go(r ? n - 1 - over : over);
-      }
-    };
-    // The handlers run on touches, never during render; the compiler cannot tell.
-    // eslint-disable-next-line react-hooks/refs
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderGrant: () => {
-        dragging.current = true;
-        over.current = latest.current.visual;
-        feel.grab();
-        barRef.current?.measureInWindow((left) => {
-          barLeft.current = left;
-        });
-        grow.set(withTiming(1, SWELL_IN));
-      },
-      onPanResponderMove: (_, g) => {
-        const { slot: s, lensW: w, count: n } = latest.current;
-        if (!s) return;
-        const centre = g.moveX - barLeft.current;
-        x.set(Math.max(-4, Math.min(n * s - w + 4, centre - w / 2)));
-        const under = Math.max(0, Math.min(n - 1, Math.floor(centre / s)));
-        if (under !== over.current) {
-          over.current = under;
-          feel.glide();
-        }
-      },
-      onPanResponderRelease: () => release(),
-      onPanResponderTerminate: () => release(),
-      onPanResponderTerminationRequest: () => false,
-    });
-    // The handlers read everything that changes through `latest`.
-  }, [x, grow]);
 
   const lens = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { scaleX: 1 + SWELL_X * grow.value }, { scaleY: 1 + SWELL_Y * grow.value }],
+    transform: [
+      { translateX: x.get() },
+      { scaleX: 1 + (SWELL_X + LONGER * pull.get()) * grow.get() },
+      { scaleY: 1 + (SWELL_Y - THINNER * pull.get()) * grow.get() },
+    ],
   }));
-  const pillFill = useAnimatedStyle(() => ({ opacity: 1 - grow.value }));
-  const glass = useAnimatedStyle(() => ({ opacity: grow.value }));
+  const pillFill = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, 1 - grow.get())) }));
+  const glass = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, grow.get())) }));
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: barLift(insets.bottom), paddingHorizontal: screen.width < NARROW ? Spacing.three : SIDE }]}>
       <View pointerEvents="box-none" style={styles.line}>
-        <View ref={barRef} style={styles.bar} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          <Surface>
-            <Skin />
-            {width ? (
+        <GestureHandlerRootView style={styles.hold}>
+          <View style={styles.bar} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+            <Surface>
+              <Skin />
+              {width ? (
+                <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
+                  <Animated.View style={[StyleSheet.absoluteFill, styles.pill, pillFill]} />
+                  {LIQUID ? null : (
+                    <Animated.View style={[StyleSheet.absoluteFill, glass]}>
+                      <Lens width={lensW} />
+                    </Animated.View>
+                  )}
+                </Animated.View>
+              ) : null}
+              <GestureDetector gesture={pan} touchAction="pan-y">
+                <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                  {state.routes.map((route, index) => {
+                    const { options } = descriptors[route.key];
+                    const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : (options.title ?? route.name);
+                    return (
+                      <Tab
+                        key={route.key}
+                        label={label}
+                        accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+                        testID={options.tabBarButtonTestID}
+                        focused={state.index === index}
+                        badge={options.tabBarBadge}
+                        icon={options.tabBarIcon}
+                        place={rtl ? count - 1 - index : index}
+                        slot={slot}
+                        lensW={lensW}
+                        x={x}
+                        grow={grow}
+                        rtl={rtl}
+                        onPress={() => {
+                          if (Date.now() - slid.current > 300) open(index);
+                        }}
+                        onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
+                      />
+                    );
+                  })}
+                </View>
+              </GestureDetector>
+            </Surface>
+            {LIQUID && width ? (
               <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
-                <Animated.View style={[StyleSheet.absoluteFill, styles.pill, pillFill]} />
-                {LIQUID ? null : (
-                  <Animated.View style={[StyleSheet.absoluteFill, glass]}>
-                    <Lens width={lensW} />
-                  </Animated.View>
-                )}
+                <Animated.View style={[StyleSheet.absoluteFill, styles.lensShadow, glass]} />
+                <LiquidLens />
               </Animated.View>
             ) : null}
-            <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]} {...pan.panHandlers}>
-              {state.routes.map((route, index) => {
-                const { options } = descriptors[route.key];
-                const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : (options.title ?? route.name);
-                return (
-                  <Tab
-                    key={route.key}
-                    label={label}
-                    accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-                    testID={options.tabBarButtonTestID}
-                    focused={state.index === index}
-                    badge={options.tabBarBadge}
-                    icon={options.tabBarIcon}
-                    place={rtl ? count - 1 - index : index}
-                    slot={slot}
-                    lensW={lensW}
-                    x={x}
-                    grow={grow}
-                    rtl={rtl}
-                    onPress={() => open(index)}
-                    onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
-                  />
-                );
-              })}
-            </View>
-          </Surface>
-          {LIQUID && width ? (
-            <Animated.View pointerEvents="none" style={[styles.lens, { width: lensW }, lens]}>
-              <Animated.View style={[StyleSheet.absoluteFill, styles.lensShadow, glass]} />
-              <LiquidLens />
-            </Animated.View>
-          ) : null}
-        </View>
+          </View>
+        </GestureHandlerRootView>
       </View>
     </View>
   );
@@ -335,9 +360,9 @@ function Tab({
   const styles = useStyles();
   const magnified = useAnimatedStyle(() => {
     if (!slot) return {};
-    const under = Math.max(0, 1 - Math.abs(x.value + lensW / 2 - (place * slot + slot / 2)) / slot);
+    const under = Math.max(0, 1 - Math.abs(x.get() + lensW / 2 - (place * slot + slot / 2)) / slot);
     return {
-      transform: [{ scale: 1 + under * MAGNIFY * grow.value }],
+      transform: [{ scale: 1 + under * MAGNIFY * Math.max(0, grow.get()) }],
     };
   });
 
@@ -500,14 +525,14 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     alignSelf: 'center',
     alignItems: 'center',
   },
+  hold: { flex: 1 },
   bar: {
-    flex: 1,
     height: BAR,
     borderRadius: BAR / 2,
     // Android's elevation is a grey slab that shows through glass; a box
     // shadow is drawn outside the bar only, soft and navy, as on iOS.
     ...(Platform.OS === 'android'
-      ? ({ boxShadow: dark ? '0 10px 28px rgba(0,0,0,0.5)' : '0 10px 28px rgba(3,10,26,0.16), 0 2px 6px rgba(3,10,26,0.08)' } as object)
+      ? ({ boxShadow: dark ? '0 10px 28px rgba(0,0,0,0.5)' : '0 10px 28px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.05)' } as object)
       : shadow(8, 24, 0.12)),
   },
   glassClip: { borderRadius: BAR / 2, overflow: 'hidden' },
@@ -519,7 +544,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.85)',
     backgroundColor: dark ? 'rgba(20,20,22,0.42)' : 'rgba(255,255,255,0.18)',
-    boxShadow: dark ? `inset 0 1px 0 ${C.glassShine}` : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(15,35,82,0.06)',
+    boxShadow: dark ? `inset 0 1px 0 ${C.glassShine}` : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(0,0,0,0.04)',
   } as object,
   frost: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -529,29 +554,29 @@ const useStyles = themed(({ C, dark, shadow }) => ({
           backgroundColor: C.glass,
           backdropFilter: 'blur(22px) saturate(180%)',
           WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-          boxShadow: `0 8px 28px ${dark ? 'rgba(0,0,0,0.5)' : 'rgba(8,22,51,0.14)'}, inset 0 1px 0 ${C.glassShine}`,
+          boxShadow: `0 8px 28px ${dark ? 'rgba(0,0,0,0.5)' : 'rgba(0,0,0,0.1)'}, inset 0 1px 0 ${C.glassShine}`,
         } as object)
       : ({ backgroundColor: C.glassSolid, boxShadow: `inset 0 1px 0 ${C.glassShine}` } as object)),
   },
   lens: { position: 'absolute', top: INSET, left: 0, height: PILL_H },
-  pill: { borderRadius: PILL_H / 2, backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(15,35,82,0.08)' },
-  lensShadow: { borderRadius: PILL_H / 2, boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object,
+  pill: { borderRadius: PILL_H / 2, backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.07)' },
+  lensShadow: { borderRadius: PILL_H / 2, boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08)' } as object,
   lensGlass: {
     ...(Platform.OS === 'web'
       ? ({
           backgroundColor: dark ? 'rgba(120,120,128,0.42)' : 'rgba(255,255,255,0.62)',
           backdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           WebkitBackdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
-          boxShadow: dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(8,22,51,0.16), 0 1px 3px rgba(8,22,51,0.10), inset 0 -3px 8px rgba(15,35,82,0.05)',
+          boxShadow: dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.08), inset 0 -3px 8px rgba(0,0,0,0.03)',
         } as object)
       : {
           // A box shadow, not elevation: it fades with the lens, and is
           // drawn outside it only.
           backgroundColor: C.raised,
           borderWidth: StyleSheet.hairlineWidth,
-          borderColor: dark ? C.glassRim : 'rgba(15,35,82,0.12)',
+          borderColor: dark ? C.glassRim : 'rgba(0,0,0,0.1)',
           ...(Platform.OS === 'android'
-            ? ({ boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object)
+            ? ({ boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08)' } as object)
             : shadow(6, 14, 0.16)),
         }),
   },

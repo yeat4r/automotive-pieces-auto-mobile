@@ -1,9 +1,10 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { Border, Brand, familyFor, Radius, Spacing, Tap, Type, type ThemeColor } from '@/constants/theme';
+import { Brand, familyFor, Radius, Spacing, Tap, Type, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { PressScale } from './press-scale';
 import { Text } from './text';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'whatsapp';
@@ -11,12 +12,13 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'whatsapp';
 /**
  * The shop has three buttons and one of them is gold.
  *
- * `primary` is a gold fill with navy text on it. That is the only place gold
+ * `primary` is a gold fill with black text on it. That is the only place gold
  * is allowed: `gold-500` on white measures 2.09:1 and fails WCAG AA for text,
  * which the website found out the hard way, so there is no gold-text variant
  * here to reach for by mistake.
  *
- * `secondary` is a navy outline.
+ * `secondary` is a quiet grey with the page's own ink: the other thing one
+ * could do, without a line round it.
  *
  * `danger` is a red fill with white text, copied from the website's own
  * destructive buttons (`bg-red-600 … text-white`). It exists because the
@@ -68,10 +70,10 @@ export function Button({
   const pressedFill = usePressed();
   const { rtl } = useI18n();
   const ink = C[LABEL[variant]];
-  const ripple = variant === 'secondary' ? C.ripple : variant === 'primary' ? 'rgba(8,22,51,0.12)' : 'rgba(255,255,255,0.2)';
+  const ripple = variant === 'secondary' ? C.ripple : variant === 'primary' ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.2)';
 
   return (
-    <Pressable
+    <PressScale
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -80,16 +82,12 @@ export function Button({
       onPress={onPress}
       // Android's own answer to a touch, spreading from the finger, inside the button's corners.
       android_ripple={{ color: ripple, foreground: true }}
-      style={({ pressed }) => [
-        styles.base,
-        fill[variant],
-        // Pressed is a darkening rather than an opacity fade: fading the
-        // whole button takes the label down with it and the press reads as
-        // the button going away.
-        pressed && pressedFill[variant],
-        disabled && styles.disabled,
-        style,
-      ]}
+      style={[styles.base, fill[variant], disabled && styles.disabled, style]}
+      // Pressed, it gives a little and darkens, rather than fades: fading the
+      // whole button takes the label down with it, and the press reads as the
+      // button going away.
+      pressedStyle={pressedFill[variant]}
+      scaleTo={0.975}
     >
       <View style={[styles.inner, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
         {loading ? (
@@ -112,20 +110,20 @@ export function Button({
           {label}
         </Text>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
 const useFill = themed(({ C }) => ({
   primary: { backgroundColor: C.accent },
-  secondary: { borderWidth: Border.selected, borderColor: C.text, backgroundColor: C.card },
+  secondary: { backgroundColor: C.button },
   danger: { backgroundColor: C.dangerFill },
   whatsapp: { backgroundColor: Brand.green700 },
 }));
 
 const usePressed = themed(({ C }) => ({
   primary: { backgroundColor: C.accentPressed },
-  secondary: { backgroundColor: C.surface },
+  secondary: { backgroundColor: C.buttonPressed },
   danger: { backgroundColor: C.dangerPressed },
   whatsapp: { backgroundColor: Brand.green800 },
 }));

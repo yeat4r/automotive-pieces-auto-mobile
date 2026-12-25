@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { familyFor, MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { Spring } from '@/lib/motion';
 import { Text } from './text';
 
 /**
@@ -48,7 +49,7 @@ export function SpotlightCard({
 
   const come = useSharedValue(0);
   useEffect(() => {
-    come.set(withDelay(80, withTiming(1, { duration: 720, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System })));
+    come.set(withDelay(80, withSpring(1, Spring.travel)));
   }, [come]);
   const side = rtl ? -1 : 1;
   const settle = useAnimatedStyle(() => ({

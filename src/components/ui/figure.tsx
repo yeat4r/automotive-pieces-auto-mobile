@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
-import Animated, { Easing, interpolate, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
+import { timed } from '@/lib/motion';
 import { Text } from './text';
 
 /** Figures all the same width, so the others stand still while one turns. */
 const TABULAR = { fontVariant: ['tabular-nums' as const], writingDirection: 'ltr' as const };
-const TURN = 420;
+const TURN = 560;
 
 /**
  * A figure that turns over to its new value, as a mileage counter does: the
@@ -16,7 +17,7 @@ const TURN = 420;
  *
  * At rest it is one plain line of text, which is what a screen reader and a
  * customer copying a price find; the rolling digits are drawn over it for
- * less than half a second and are then gone. With reduced motion it simply
+ * about half a second and are then gone. With reduced motion it simply
  * changes.
  */
 export function Figure({ text, style, align = 'left', testID }: { text: string; style?: StyleProp<TextStyle>; align?: 'left' | 'right' | 'center'; testID?: string }) {
@@ -44,7 +45,7 @@ function Rolling({ from, to, style, align, onEnd }: { from: string; to: string; 
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(
-      withTiming(1, { duration: TURN, easing: Easing.linear, reduceMotion: ReduceMotion.System }, (done) => {
+      withTiming(1, timed(TURN, Easing.linear), (done) => {
         if (done) runOnJS(onEnd)();
       }),
     );
@@ -74,7 +75,7 @@ function Cell({ was, is, place, up, progress, style }: { was: string; is: string
   const eased = (p: number) => {
     'worklet';
     const t = interpolate(p, [start, start + 0.58], [0, 1], 'clamp');
-    return 1 - (1 - t) ** 3;
+    return 1 - (1 - t) ** 4;
   };
   const arriving = useAnimatedStyle(() => {
     const p = eased(progress.get());

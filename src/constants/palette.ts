@@ -97,6 +97,9 @@ const day = {
   surfacePressed: '#e4e4e8',
   /** What stands on a surface: a disc behind an icon, a thumb in a switch. White by day, a step up by night. */
   raised: Brand.white,
+  /** The second of two buttons: a grey that shows on the page and on a card alike. */
+  button: '#e9e9ed',
+  buttonPressed: '#dcdce1',
   /** A hairline between two rows, the edge of a field. Never round a card: a card is its own colour and its shadow. */
   border: '#e5e5ea',
   /** What is dark at any hour: a message at the foot of the screen, an avatar. White words on it. */
@@ -218,6 +221,8 @@ const night: Palette = {
   surface: '#2f2f31',
   surfacePressed: '#3a3a3c',
   raised: '#404043',
+  button: '#333335',
+  buttonPressed: '#454548',
   border: '#343436',
   slab: '#2f2f31',
   slabPressed: '#404043',
