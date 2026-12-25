@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-nativ
 
 import { Brand, familyFor, Radius, Spacing, Tap, Type, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
-import { useI18n } from '@/i18n/provider';
+import { useMaybeI18n } from '@/i18n/provider';
 import { PressScale } from './press-scale';
 import { Text } from './text';
 
@@ -68,7 +68,7 @@ export function Button({
   const { C } = useTheme();
   const fill = useFill();
   const pressedFill = usePressed();
-  const { rtl } = useI18n();
+  const rtl = useMaybeI18n()?.rtl ?? false;
   const ink = C[LABEL[variant]];
   const ripple = variant === 'secondary' ? C.ripple : variant === 'primary' ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.2)';
 

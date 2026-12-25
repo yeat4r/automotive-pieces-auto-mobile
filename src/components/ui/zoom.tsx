@@ -1,6 +1,6 @@
 import { Link, useRouter, type Href } from 'expo-router';
 import { cloneElement, type ReactElement } from 'react';
-import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
  * From iOS 18 the system itself takes a tile to its page: the picture that
@@ -10,13 +10,18 @@ import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
  */
 export const ZOOMS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Version), 10) >= 18;
 
-/** Makes one pressable card the way into `href`. */
-export function ZoomLink({ href, children }: { href: Href; children: ReactElement<{ onPress?: () => void; role?: string }> }) {
+/**
+ * Makes one pressable card the way into `href`.
+ *
+ * The link hands its props to the card through a Slot, and a Slot throws when
+ * its child's style is a list: it is made one here, whatever the card gave.
+ */
+export function ZoomLink({ href, children }: { href: Href; children: ReactElement<{ onPress?: () => void; role?: string; style?: StyleProp<ViewStyle> }> }) {
   const router = useRouter();
   if (!ZOOMS) return cloneElement(children, { onPress: () => router.push(href) });
   return (
     <Link href={href} push asChild>
-      {cloneElement(children, { role: 'button' })}
+      {cloneElement(children, { role: 'button', style: StyleSheet.flatten(children.props.style) })}
     </Link>
   );
 }
@@ -24,7 +29,7 @@ export function ZoomLink({ href, children }: { href: Href; children: ReactElemen
 /** The picture the page grows out of: one to a card, inside its `ZoomLink`. */
 export function ZoomFrom({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactElement }) {
   const picture = (
-    <View collapsable={false} style={style}>
+    <View collapsable={false} style={StyleSheet.flatten(style)}>
       {children}
     </View>
   );

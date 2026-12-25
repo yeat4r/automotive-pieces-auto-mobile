@@ -42,7 +42,6 @@ export function Dock({ y, at, onDocked, children }: { y: SharedValue<number>; at
         }),
       );
     },
-    [at],
   );
 
   const drop = useAnimatedStyle(() => ({ opacity: down.get(), transform: [{ translateY: (down.get() - 1) * 18 }] }));

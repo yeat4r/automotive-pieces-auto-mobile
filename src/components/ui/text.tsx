@@ -2,7 +2,7 @@ import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'reac
 
 import { familyFor, Type, type FontRole, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useI18n } from '@/i18n/provider';
+import { useMaybeI18n } from '@/i18n/provider';
 
 /**
  * Every piece of text in the app.
@@ -56,7 +56,8 @@ type Props = TextProps & {
 
 export function Text({ variant = 'body', tone, style, ...rest }: Props) {
   const { C } = useTheme();
-  const { rtl } = useI18n();
+  // The page for a crash (ui/route-error) can stand outside the language provider: it is in French there.
+  const rtl = useMaybeI18n()?.rtl ?? false;
 
   const base: TextStyle = {
     ...Type[variant],
