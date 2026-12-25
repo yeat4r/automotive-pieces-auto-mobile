@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'e2e/*', 'scripts/*', '.expo/*'],
   },
+  {
+    // Their tools are a package of their own, installed only where they run.
+    files: ['tests/iphone/**'],
+    rules: { 'import/no-unresolved': 'off' },
+  },
 ]);
