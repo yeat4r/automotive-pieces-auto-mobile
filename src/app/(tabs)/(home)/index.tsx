@@ -31,6 +31,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { NavCar } from '@/illustrations/vehicle';
 import { useI18n } from '@/i18n/provider';
+import { clipName } from '@/lib/fit-word';
 import { useGarage } from '@/store/garage';
 import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
@@ -284,7 +285,7 @@ export default function HomeScreen() {
                       <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
                     </View>
                     <Text variant="hint" tone={C.text} numberOfLines={2} style={styles.catName}>
-                      {f.name}
+                      {clipName(f.name, 84)}
                     </Text>
                   </PressScale>
                 ))}

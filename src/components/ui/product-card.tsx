@@ -243,6 +243,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   stock: {
     alignItems: 'center',
     gap: Spacing.one,
-    flexShrink: 1,
+    flexShrink: 0,
   },
 }));

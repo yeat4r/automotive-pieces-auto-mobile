@@ -9,6 +9,7 @@ import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
@@ -18,6 +19,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { AddressArt } from '@/illustrations/address-art';
 import { DELEGATIONS } from '@/lib/delegations';
 import { governorateFromRegion, type LatLng } from '@/lib/map-tiles';
 import { accountToken } from '@/store/account';
@@ -152,9 +154,9 @@ export default function AddressesScreen() {
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll}>
           <View style={styles.column}>
             {addresses.length === 0 ? (
-              <Text variant="body" style={start}>
-                {t('addr.empty')}
-              </Text>
+              <EmptyState art={<AddressArt width={112} />} title={t('addr.emptyTitle')} body={t('addr.empty')}>
+                <Button label={t('addr.new')} icon="plus" onPress={() => edit(null)} testID="address-new" />
+              </EmptyState>
             ) : (
               <View style={styles.card}>
                 {addresses.map((a, i) => (
@@ -185,7 +187,7 @@ export default function AddressesScreen() {
                 ))}
               </View>
             )}
-            {addresses.length < 10 ? <Button label={t('addr.new')} icon="plus" variant="secondary" onPress={() => edit(null)} testID="address-new" /> : null}
+            {addresses.length && addresses.length < 10 ? <Button label={t('addr.new')} icon="plus" variant="secondary" onPress={() => edit(null)} testID="address-new" /> : null}
           </View>
         </ScrollView>
       )}
@@ -247,7 +249,7 @@ export default function AddressesScreen() {
                       onPress={() => setDraft({ ...draft, label: t(key) })}
                       style={[styles.preset, on && styles.presetOn]}
                     >
-                      <Text variant="hint" tone={on ? C.onAccent : C.text}>
+                      <Text variant="hint" tone={on ? C.onInk : C.text}>
                         {t(key)}
                       </Text>
                     </Pressable>
@@ -309,7 +311,7 @@ function Select({ label, value, placeholder, onPress }: { label: string; value: 
 const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
-  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.three },
+  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, overflow: 'hidden' },
   item: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 24, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },

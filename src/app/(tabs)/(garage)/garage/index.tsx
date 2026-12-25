@@ -76,7 +76,8 @@ export default function GarageScreen() {
           <Tile
             icon="layers"
             label={t('look.myVehiclesTitle')}
-            value={t('look.garageCount', { n: vehicles.length })}
+            said={t('look.garageCount', { n: vehicles.length })}
+            count={vehicles.length}
             onPress={() => router.push('/garage/vehicules')}
             testID="garage-tile-list"
           />
@@ -308,11 +309,12 @@ function Field({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** One of the three tiles: its icon at the top, its words at the foot. */
+/** One of the three tiles: its icon at the top, with a figure across from it, and its words at the foot. */
 function Tile({
   icon,
   label,
-  value,
+  said,
+  count,
   dark = false,
   accent = false,
   disabled = false,
@@ -321,7 +323,9 @@ function Tile({
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
-  value?: string;
+  /** The figure in words, for a screen reader. */
+  said?: string;
+  count?: number;
   dark?: boolean;
   accent?: boolean;
   disabled?: boolean;
@@ -335,7 +339,7 @@ function Tile({
   return (
     <PressScale
       accessibilityRole="button"
-      accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityLabel={said ? `${label}, ${said}` : label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -344,19 +348,15 @@ function Tile({
       scaleTo={0.96}
       testID={testID}
     >
-      <View style={[styles.tileIcon, dark && styles.tileIconDark, accent && styles.tileIconAccent]}>
-        <Feather name={icon} size={18} color={accent ? Brand.navy950 : dark ? Brand.white : C.text} />
+      <View style={[styles.tileTop, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+        <View style={[styles.tileIcon, dark && styles.tileIconDark, accent && styles.tileIconAccent]}>
+          <Feather name={icon} size={18} color={accent ? Brand.navy950 : dark ? Brand.white : C.text} />
+        </View>
+        {count ? <Text style={[styles.tileCount, dark && styles.onDark, { fontFamily: familyFor('headingStrong', rtl) }]}>{count}</Text> : null}
       </View>
-      <View style={styles.tileWords}>
-        <Text style={[styles.tileLabel, dark && styles.onDark, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
-          {label}
-        </Text>
-        {value ? (
-          <Text style={[styles.tileValue, dark && styles.onDarkMuted, align, { fontFamily: familyFor('body', rtl) }]} numberOfLines={1}>
-            {value}
-          </Text>
-        ) : null}
-      </View>
+      <Text style={[styles.tileLabel, dark && styles.onDark, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
+        {label}
+      </Text>
     </PressScale>
   );
 }
@@ -471,9 +471,9 @@ const useStyles = themed(({ C, Elevation }) => ({
   tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.raised },
   tileIconDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
   tileIconAccent: { backgroundColor: Brand.gold500 },
-  tileWords: { gap: 2, alignSelf: 'stretch' },
-  tileLabel: { fontSize: 13, lineHeight: 17, color: C.text },
-  tileValue: { fontSize: 12, lineHeight: 16, color: C.textMuted },
+  tileTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between' },
+  tileCount: { fontSize: 20, lineHeight: 26, color: C.text },
+  tileLabel: { alignSelf: 'stretch', fontSize: 13, lineHeight: 17, color: C.text },
   onDark: { color: Brand.white },
   onDarkMuted: { color: Brand.navy300 },
   disabled: { opacity: 0.45 },

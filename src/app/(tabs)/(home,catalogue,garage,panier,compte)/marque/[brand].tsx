@@ -21,6 +21,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { clipName } from '@/lib/fit-word';
 import { useGarage } from '@/store/garage';
 
 /**
@@ -112,7 +113,7 @@ export default function BrandScreen() {
                         ) : null}
                       </View>
                       <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]}>
-                        {f.name}
+                        {clipName(f.name, 84)}
                       </Text>
                       <Text variant="hint" tone={C.textFaint} style={styles.count}>
                         {f.productCount}

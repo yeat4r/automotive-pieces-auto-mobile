@@ -13,7 +13,7 @@ export const staff = {
     'staff.connected': 'Connecté',
 
     'staff.signInTitle': 'Espace boutique',
-    'staff.signInWhy': "Connectez-vous avec le compte administrateur du site. Les clients n'ont pas besoin de compte pour commander.",
+    'staff.signInWhy': 'Avec le compte administrateur du site.',
     'staff.email': 'E-mail',
     'staff.password': 'Mot de passe',
     'staff.signIn': 'Se connecter',
@@ -177,7 +177,7 @@ export const staff = {
     'staff.connected': 'Signed in',
 
     'staff.signInTitle': 'Shop area',
-    'staff.signInWhy': "Sign in with the website's admin account. Customers do not need an account to order.",
+    'staff.signInWhy': 'With the website’s admin account.',
     'staff.email': 'Email',
     'staff.password': 'Password',
     'staff.signIn': 'Sign in',
@@ -341,7 +341,7 @@ export const staff = {
     'staff.connected': 'متّصل',
 
     'staff.signInTitle': 'فضاء المتجر',
-    'staff.signInWhy': 'سجّل الدخول بحساب مدير الموقع. لا يحتاج الزبائن إلى حساب للطلب.',
+    'staff.signInWhy': 'بحساب مدير الموقع.',
     'staff.email': 'البريد الإلكتروني',
     'staff.password': 'كلمة المرور',
     'staff.signIn': 'تسجيل الدخول',

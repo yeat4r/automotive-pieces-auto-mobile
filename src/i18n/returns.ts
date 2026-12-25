@@ -88,7 +88,7 @@ export const returns = {
     'returns.sent.back': 'Voir ma commande',
 
     'guarantee.title': 'Retours et garantie',
-    'guarantee.lead': 'Ce que la boutique s’engage à faire si une pièce ne va pas — les mêmes règles que sur le site.',
+    'guarantee.lead': 'Les mêmes règles que sur le site.',
     'guarantee.return.title': 'Retour sous {n} jours',
     'guarantee.return.body': 'À compter de la réception, pour une pièce qui ne vous convient pas. Elle doit être dans son état d’origine : non montée, non rayée, dans son emballage, avec ses accessoires. Une pièce montée ne peut plus être reprise.',
     'guarantee.ours.title': 'Notre erreur, à notre charge',
@@ -223,7 +223,7 @@ export const returns = {
     'returns.sent.back': 'See my order',
 
     'guarantee.title': 'Returns and warranty',
-    'guarantee.lead': 'What the shop commits to if a part is not right — the same rules as on the website.',
+    'guarantee.lead': 'The same rules as on the website.',
     'guarantee.return.title': '{n}-day return',
     'guarantee.return.body': 'From delivery, for a part that does not suit you. It must be as it came: unfitted, unscratched, in its packaging, with its accessories. A part that has been fitted cannot be taken back.',
     'guarantee.ours.title': 'Our mistake, on us',
@@ -358,7 +358,7 @@ export const returns = {
     'returns.sent.back': 'عرض طلبيتي',
 
     'guarantee.title': 'الإرجاع والضمان',
-    'guarantee.lead': 'ما يلتزم به المتجر إذا لم تكن القطعة مناسبة — نفس القواعد الموجودة على الموقع.',
+    'guarantee.lead': 'نفس القواعد الموجودة على الموقع.',
     'guarantee.return.title': 'إرجاع خلال {n} يومًا',
     'guarantee.return.body': 'ابتداءً من الاستلام، لقطعة لا تناسبك. يجب أن تكون بحالتها الأصلية: غير مركّبة، غير مخدوشة، في علبتها، مع ملحقاتها. القطعة المركّبة لا يمكن استرجاعها.',
     'guarantee.ours.title': 'خطؤنا، على حسابنا',

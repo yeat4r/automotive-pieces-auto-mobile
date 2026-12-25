@@ -12,8 +12,20 @@ const { PNG } = createRequire(import.meta.url)('pngjs');
  * Returns what falls short: 4.5 for words, 3 for large ones (24 px, or 18.7
  * and bold) and for icons — WCAG AA. A disabled control is exempt, there and
  * here.
+ *
+ * What falls short is looked at twice, half a second apart, and counts when it
+ * is still there: between reading the page and photographing it, a picture may
+ * take the place of the icon that stood in for it.
  */
 export async function unreadable(page) {
+  const first = await look(page);
+  if (!first.poor.length) return first;
+  await page.waitForTimeout(500);
+  const still = new Set((await look(page)).poor.map((x) => `${x.text}|${x.at}`));
+  return { measured: first.measured, poor: first.poor.filter((x) => still.has(`${x.text}|${x.at}`)) };
+}
+
+async function look(page) {
   const inks = await page.evaluate(() => {
     const seen = [];
     const bars = [...document.querySelectorAll('[role="tablist"]')].map((bar) => ({ bar, box: bar.getBoundingClientRect() }));
@@ -91,4 +103,29 @@ export async function unreadable(page) {
     if (got < ink.need - 0.05) poor.push({ text: ink.text, got: Number(got.toFixed(2)), need: ink.need, ink: seen.map(Math.round).join(','), ground: ground.join(','), at: ink.box.slice(0, 2).join(',') });
   }
   return { measured: inks.length, poor };
+}
+
+/** The same down the whole page: what is in sight, then a screen further, up to `screens` times. */
+export async function readThrough(page, { screens = 3, step = 600 } = {}) {
+  // Not while something is still on its way: there is little to read then, and it would pass.
+  await page.waitForFunction(() => ![...document.querySelectorAll('[role="progressbar"][aria-label]')].some((g) => !g.closest('[inert]') && g.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+  let measured = 0;
+  const poor = [];
+  for (let screen = 0; screen < screens; screen++) {
+    const found = await unreadable(page);
+    measured += found.measured;
+    poor.push(...found.poor.map((x) => ({ screen, ...x })));
+    const more = await page.evaluate((by) => {
+      const el = [...document.querySelectorAll('div')]
+        .filter((d) => !d.closest('[inert]') && d.scrollHeight > d.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(d).overflowY))
+        .sort((a, b) => b.clientHeight - a.clientHeight)[0];
+      if (!el) return false;
+      const from = el.scrollTop;
+      el.scrollTop += by;
+      return el.scrollTop > from + 40;
+    }, step);
+    if (!more) break;
+    await page.waitForTimeout(450);
+  }
+  return { measured, poor };
 }

@@ -219,9 +219,9 @@ function Editor({ product, onChange }: { product: ProductDetail; onChange: (p: P
           ) : product.images.length >= 8 ? (
             <Text variant="hint">{t('staff.p.photoFull')}</Text>
           ) : (
-            <View style={[row, styles.gap]}>
-              <Button label={t('staff.p.camera')} icon="camera" variant="secondary" onPress={() => add('camera')} style={styles.flex} />
-              <Button label={t('staff.p.library')} icon="image" variant="secondary" onPress={() => add('library')} style={styles.flex} />
+            <View style={[row, styles.photoWays]}>
+              <Button label={t('staff.p.camera')} icon="camera" variant="secondary" onPress={() => add('camera')} style={styles.photoWay} />
+              <Button label={t('staff.p.library')} icon="image" variant="secondary" onPress={() => add('library')} style={styles.photoWay} />
             </View>
           )}
         </Card>
@@ -365,6 +365,9 @@ function StepButton({ icon, label, onPress }: { icon: 'minus' | 'plus'; label: s
 }
 
 const useStyles = themed(({ C }) => ({
+  // Side by side only where the whole of both labels fits.
+  photoWays: { flexWrap: 'wrap', gap: Spacing.two },
+  photoWay: { flexGrow: 1, flexBasis: 240 },
   flex: { flex: 1, minWidth: 0 },
   between: { justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   gap: { gap: Spacing.two },

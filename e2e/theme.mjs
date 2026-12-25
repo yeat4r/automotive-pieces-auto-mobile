@@ -1,5 +1,5 @@
 import { APP_URL, addBmw, open } from './lib/drive.mjs';
-import { unreadable } from './lib/contrast.mjs';
+import { readThrough } from './lib/contrast.mjs';
 
 /**
  * Day and night.
@@ -64,7 +64,7 @@ async function choosing() {
   await browser.close();
 }
 
-/** Every screen that needs no order and no account, twice. The signed-in ones are in account, returns and after-delivery, which take THEME. */
+/** Every screen that needs no order and no account, twice. The others, and what opens over a screen, are in theme-inside. */
 async function readable(theme) {
   const { browser, page } = await open({ theme });
   await addBmw(page);
@@ -84,22 +84,9 @@ async function readable(theme) {
       for (const route of routes.filter((_, i) => i % LANES === lane)) {
         await p.goto(`${APP_URL}${route}`, { waitUntil: 'networkidle' }).catch(() => {});
         await p.waitForTimeout(1300);
-        for (let screen = 0; screen < 3; screen++) {
-          const found = await unreadable(p);
-          measured += found.measured;
-          poor.push(...found.poor.map((x) => ({ route, screen, ...x })));
-          const more = await p.evaluate(() => {
-            const el = [...document.querySelectorAll('div')]
-              .filter((d) => !d.closest('[inert]') && d.scrollHeight > d.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(d).overflowY))
-              .sort((a, b) => b.clientHeight - a.clientHeight)[0];
-            if (!el) return false;
-            const from = el.scrollTop;
-            el.scrollTop += 600;
-            return el.scrollTop > from + 40;
-          });
-          if (!more) break;
-          await p.waitForTimeout(450);
-        }
+        const found = await readThrough(p);
+        measured += found.measured;
+        poor.push(...found.poor.map((x) => ({ route, ...x })));
       }
     }),
   );

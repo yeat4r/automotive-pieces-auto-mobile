@@ -63,7 +63,7 @@ export default function StaffHome() {
           {dash.data.missing?.length ? (
             <Card style={styles.setup}>
               <View style={[styles.setupHead, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-                <Feather name="alert-circle" size={IconSize.medium} color={Brand.navy950} />
+                <Feather name="alert-circle" size={IconSize.medium} color={C.cautionText} />
                 <Text variant="rowTitle" style={{ flex: 1, textAlign: rtl ? 'right' : 'left' }}>
                   {t('staff.setup.title')}
                 </Text>

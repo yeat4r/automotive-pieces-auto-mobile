@@ -61,7 +61,7 @@ export function PinPicker({
       <PinMap center={center} onMove={setCenter} />
       <Button label={busy ? t('addr.locating') : t('addr.locate')} icon="navigation" variant="secondary" onPress={useMine} loading={busy} testID="pin-locate" />
       {note ? (
-        <Text variant="hint" tone={C.caution} style={start} accessibilityLiveRegion="polite">
+        <Text variant="hint" tone={C.cautionText} style={start} accessibilityLiveRegion="polite">
           {t(note)}
         </Text>
       ) : null}

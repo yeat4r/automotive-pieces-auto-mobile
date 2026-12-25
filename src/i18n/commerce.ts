@@ -23,7 +23,7 @@ export const commerce = {
     'catalog.sortTitle': 'Trier par',
     'catalog.sortChip': 'Trier : {label}',
     'catalog.sort.relevance': 'Pertinence',
-    'catalog.sort.relevanceWhy': 'Ce qui va à votre véhicule et ce qui est en stock d’abord',
+    'catalog.sort.relevanceWhy': 'Votre véhicule et le stock d’abord',
     'catalog.sort.price_asc': 'Prix croissant',
     'catalog.sort.price_desc': 'Prix décroissant',
     'catalog.sort.newest': 'Nouveautés',
@@ -95,6 +95,7 @@ export const commerce = {
     'product.shipIn': 'Livraison {t}',
     'product.shipTo': 'Livraison {t} vers {g}',
     'product.shipBoth': 'Livraison {a} Grand Tunis, {b} ailleurs',
+    'checkout.delayBoth': '{a} Grand Tunis, {b} ailleurs',
     'product.fitsYour': 'Compatible avec votre {car}',
     'product.notYour': 'Ne correspond pas à votre {car}',
     'account.me': 'Mon compte',
@@ -120,6 +121,7 @@ export const commerce = {
     'common.yearsFrom': 'depuis {from}',
 
     'search.placeholder': 'Rechercher une pièce, une référence…',
+    'search.fieldHint': 'Pièce, référence, marque…',
     'search.referencePlaceholder': 'Tapez la référence, ex. GDB1330',
     'search.clear': 'Effacer la recherche',
     'search.recent': 'Recherches récentes',
@@ -197,7 +199,7 @@ export const commerce = {
 
     'cart.title': 'Panier',
     'cart.empty': 'Votre panier est vide.',
-    'cart.emptyWhy': 'Ajoutez des pièces depuis le catalogue ou la recherche. Elles restent ici, même si vous fermez l’app.',
+    'cart.emptyWhy': 'Vos pièces restent ici, même si vous fermez l’app.',
     'cart.browse': 'Parcourir le catalogue',
     'cart.startFamily': 'Commencer par une famille',
     'cart.search': 'Rechercher une pièce',
@@ -348,7 +350,7 @@ export const commerce = {
 
     'account.title': 'Compte',
     'account.guest': 'Sans compte',
-    'account.guestWhy': 'Votre panier et votre garage restent sur ce téléphone. Connectez-vous pour commander.',
+    'account.guestWhy': 'Panier et garage gardés sur ce téléphone.',
     'account.orders': 'Mes commandes',
     'account.noOrders': 'Aucune commande passée depuis ce téléphone.',
     'account.find': 'Retrouver une commande',
@@ -371,7 +373,7 @@ export const commerce = {
     'account.forgetDetails': 'Effacer mes coordonnées',
     'account.forgetDetailsWhy': 'Nom, téléphone et adresse retenus pour la prochaine commande.',
     'account.forgetDetailsDone': 'Coordonnées effacées de ce téléphone.',
-    'account.policies': 'Garantie {m} mois · Retour sous {d} jours · Paiement à la livraison',
+    'account.policies': 'Garantie {m} mois · Retour sous {d} jours\nPaiement à la livraison',
 
     'vin.title': 'Carte grise / VIN',
     'vin.lead': 'Dites-nous votre voiture une seule fois.',
@@ -425,7 +427,7 @@ export const commerce = {
     'catalog.sortTitle': 'Sort by',
     'catalog.sortChip': 'Sort: {label}',
     'catalog.sort.relevance': 'Relevance',
-    'catalog.sort.relevanceWhy': 'What fits your vehicle and what is in stock first',
+    'catalog.sort.relevanceWhy': 'Your vehicle and what is in stock first',
     'catalog.sort.price_asc': 'Price: low to high',
     'catalog.sort.price_desc': 'Price: high to low',
     'catalog.sort.newest': 'Newest',
@@ -497,6 +499,7 @@ export const commerce = {
     'product.shipIn': 'Delivery {t}',
     'product.shipTo': 'Delivery {t} to {g}',
     'product.shipBoth': 'Delivery {a} Greater Tunis, {b} elsewhere',
+    'checkout.delayBoth': '{a} Greater Tunis, {b} elsewhere',
     'product.fitsYour': 'Fits your {car}',
     'product.notYour': 'Does not fit your {car}',
     'account.me': 'My account',
@@ -522,6 +525,7 @@ export const commerce = {
     'common.yearsFrom': 'since {from}',
 
     'search.placeholder': 'Search for a part or a reference…',
+    'search.fieldHint': 'Part, reference, brand…',
     'search.referencePlaceholder': 'Type the reference, e.g. GDB1330',
     'search.clear': 'Clear the search',
     'search.recent': 'Recent searches',
@@ -598,7 +602,7 @@ export const commerce = {
 
     'cart.title': 'Cart',
     'cart.empty': 'Your cart is empty.',
-    'cart.emptyWhy': 'Add parts from the catalogue or search. They stay here, even if you close the app.',
+    'cart.emptyWhy': 'Your parts stay here, even if you close the app.',
     'cart.browse': 'Browse the catalogue',
     'cart.startFamily': 'Start with a family',
     'cart.search': 'Search for a part',
@@ -749,7 +753,7 @@ export const commerce = {
 
     'account.title': 'Account',
     'account.guest': 'No account',
-    'account.guestWhy': 'Your cart and garage stay on this phone. Sign in to order.',
+    'account.guestWhy': 'Cart and garage kept on this phone.',
     'account.orders': 'My orders',
     'account.noOrders': 'No orders placed from this phone.',
     'account.find': 'Find an order',
@@ -772,7 +776,7 @@ export const commerce = {
     'account.forgetDetails': 'Forget my details',
     'account.forgetDetailsWhy': 'Name, phone and address kept for the next order.',
     'account.forgetDetailsDone': 'Details removed from this phone.',
-    'account.policies': '{m}-month warranty · Returns within {d} days · Cash on delivery',
+    'account.policies': '{m}-month warranty · Returns within {d} days\nCash on delivery',
 
     'vin.title': 'Registration / VIN',
     'vin.lead': 'Tell us your car once.',
@@ -898,6 +902,7 @@ export const commerce = {
     'product.shipIn': 'التوصيل {t}',
     'product.shipTo': 'التوصيل {t} إلى {g}',
     'product.shipBoth': 'التوصيل {a} لتونس الكبرى، {b} لبقية الولايات',
+    'checkout.delayBoth': '{a} لتونس الكبرى، {b} لبقية الولايات',
     'product.fitsYour': 'متوافقة مع سيارتك {car}',
     'product.notYour': 'لا تناسب سيارتك {car}',
     'account.me': 'حسابي',
@@ -923,6 +928,7 @@ export const commerce = {
     'common.yearsFrom': 'منذ {from}',
 
     'search.placeholder': 'ابحث عن قطعة أو مرجع…',
+    'search.fieldHint': 'قطعة، مرجع، ماركة…',
     'search.referencePlaceholder': 'اكتب المرجع، مثلاً GDB1330',
     'search.clear': 'مسح البحث',
     'search.recent': 'عمليات البحث الأخيرة',
@@ -998,7 +1004,7 @@ export const commerce = {
 
     'cart.title': 'السلة',
     'cart.empty': 'سلتك فارغة.',
-    'cart.emptyWhy': 'أضف قطعاً من الكتالوج أو البحث. تبقى هنا حتى لو أغلقت التطبيق.',
+    'cart.emptyWhy': 'تبقى قطعك هنا حتى لو أغلقت التطبيق.',
     'cart.browse': 'تصفّح الكتالوج',
     'cart.startFamily': 'ابدأ بعائلة قطع',
     'cart.search': 'ابحث عن قطعة',
@@ -1147,7 +1153,7 @@ export const commerce = {
 
     'account.title': 'حسابي',
     'account.guest': 'بدون حساب',
-    'account.guestWhy': 'سلتك ومرآبك يبقيان على هذا الهاتف. سجّل الدخول لتطلب.',
+    'account.guestWhy': 'سلتك ومرآبك محفوظان على هذا الهاتف.',
     'account.orders': 'طلباتي',
     'account.noOrders': 'لا توجد طلبات من هذا الهاتف.',
     'account.find': 'استرجاع طلب',
@@ -1170,7 +1176,7 @@ export const commerce = {
     'account.forgetDetails': 'حذف بياناتي',
     'account.forgetDetailsWhy': 'الاسم والهاتف والعنوان المحفوظة للطلب القادم.',
     'account.forgetDetailsDone': 'حُذفت البيانات من هذا الهاتف.',
-    'account.policies': 'ضمان {m} شهراً · إرجاع خلال {d} يوماً · الدفع عند الاستلام',
+    'account.policies': 'ضمان {m} شهراً · إرجاع خلال {d} يوماً\nالدفع عند الاستلام',
 
     'vin.title': 'البطاقة الرمادية / VIN',
     'vin.lead': 'أخبرنا بسيارتك مرة واحدة.',

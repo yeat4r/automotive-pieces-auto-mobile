@@ -169,6 +169,8 @@ const day = {
 
   /** Streets before their map arrives. */
   mapGround: '#e6eaf0',
+  /** Over a map's white paper: nothing by day. */
+  mapShade: 'rgba(8,15,34,0)',
 
   /** Over a page with a sheet in front of it. */
   scrim: 'rgba(8,22,51,0.45)',
@@ -270,6 +272,7 @@ const night: Palette = {
   switchOff: '#36456d',
 
   mapGround: '#1a2440',
+  mapShade: 'rgba(8,15,34,0.36)',
 
   scrim: 'rgba(2,5,12,0.66)',
   ripple: 'rgba(190,208,245,0.12)',

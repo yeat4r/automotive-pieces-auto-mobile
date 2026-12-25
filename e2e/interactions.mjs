@@ -246,17 +246,19 @@ try {
   await go('/garage/ajouter');
   const vinFirst = await page.evaluate(() => {
     const card = document.querySelector('[data-testid="vin-first"]')?.getBoundingClientRect();
-    const step = [...document.querySelectorAll('div')].find((d) => d.textContent === 'Étape 1 sur 3')?.getBoundingClientRect();
+    const step = document.querySelector('[aria-label="Marque, Étape 1 sur 3"]')?.getBoundingClientRect();
     return card && step ? card.bottom <= step.top : false;
   });
   check(vinFirst && (await says(page, 'Entrer mon VIN')), 'picker: the registration card (VIN) comes first, before the make step');
-  check(await says(page, 'Étape 1 sur 3'), 'picker: step 1 of 3');
+  // One row of steps: how far along is in the bars, and in what a screen reader is told.
+  const step = (label) => page.locator(`[aria-label="${label} sur 3"]:visible`).count();
+  check((await step('Marque, Étape 1')) === 1, 'picker: step 1 of 3');
   await tap(page, 'Renault');
   await page.waitForTimeout(1500);
-  check(await says(page, 'Étape 2 sur 3'), 'picker: step 2 of 3');
+  check((await step('Modèle, Étape 2')) === 1 && (await page.getByRole('button', { name: 'Renault', exact: true }).last().isVisible()), 'picker: step 2 of 3, and the make chosen is the way back');
   await tap(page, 'Clio IV');
   await page.waitForTimeout(1500);
-  check(await says(page, 'Étape 3 sur 3'), 'picker: step 3 of 3');
+  check((await step('Motorisation, Étape 3')) === 1, 'picker: step 3 of 3');
   await page.getByTestId('engine-help').click();
   await page.waitForTimeout(300);
   check((await says(page, 'Essayer avec mon VIN')) && (await says(page, 'Demander à la boutique')), 'picker: "Je ne connais pas ma motorisation" offers the VIN and the shop');
@@ -298,7 +300,7 @@ try {
   check(await says(page, 'Constructeur identifié : BMW'), 'vin: success state names the maker');
   await page.getByRole('button', { name: /Choisir le modèle/ }).click();
   await page.waitForTimeout(2000);
-  check(page.url().includes('/garage/ajouter/bmw') && (await says(page, 'Étape 2 sur 3')), 'vin: continues at the model step', page.url());
+  check(page.url().includes('/garage/ajouter/bmw') && (await step('Modèle, Étape 2')) === 1, 'vin: continues at the model step', page.url());
 
   // The picker, then the VIN, an unknown maker, "Toutes les marques": back to
   // that same picker — not a second one over it, whose card went white (the

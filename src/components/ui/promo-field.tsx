@@ -54,7 +54,7 @@ export function PromoField({ quote, stale }: { quote: CartQuote | null; stale: b
         : t('cart.promo.checking', { code });
     return (
       <View style={[styles.held, row, applied ? styles.heldOk : problem ? styles.heldProblem : null]}>
-        <Feather name={applied ? 'check-circle' : problem ? 'alert-circle' : 'tag'} size={IconSize.medium} color={applied ? C.success : problem ? C.caution : C.textMuted} />
+        <Feather name={applied ? 'check-circle' : problem ? 'alert-circle' : 'tag'} size={IconSize.medium} color={applied ? C.success : problem ? C.cautionText : C.textMuted} />
         <View style={styles.flex}>
           <Text variant="body" tone={applied ? C.success : C.text} style={align} accessibilityLiveRegion="polite">
             {line}

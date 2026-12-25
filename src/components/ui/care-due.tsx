@@ -27,9 +27,10 @@ export function dueText(t: T, due: CareDue): string {
 
 /**
  * One card on the home screen when the main car has something coming up: its
- * dial, as on the car's own dashboard (care-panel), and the sentence — from
- * the dates and mileage its owner entered, never a schedule the app
- * assumed. Nothing entered, or nothing close: nothing shown.
+ * dial, as on the car's own dashboard (care-panel), with the figure in it,
+ * and beside it what it counts — from the dates and mileage its owner
+ * entered, never a schedule the app assumed. A screen reader is told the
+ * whole sentence. Nothing entered, or nothing close: nothing shown.
  */
 export function CareDueStrip() {
   const { C } = useTheme();
@@ -52,6 +53,7 @@ export function CareDueStrip() {
     <View style={styles.column}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`${active.makeName} ${active.modelName}, ${soon.map((d) => dueText(t, d)).join(', ')}`}
         onPress={() => {
           track('reminder_tapped', { engineId: active.engineId, kind: first.kind, overdue: Boolean(first.overdue) });
           router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } });
@@ -63,7 +65,7 @@ export function CareDueStrip() {
         <View style={styles.flex}>
           <Text variant="hint">{`${active.makeName} ${active.modelName}`}</Text>
           <Text variant="body" tone={first.overdue ? C.danger : C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
-            {soon.length > 1 ? `${dueText(t, first)} · +${soon.length - 1}` : dueText(t, first)}
+            {soon.length > 1 ? `${t(`dial.${first.kind}`)} · +${soon.length - 1}` : t(`dial.${first.kind}`)}
           </Text>
         </View>
         <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.textMuted} />

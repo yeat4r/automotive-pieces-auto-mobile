@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Palettes, Radius, Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 
 /**
@@ -19,7 +19,7 @@ import { themed } from '@/hooks/use-theme';
  * blocks are simply there. The screen still says the same thing; it just
  * stops moving.
  */
-export function Skeleton({ style }: { style?: ViewStyle }) {
+export function Skeleton({ style, onNavy = false }: { style?: ViewStyle; /** On a card that is navy by day too. */ onNavy?: boolean }) {
   const styles = useStyles();
   const still = useReducedMotion();
   const pass = useSharedValue(0);
@@ -33,8 +33,8 @@ export function Skeleton({ style }: { style?: ViewStyle }) {
   const light = useAnimatedStyle(() => ({ transform: [{ translateX: `${pass.get() * 240 - 120}%` }] }));
 
   return (
-    <View style={[styles.block, style]}>
-      {still ? null : <Animated.View style={[StyleSheet.absoluteFill, styles.light, light]} />}
+    <View style={[styles.block, onNavy && styles.navy, style]}>
+      {still ? null : <Animated.View style={[StyleSheet.absoluteFill, onNavy ? styles.lightOnNavy : styles.light, light]} />}
     </View>
   );
 }
@@ -59,13 +59,17 @@ export function ProductListSkeleton({ rows = 4 }: { rows?: number }) {
   );
 }
 
+const pass = (shimmer: string) => `linear-gradient(100deg, rgba(255,255,255,0) 12%, ${shimmer} 50%, rgba(255,255,255,0) 88%)`;
+
 const useStyles = themed(({ C }) => ({
   block: {
     backgroundColor: C.surface,
     borderRadius: Spacing.one,
     overflow: 'hidden',
   },
-  light: { backgroundImage: `linear-gradient(100deg, rgba(255,255,255,0) 12%, ${C.shimmer} 50%, rgba(255,255,255,0) 88%)` },
+  navy: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  light: { backgroundImage: pass(C.shimmer) },
+  lightOnNavy: { backgroundImage: pass(Palettes.dark.shimmer) },
   list: {
     gap: Spacing.two,
   },

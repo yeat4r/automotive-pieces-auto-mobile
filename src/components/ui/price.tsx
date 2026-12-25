@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
   // Wraps rather than overflowing: in a narrow tile the reference price sits
   // on its own line above the amount instead of pushing it off the edge.
   row: {
+    flexShrink: 1,
     alignItems: 'baseline',
     flexWrap: 'wrap',
     columnGap: Spacing.two,

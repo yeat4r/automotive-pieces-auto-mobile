@@ -9,6 +9,7 @@ import { look } from './look';
 import { staff } from './staff';
 import { widgets } from './widgets';
 import type { Locale } from './locales';
+import { typeset } from './typeset';
 
 /**
  * Every string the app renders, in all three languages.
@@ -477,6 +478,10 @@ type Complete = Record<Locale, Record<DictKey, string>>;
 const _check: Complete = dict;
 void _check;
 
+/** One language's strings, set in type (i18n/typeset) the first time they are asked for. */
+const ready: Partial<Record<Locale, Record<DictKey, string>>> = {};
 export function dictionary(locale: Locale): Record<DictKey, string> {
-  return dict[locale];
+  return (ready[locale] ??= Object.fromEntries(
+    Object.entries(dict[locale]).map(([key, text]) => [key, typeset(text, locale)]),
+  ) as Record<DictKey, string>);
 }

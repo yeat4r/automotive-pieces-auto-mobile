@@ -42,7 +42,7 @@ type Look = {
 
 export const FIT_LOOK: Record<FitState, Look> = {
   FITS: { icon: 'check-circle', iconTone: 'success', tone: 'success', label: 'fit.fits', short: 'look.fit.FITS' },
-  LIKELY: { icon: 'help-circle', iconTone: 'caution', tone: 'cautionText', label: 'fit.likely', short: 'look.fit.LIKELY' },
+  LIKELY: { icon: 'help-circle', iconTone: 'cautionText', tone: 'cautionText', label: 'fit.likely', short: 'look.fit.LIKELY' },
   UNKNOWN: { icon: 'search', iconTone: 'textMuted', tone: 'textMuted', label: 'fit.unknown', short: 'look.fit.UNKNOWN' },
   DOES_NOT_FIT: { icon: 'x-circle', iconTone: 'danger', tone: 'danger', label: 'fit.no', short: 'look.fit.DOES_NOT_FIT' },
 };

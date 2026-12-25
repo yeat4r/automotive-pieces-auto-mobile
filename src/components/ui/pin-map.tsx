@@ -161,6 +161,7 @@ export function PinMap({ center, onMove, height = 260 }: { center: LatLng; onMov
         ))}
       </View>
 
+      <View style={[StyleSheet.absoluteFill, styles.shade]} pointerEvents="none" />
       <CentrePin width={width} height={height} size={56} />
 
       <View style={styles.zoom}>
@@ -224,6 +225,7 @@ export function MapPreview({ center, height = 150, zoom = 16 }: { center: LatLng
           accessibilityIgnoresInvertColors
         />
       ))}
+      <View style={[StyleSheet.absoluteFill, styles.shade]} />
       {width ? <CentrePin width={width} height={height} size={44} /> : null}
       <Text style={styles.credit}>{t('addr.mapCredit')}</Text>
     </View>
@@ -242,6 +244,8 @@ const useStyles = themed(({ C }) => ({
     ...(Platform.OS === 'web' ? ({ cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object) : {}),
   },
   tile: { position: 'absolute', width: 256, height: 256 },
+  // The map is drawn on white paper. By night a shade lies on it — plain, so that no phone can fail to draw it and lose the map.
+  shade: { backgroundColor: C.mapShade },
   pin: { position: 'absolute' },
   zoom: {
     position: 'absolute',

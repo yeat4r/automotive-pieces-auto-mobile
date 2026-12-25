@@ -4,6 +4,7 @@ import { Border, Brand, familyFor, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
+import { Figure } from './figure';
 import { Text } from './text';
 
 /**
@@ -90,9 +91,7 @@ export function OrderSummary({
       ) : null}
       <View style={[styles.row, styles.totalRow, row]}>
         <Text variant="rowTitle">{t('cart.total')}</Text>
-        <Text style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 20, lineHeight: 26, color: C.text }}>
-          {formatDT(total)}
-        </Text>
+        <Figure text={formatDT(total)} align="right" style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 20, lineHeight: 26, color: C.text }} />
       </View>
     </View>
   );

@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 import { Brand } from '@/constants/theme';
 import { NavCar } from './vehicle';
 
-export type AccountIconName = 'user' | 'bag' | 'car' | 'pin' | 'lock' | 'return' | 'message' | 'help' | 'language' | 'briefcase' | 'widgets' | 'appearance';
+export type AccountIconName = 'cash' | 'user' | 'bag' | 'car' | 'pin' | 'lock' | 'return' | 'message' | 'help' | 'language' | 'briefcase' | 'widgets' | 'appearance';
 
 /** The Compte list's stroke: heavier than Feather's 2.0, as Glovo draws its list. */
 export const ACCOUNT_ICON_WEIGHT = 2.3;
@@ -15,16 +15,22 @@ export const ACCOUNT_ICON_WEIGHT = 2.3;
  *
  * Feather is a font, and a font's stroke is fixed at 2.0 in a 24-unit box —
  * at the list's 20pt it read thin and grey beside the labels. These are the
- * same shapes (Feather's, MIT; "language" is Lucide's, ISC) drawn as lines
+ * same shapes (Feather's, MIT; "language" and "cash" are Lucide's, ISC) drawn as lines
  * at 24pt with a 2.3 stroke, round caps and joins, so the column of icons
  * carries the weight of the words beside it.
  */
-export function AccountIcon({ name, size = 24, color = Brand.navy900 }: { name: AccountIconName; size?: number; color?: ColorValue }) {
-  if (name === 'car') return <NavCar size={size} color={color} weight={ACCOUNT_ICON_WEIGHT} />;
-  const line = { stroke: color, strokeWidth: ACCOUNT_ICON_WEIGHT, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
+export function AccountIcon({ name, size = 24, color = Brand.navy900, weight = ACCOUNT_ICON_WEIGHT }: { name: AccountIconName; size?: number; color?: ColorValue; /** 2 beside Feather's own icons. */ weight?: number }) {
+  if (name === 'car') return <NavCar size={size} color={color} weight={weight} />;
+  const line = { stroke: color, strokeWidth: weight, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {name === 'user' ? (
+      {name === 'cash' ? (
+        <>
+          <Rect x={2} y={6} width={20} height={12} rx={2} {...line} />
+          <Circle cx={12} cy={12} r={2.2} {...line} />
+          <Path d="M6 12h.01M18 12h.01" {...line} />
+        </>
+      ) : name === 'user' ? (
         <>
           <Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" {...line} />
           <Circle cx={12} cy={7} r={4} {...line} />

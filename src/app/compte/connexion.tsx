@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type TextInputInstance } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -8,8 +9,10 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { PhoneSignIn } from '@/components/phone-sign-in';
+import { RoadScene } from '@/components/road-scene';
 import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
+import { useKeyboardUp } from '@/hooks/use-keyboard-up';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -24,8 +27,8 @@ type Method = 'phone' | 'email';
  * modes, because they are one decision for the customer ("I want my
  * account") and switching between them should not lose what was typed.
  *
- * Optional, and says so: the line at the top tells the customer they can
- * order without an account, and nothing in the app routes here on its own.
+ * One line says what an account is for; from the basket (`then=checkout`),
+ * that ordering takes one.
  *
  * A new password is chosen on the website's reset page, from the e-mailed
  * link — one reset flow for both front doors, not two.
@@ -139,9 +142,10 @@ export default function SignInScreen() {
       <Stack.Screen options={{ title }} />
       <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
-          {/* Whichever way they sign in: what an account is for, and that it is optional. */}
-          <Text variant="body" style={{ textAlign: rtl ? 'right' : 'left' }}>
-            {mode === 'forgot' && method === 'email' ? t('auth.forgotWhy') : t('auth.why')}
+          <Road />
+          {/* Whichever way they sign in: what an account is for. */}
+          <Text variant="body" tone={C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
+            {mode === 'forgot' && method === 'email' ? t('auth.forgotWhy') : t(params.then === 'checkout' ? 'auth.whyOrder' : 'auth.why')}
           </Text>
 
           {phoneCode ? (
@@ -270,6 +274,37 @@ export default function SignInScreen() {
   );
 }
 
+/** The window on the road, and how much of the asphalt in front stays under its edge: the sky is worth more. */
+const ROAD = 164;
+const UNDER = 46;
+
+/**
+ * The shop's road over the form, at the app's own hour: noon by day, the
+ * headlights on by night. It gives its room back as soon as somebody types.
+ */
+function Road() {
+  const { dark } = useTheme();
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const width = Math.min(useWindowDimensions().width, MaxContentWidth) - Spacing.three * 2;
+  const typing = useKeyboardUp();
+  const hour = useSharedValue(dark ? 1 : 0);
+  useEffect(() => {
+    hour.set(withTiming(dark ? 1 : 0, { duration: 700, reduceMotion: ReduceMotion.System }));
+  }, [dark, hour]);
+  const open = useSharedValue(1);
+  useEffect(() => {
+    open.set(withTiming(typing ? 0 : 1, { duration: 240, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System }));
+  }, [typing, open]);
+  // The column's own gap closes with it.
+  const room = useAnimatedStyle(() => ({ height: ROAD * open.get(), opacity: open.get(), marginBottom: -Spacing.three * (1 - open.get()) }));
+  return (
+    <Animated.View style={[styles.road, room]}>
+      <RoadScene width={width} height={ROAD + UNDER} hour={hour} lit={dark} mirrored={rtl} />
+    </Animated.View>
+  );
+}
+
 function Link({ label, onPress, rtl }: { label: string; onPress: () => void; rtl: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -292,6 +327,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     padding: Spacing.three,
     gap: Spacing.three,
   },
+  road: { borderRadius: Radius.sheet, overflow: 'hidden' },
   links: { gap: Spacing.one, alignItems: 'center' },
   switch: { padding: 4, gap: 4, borderRadius: Radius.pill, backgroundColor: C.surface },
   switchItem: { flex: 1, minHeight: Tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },

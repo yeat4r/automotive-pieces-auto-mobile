@@ -102,9 +102,6 @@ function Body({ order, refNumber }: { order: Order | null; refNumber?: string })
           <Text variant="screenTitle" style={styles.centred} accessibilityRole="header">
             {first ? t('done.thanksName', { name: first }) : t('done.thanksNoName')}
           </Text>
-          <Text variant="body" style={styles.centred}>
-            {t('done.title')} · {t('done.thanks')}
-          </Text>
 
           {/* When — what the customer wants to know first, as large as the shop can say it. */}
           {estimate && delivery ? (

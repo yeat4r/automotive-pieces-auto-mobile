@@ -1,12 +1,13 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { ApiFailure } from '@/api/client';
 import { API_BASE_URL, APP_ENV } from '@/constants/config';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
 import { Button } from './button';
+import { Gauge } from './gauge';
 import { Text } from './text';
 
 /**
@@ -14,15 +15,17 @@ import { Text } from './text';
  * actually shows a customer on a workshop's connection.
  */
 
+/**
+ * On its way. It waits a moment before it shows: an answer that is already
+ * there should not be announced by a flash of a gauge.
+ */
 export function Loading() {
-  const { C } = useTheme();
   const { t } = useI18n();
   return (
-    <View style={styles.centre}>
-      <ActivityIndicator color={C.text} />
-      <Text variant="hint" style={styles.centred}>
-        {t('state.loading')}
-      </Text>
+    <View style={styles.centre} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
+      <Animated.View entering={FadeIn.delay(180).duration(240)}>
+        <Gauge />
+      </Animated.View>
     </View>
   );
 }

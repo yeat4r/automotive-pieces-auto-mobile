@@ -26,6 +26,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { AccountIcon } from '@/illustrations/account-icons';
 import { MapPin } from '@/illustrations/address-art';
 import { checkoutProblems, deliveryDelay, estimateFor, type CheckoutField } from '@/lib/checkout';
 import { estimateLine } from '@/lib/estimate-text';
@@ -268,7 +269,9 @@ function Checkout({ settings }: { settings: ShopSettings }) {
     else place();
   };
 
-  const delay = deliveryDelay(settings, details.governorate);
+  // Both of the shop's delays, each with its area, until the governorate says which one applies.
+  const { grandTunis, regions } = settings.delivery;
+  const delay = !details.governorate && grandTunis && regions ? t('checkout.delayBoth', { a: grandTunis, b: regions }) : deliveryDelay(settings, details.governorate);
   // "Livraison estimée : mardi 13 octobre, 10 h–18 h" once the governorate is known
   // and the shop has stated its cut-off; the delay as written otherwise.
   const estimate = estimateFor(settings, details.governorate);
@@ -365,7 +368,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                 testID="checkout-to-check"
                 style={({ pressed }) => [styles.toCheckHead, row, pressed && { opacity: 0.7 }]}
               >
-                <Feather name="help-circle" size={IconSize.medium} color={C.caution} />
+                <Feather name="help-circle" size={IconSize.medium} color={C.cautionText} />
                 <Text style={[styles.flex, styles.toCheckTitle, start, { fontFamily: familyFor('bodySemi', rtl) }]}>
                   {t('checkout.toCheckTitle', { n: toCheck })}
                 </Text>
@@ -453,7 +456,8 @@ function Checkout({ settings }: { settings: ShopSettings }) {
           {/* How it is paid: one way, said plainly. */}
           <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.paymentTitle')}</Text>
           <View style={[styles.row, row]} accessibilityRole="radio" accessibilityState={{ checked: true }}>
-            <Feather name="dollar-sign" size={IconSize.large} color={C.text} />
+            {/* A banknote, not a dollar: this shop is paid in dinars. */}
+            <AccountIcon name="cash" size={IconSize.large} color={C.text} weight={2} />
             <View style={styles.flex}>
               <Text variant="body" tone={C.text} style={start}>
                 {t('checkout.cod')}
@@ -654,7 +658,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                     style={[row, styles.saveCheck]}
                     testID="checkout-save-address"
                   >
-                    <View style={[styles.box, saveIt && styles.boxOn]}>{saveIt ? <Feather name="check" size={15} color={C.onAccent} /> : null}</View>
+                    <View style={[styles.box, saveIt && styles.boxOn]}>{saveIt ? <Feather name="check" size={15} color={C.onInk} /> : null}</View>
                     <Text variant="body" tone={C.text} style={[styles.flex, start]}>
                       {t('addr.saveIt')}
                     </Text>
@@ -669,7 +673,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                           onPress={() => setSaveLabel(l)}
                           style={[styles.labelChip, saveLabel === l && styles.labelChipOn]}
                         >
-                          <Text variant="hint" tone={saveLabel === l ? C.onAccent : C.text}>
+                          <Text variant="hint" tone={saveLabel === l ? C.onInk : C.text}>
                             {t(l)}
                           </Text>
                         </Pressable>

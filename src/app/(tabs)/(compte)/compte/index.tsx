@@ -176,14 +176,7 @@ export default function AccountScreen() {
             onPress={() => router.navigate('/garage')}
           />
           {signedIn ? <Row icon="pin" label={t('account.addresses')} onPress={() => router.push('/compte/adresses')} /> : null}
-          {signedIn ? (
-            <Row
-              icon="lock"
-              label={t('security.row')}
-              value={t('security.rowHint')}
-              onPress={() => router.push('/compte/securite')}
-            />
-          ) : null}
+          {signedIn ? <Row icon="lock" label={t('security.row')} onPress={() => router.push('/compte/securite')} /> : null}
           <Row icon="return" label={t('returns.title')} onPress={() => router.push('/garanties')} />
           {questions.length ? (
             <Row
@@ -362,7 +355,7 @@ const useStyles = themed(({ C }) => ({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: Spacing.three,
   },
   flex: { flex: 1 },
   profile: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },

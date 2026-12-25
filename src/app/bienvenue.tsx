@@ -11,6 +11,7 @@ import { RoadScene } from '@/components/road-scene';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { AccountIcon } from '@/illustrations/account-icons';
 import { NavCar } from '@/illustrations/vehicle';
 import { localeMeta, locales } from '@/i18n/locales';
 import { useI18n } from '@/i18n/provider';
@@ -79,11 +80,11 @@ export default function WelcomeScreen() {
   if (alreadyDone) return <Redirect href="/" />;
 
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  const lines: { icon: React.ComponentProps<typeof Feather>['name'] | 'car'; text: string }[] = [
+  const lines: { icon: React.ComponentProps<typeof Feather>['name'] | 'car' | 'cash'; text: string }[] = [
     { icon: 'car', text: t('welcome.v1') },
     { icon: 'search', text: t('welcome.v2') },
     { icon: 'check-circle', text: t('welcome.v3') },
-    { icon: 'dollar-sign', text: t('welcome.v4') },
+    { icon: 'cash', text: t('welcome.v4') },
   ];
 
   return (
@@ -133,7 +134,7 @@ export default function WelcomeScreen() {
                   {lines.map((l) => (
                     <View key={l.icon} style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
                       <View style={styles.lineIcon}>
-                        {l.icon === 'car' ? <NavCar size={16} color={Brand.navy950} /> : <Feather name={l.icon} size={16} color={Brand.navy950} />}
+                        {l.icon === 'car' ? <NavCar size={16} color={Brand.navy950} /> : l.icon === 'cash' ? <AccountIcon name="cash" size={16} color={Brand.navy950} weight={2} /> : <Feather name={l.icon} size={16} color={Brand.navy950} />}
                       </View>
                       <Text style={[styles.lineText, align, { fontFamily: familyFor('body', rtl) }]}>{l.text}</Text>
                     </View>

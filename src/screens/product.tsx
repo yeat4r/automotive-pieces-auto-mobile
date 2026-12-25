@@ -109,7 +109,7 @@ export default function ProductScreen() {
       />
       {SYSTEM_GLASS && product.status === 'loaded' ? <SystemIsland product={product.data} /> : null}
       {product.status === 'loading' ? (
-        <ProductSkeleton />
+        <ProductSkeleton y={y} />
       ) : product.status === 'failed' ? (
         <BelowHeader>
           {product.failure.kind === 'notFound' ? (
@@ -254,7 +254,7 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
         : product.fitment === 'UNKNOWN' && fitState(product) === 'LIKELY'
           ? {
               icon: 'help-circle' as const,
-              fg: C.caution,
+              fg: C.cautionText,
               titleTone: C.cautionText,
               bg: C.cautionSurface,
               text: t('fit.likely'),
@@ -626,7 +626,7 @@ function Compatibility({ product, activeEngineId }: { product: ProductDetail; ac
             <Feather
               name={mine ? (v.derived ? 'help-circle' : 'check-circle') : 'circle'}
               size={IconSize.small}
-              color={mine ? (v.derived ? C.caution : C.success) : C.textFaint}
+              color={mine ? (v.derived ? C.cautionText : C.success) : C.textFaint}
             />
             <View style={styles.flex}>
               <Text variant="body" tone={C.text}>
@@ -963,15 +963,24 @@ function ShoppingFor() {
   );
 }
 
-function ProductSkeleton() {
+/** The page while the shop answers: the light on, the car it is for, and the shape of what comes. */
+function ProductSkeleton({ y }: { y: SharedValue<number> }) {
   const styles = useStyles();
-  const { height } = useStage();
+  const { t } = useI18n();
   return (
-    <View style={[styles.root, styles.column, styles.skeleton, { paddingTop: height - OVERLAP }]}>
-      <Skeleton style={{ height: 14, width: 80, borderRadius: 7 }} />
-      <Skeleton style={{ height: 26, width: '85%', borderRadius: 8 }} />
-      <Skeleton style={{ height: 48, borderRadius: Radius.card }} />
-      <Skeleton style={{ height: 32, width: 140, borderRadius: 8 }} />
+    <View style={styles.root}>
+      <ProductStage product={null} y={y}>
+        <ShoppingFor />
+      </ProductStage>
+      <View style={[styles.sheet, styles.fill]} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
+        <View style={[styles.column, styles.skeleton]}>
+          <Skeleton style={{ height: 14, width: 72, borderRadius: 7 }} />
+          <Skeleton style={{ height: 26, width: '88%', borderRadius: 8 }} />
+          <Skeleton style={{ height: 26, width: '46%', borderRadius: 8 }} />
+          <Skeleton style={{ height: 36, width: 168, borderRadius: 10, marginTop: Spacing.two }} />
+          <Skeleton style={{ height: 96, borderRadius: Radius.card, marginTop: Spacing.two }} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -1193,9 +1202,8 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   carRowOn: { backgroundColor: C.surface },
   carAdd: { width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   forCarAction: { fontSize: 14, lineHeight: 20, color: C.text, textDecorationLine: 'underline' },
-  skeleton: {
-    gap: Spacing.three,
-  },
+  fill: { flexGrow: 1 },
+  skeleton: { gap: Spacing.three, paddingTop: Spacing.four },
 }));
 
 export { RouteError as ErrorBoundary } from '@/components/ui/route-error';

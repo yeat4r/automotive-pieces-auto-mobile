@@ -23,7 +23,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { useGarage } from '@/store/garage';
-import { fitWord } from '@/lib/fit-word';
+import { clipName, fitWord } from '@/lib/fit-word';
 import { ltr } from '@/lib/format';
 
 /**
@@ -130,7 +130,7 @@ export default function CatalogueScreen() {
                         <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
                       </View>
                       <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.name, fitWord(f.name, cell)]}>
-                        {f.name}
+                        {clipName(f.name, cell)}
                       </Text>
                     </PressScale>
                   ))}

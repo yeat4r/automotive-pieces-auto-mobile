@@ -58,7 +58,7 @@ try {
 
   // ---- a guest: browsing, a cart — and no order without an account
   await go(page, '/compte');
-  check(await says(page, 'Se connecter ou créer un compte'), 'compte: a guest is offered an account');
+  check(await says(page, 'Se connecter ou s’inscrire'), 'compte: a guest is offered an account');
   check(!(await says(page, 'Mes commandes')) && !(await says(page, 'Adresses')), 'compte: a guest has no orders or addresses');
   await go(page, `/produit/${part.slug}`);
   await page.getByRole('button', { name: /Ajouter au panier/ }).first().click();
@@ -140,7 +140,7 @@ try {
   // ---- sign out: the phone is a guest's again — the claimed order and the details go with the account
   await tap(page, 'Se déconnecter');
   await page.waitForTimeout(1500);
-  check(await says(page, 'Se connecter ou créer un compte'), 'sign-out: back to guest');
+  check(await says(page, 'Se connecter ou s’inscrire'), 'sign-out: back to guest');
   await go(page, '/compte/commandes');
   check(!(await says(page, ref)), 'sign-out: the order the account now owns leaves this phone');
   await go(page, '/compte');
@@ -266,7 +266,7 @@ try {
   await page.getByLabel('Mot de passe', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Supprimer définitivement' }).click();
   check(await shows(page, 'Votre compte a été supprimé'), 'delete: confirmed');
-  check(await says(page, 'Se connecter ou créer un compte'), 'delete: the phone is back to guest');
+  check(await says(page, 'Se connecter ou s’inscrire'), 'delete: the phone is back to guest');
   const after = await api('/auth/session', { method: 'POST', body: JSON.stringify({ email, password }) });
   check(after.status === 401, 'delete: the account no longer signs in', after.status);
 } catch (e) {

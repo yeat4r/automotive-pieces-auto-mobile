@@ -25,6 +25,7 @@ import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
 import { formatDT, ltr } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
+import { clipName } from '@/lib/fit-word';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
 import { EmptyBasketArt } from '@/illustrations/empty-art';
@@ -480,7 +481,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
                     <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 56 : 38} label={f.name} fit="cover" drawn />
                   </View>
                   <Text variant="hint" tone={C.text} numberOfLines={2} style={styles.startName}>
-                    {f.name}
+                    {clipName(f.name, 76)}
                   </Text>
                 </PressScale>
               ))}

@@ -224,7 +224,7 @@ try {
   await page.getByRole('button', { name: /Supprimer/ }).last().click();
   await page.waitForTimeout(3500);
   await go(page, '/compte', 2500);
-  check(await says(page, 'Se connecter ou créer un compte'), 'delete: the phone is a guest’s again');
+  check(await says(page, 'Se connecter ou s’inscrire'), 'delete: the phone is a guest’s again');
 } catch (e) {
   check(false, 'phone B threw', String(e).split('\n')[0]);
 } finally {

@@ -67,7 +67,7 @@ export const reach = {
 
     'auth.byPhone': 'Code par SMS',
     'auth.byEmail': 'E-mail',
-    'auth.phoneLead': 'Entrez votre numéro : nous vous envoyons un code par SMS. Pas de mot de passe à retenir.',
+    'auth.phoneLead': 'Un code par SMS, pas de mot de passe.',
     'auth.phoneNumber': 'Numéro de téléphone',
     'auth.sendCode': 'Recevoir le code',
     'auth.codeSentTo': 'Code envoyé au +216 {phone}.',
@@ -201,7 +201,7 @@ export const reach = {
 
     'auth.byPhone': 'Code by SMS',
     'auth.byEmail': 'E-mail',
-    'auth.phoneLead': 'Enter your number: we text you a code. No password to remember.',
+    'auth.phoneLead': 'A code by text, no password.',
     'auth.phoneNumber': 'Phone number',
     'auth.sendCode': 'Get the code',
     'auth.codeSentTo': 'Code sent to +216 {phone}.',
@@ -335,7 +335,7 @@ export const reach = {
 
     'auth.byPhone': 'رمز عبر SMS',
     'auth.byEmail': 'البريد الإلكتروني',
-    'auth.phoneLead': 'أدخل رقمك: نرسل لك رمزًا عبر رسالة قصيرة. لا كلمة مرور لتتذكّرها.',
+    'auth.phoneLead': 'رمز عبر رسالة قصيرة، بلا كلمة مرور.',
     'auth.phoneNumber': 'رقم الهاتف',
     'auth.sendCode': 'استلام الرمز',
     'auth.codeSentTo': 'أُرسل الرمز إلى ‎+216 {phone}.',

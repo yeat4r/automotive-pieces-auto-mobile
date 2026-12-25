@@ -20,7 +20,7 @@ import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, T
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
-import { fitWord } from '@/lib/fit-word';
+import { clipName, fitWord } from '@/lib/fit-word';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { whatsappUrl } from '@/components/ui/shop-contact';
@@ -365,7 +365,7 @@ export default function SearchScreen() {
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize={reference ? 'characters' : 'none'}
-              placeholder={t(reference ? 'search.referencePlaceholder' : 'search.placeholder')}
+              placeholder={t(reference ? 'search.referencePlaceholder' : 'search.fieldHint')}
               placeholderTextColor={C.textFaint}
               accessibilityLabel={t(reference ? 'search.referencePlaceholder' : 'search.placeholder')}
               style={[
@@ -480,7 +480,7 @@ export default function SearchScreen() {
                       <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 40 : 34} fit="cover" />
                     </View>
                     <Text tone={C.text} numberOfLines={2} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }, fitWord(f.name, familyRoom, 13)]}>
-                      {f.name}
+                      {clipName(f.name, familyRoom, 13)}
                     </Text>
                   </PressScale>
                 ))}

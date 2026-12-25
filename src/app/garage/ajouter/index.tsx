@@ -1,19 +1,18 @@
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { vehiclesApi, type Make } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, Radius, Spacing } from '@/constants/theme';
+import { familyFor, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
-import { useSvgId } from '@/hooks/use-svg-id';
 import { CarteGrise } from '@/illustrations/carte-grise';
 import { MakeLogo } from '@/components/ui/make-logo';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { VehicleCard } from '@/components/ui/vehicle-card';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
@@ -103,7 +102,6 @@ export default function MakesScreen() {
       <PickerScreen
         trail={trail}
         heading={t('look.whichMake')}
-        subtitle={t('look.pickerWhy')}
         filterPlaceholder={t('look.brandSearch')}
         alwaysFilter
         resource={resource}
@@ -172,43 +170,22 @@ function Shortcuts({ topMakes, onMake }: { topMakes: Make[]; onMake: (make: Make
 }
 
 /**
- * The registration card as the first way in: the shop's navy, the drawing
- * of the card with the serial-number line, its title and the gold button —
- * no paragraph (the owner, October 2026). Under it, "or choose it
- * yourself" leads into the make step.
+ * The registration card as the first way in: the shop's navy, a light on
+ * the card with its serial-number line, the title and the gold button — no
+ * paragraph (the owner, October 2026). Under it, "or choose it yourself"
+ * leads into the make step.
  */
 function VinFirst() {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
-  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
-  const gradient = useSvgId('vinFirst');
   return (
     <View style={styles.vinWrap}>
-      <View style={styles.vinCard} testID="vin-first">
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 340 240" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id={gradient} x1={rtl ? '1' : '0'} y1="0" x2={rtl ? '0' : '1'} y2="1">
-              <Stop offset="0" stopColor={Brand.navy700} />
-              <Stop offset="1" stopColor={Brand.navy950} />
-            </LinearGradient>
-          </Defs>
-          <Rect x={0} y={0} width={340} height={240} fill={`url(#${gradient})`} />
-        </Svg>
-        <View style={[row, styles.vinTop]}>
-          <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-            <Text style={[styles.vinKicker, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.vinFirstKicker')}</Text>
-            <Text style={[styles.vinTitle, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('look.vinFirstTitle')}</Text>
-          </View>
-          <View style={styles.vinArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <CarteGrise width={92} />
-          </View>
-        </View>
+      <SpotlightCard kicker={t('look.vinFirstKicker')} title={t('look.vinFirstTitle')} art={(width) => <CarteGrise width={width} />} ratio={176 / 250} testID="vin-first">
         <Button label={t('look.vinFirstCta')} icon="credit-card" onPress={() => router.push('/garage/vin')} />
-      </View>
-      <View style={[row, styles.orRow]}>
+      </SpotlightCard>
+      <View style={[styles.orRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
         <View style={styles.orLine} />
         <Text variant="hint" tone={C.textMuted}>
           {t('look.orPickMake')}
@@ -219,18 +196,10 @@ function VinFirst() {
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
-  flex: { flex: 1, gap: 2 },
+const useStyles = themed(({ C }) => ({
   pressed: { opacity: 0.7 },
   section: { fontSize: 17, lineHeight: 23, color: C.text },
   vinWrap: { gap: Spacing.three },
-  // Navy under the gradient too: the card is never white, whatever the SVG does.
-  vinCard: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: Brand.navy900, ...Elevation.resting },
-  vinTop: { alignItems: 'center', gap: Spacing.three },
-  vinKicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1, textTransform: 'uppercase', color: Brand.gold400 },
-  vinTitle: { fontSize: 22, lineHeight: 28, color: Brand.white },
-  // The card drawing on a white tile, as it is printed: white paper.
-  vinArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: C.plate },
   orRow: { alignItems: 'center', gap: Spacing.two },
   orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
   block: { gap: Spacing.two },
@@ -238,17 +207,5 @@ const useStyles = themed(({ C, Elevation }) => ({
   railBar: { flexGrow: 0, flexShrink: 0, marginHorizontal: -Spacing.three },
   rail: { gap: Spacing.three, paddingVertical: Spacing.one, paddingHorizontal: Spacing.three },
   badge: { width: 72, alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.one, borderRadius: Radius.tile },
-  disc: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: Border.thin,
-    borderColor: C.border,
-    backgroundColor: C.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Elevation.resting,
-  },
-  logo: { width: 40, height: 40 },
   badgeName: { textAlign: 'center' },
 }));

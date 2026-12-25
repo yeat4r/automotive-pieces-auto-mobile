@@ -41,12 +41,15 @@ export function useStage() {
  *
  * A photograph the shop uploaded was shot on white, and gets white: the whole
  * stage by day, a plate of its own by night.
+ *
+ * The light is on before the part is there (`product` null, while the shop
+ * answers): the part arrives on it, and nothing blinks.
  */
-export function ProductStage({ product, y, children }: { product: ProductDetail; y: SharedValue<number>; children: ReactNode }) {
+export function ProductStage({ product, y, children }: { product: ProductDetail | null; y: SharedValue<number>; children: ReactNode }) {
   const { dark } = useTheme();
   const styles = useStyles();
   const { top, height } = useStage();
-  const photos = product.gallery.length > 0;
+  const photos = Boolean(product?.gallery.length);
 
   const come = useSharedValue(0);
   useEffect(() => {
@@ -70,7 +73,7 @@ export function ProductStage({ product, y, children }: { product: ProductDetail;
       <View style={[styles.column, { paddingTop: top + Spacing.one }]}>
         <View style={{ height: CAR - Spacing.one }}>{children}</View>
         <Animated.View style={[styles.room, part]}>
-          <Gallery product={product} />
+          {product ? <Gallery product={product} /> : null}
         </Animated.View>
       </View>
     </View>

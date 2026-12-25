@@ -1,15 +1,14 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { whatsappUrl } from '@/components/ui/shop-contact';
+import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { Text } from '@/components/ui/text';
 import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
-import { useSvgId } from '@/hooks/use-svg-id';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
 import { useI18n } from '@/i18n/provider';
 import { ltr } from '@/lib/format';
@@ -21,7 +20,7 @@ import { useQuestions } from '@/store/questions';
  * Aide & contact — every way to reach the shop, the one that always works
  * first.
  *
- * A navy band asks the question and holds the answer that always works:
+ * A navy card asks the question and holds the answer that always works:
  * "Poser une question" goes to the shop's own inbox from the app (/demande)
  * and comes back answered there. Under it, grouped rows as a settings page
  * draws them: what the app does (a photo of the part, the questions already
@@ -35,51 +34,26 @@ import { useQuestions } from '@/store/questions';
 export default function HelpScreen() {
   const { C } = useTheme();
   const styles = useStyles();
-  const { t, rtl } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const settings = useShopSettings();
   const active = useGarage((s) => s.active);
   const asked = useQuestions((s) => s.questions.length);
-  const gradient = useSvgId('help');
   const c = settings.status === 'loaded' ? settings.data.contact : null;
   const address = c?.address ?? (settings.status === 'loaded' ? (settings.data.pickup?.address ?? null) : null);
   const vehicle = vehicleLabel(active);
   const message = vehicle ? t('help.messageVehicle', { vehicle }) : t('help.message');
   const open = (url: string) => Linking.openURL(url).catch(() => undefined);
-  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
-  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const channels = Boolean(c && (c.whatsapp || c.phone || c.email));
-  // A narrow phone gives the question the band's whole width.
-  const roomForArt = useWindowDimensions().width >= 380;
 
   return (
     <>
       <Stack.Screen options={{ title: t('account.help') }} />
       <ScrollView contentContainerStyle={styles.scroll} style={styles.root}>
         <View style={styles.column}>
-          <View style={styles.hero}>
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 340 220" preserveAspectRatio="none">
-              <Defs>
-                <LinearGradient id={gradient} x1={rtl ? '1' : '0'} y1="0" x2={rtl ? '0' : '1'} y2="1">
-                  <Stop offset="0" stopColor={Brand.navy700} />
-                  <Stop offset="1" stopColor={Brand.navy950} />
-                </LinearGradient>
-              </Defs>
-              <Rect x={0} y={0} width={340} height={220} fill={`url(#${gradient})`} />
-            </Svg>
-            <View style={[row, styles.heroTop]}>
-              <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={[styles.heroTitle, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('help.heroTitle')}</Text>
-                <Text style={[styles.heroLead, align, { fontFamily: familyFor('body', rtl) }]}>{t('help.heroLead')}</Text>
-              </View>
-              {roomForArt ? (
-                <View style={styles.heroArt} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <PhotoAdviceArt width={84} />
-                </View>
-              ) : null}
-            </View>
+          <SpotlightCard title={t('help.heroTitle')} lead={t('help.heroLead')} art={(width) => <PhotoAdviceArt width={width} />} ratio={150 / 160} testID="help-hero">
             <Button label={t('help.ask')} icon="message-square" onPress={() => router.push('/demande')} testID="help-ask" />
-          </View>
+          </SpotlightCard>
 
           <Section title={t('help.inApp')}>
             <HelpRow
@@ -221,7 +195,7 @@ function InfoRow({ icon, label, value, last = false }: { icon: React.ComponentPr
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
+const useStyles = themed(({ C }) => ({
   root: { backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -232,12 +206,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: Spacing.four,
   },
   flex: { flex: 1, minWidth: 0, gap: 2 },
-  // Navy under the gradient too: never a white band with white words on it.
-  hero: { gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.card, overflow: 'hidden', backgroundColor: Brand.navy900, ...Elevation.resting },
-  heroTop: { alignItems: 'center', gap: Spacing.three },
-  heroTitle: { fontSize: 22, lineHeight: 28, color: Brand.white },
-  heroLead: { fontSize: 14, lineHeight: 20, color: C.heroTextMuted },
-  heroArt: { padding: 6, borderRadius: Radius.tile, backgroundColor: C.plate },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 17, lineHeight: 23, color: C.text },
   card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, overflow: 'hidden' },

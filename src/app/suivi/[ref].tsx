@@ -13,7 +13,8 @@ import { arrivalWindow, sameDay } from '@/lib/arrival';
 import { estimateLine } from '@/lib/estimate-text';
 import { deliveryDelay } from '@/lib/checkout';
 import { OrderSummary } from '@/components/ui/order-summary';
-import { Failed, Loading } from '@/components/ui/states';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -85,7 +86,7 @@ export default function TrackingScreen() {
     <>
       <Stack.Screen options={{ title: t('track.title') }} />
       {order.status === 'loading' ? (
-        <Loading />
+        <Waiting refNumber={ref} />
       ) : order.status === 'failed' ? (
         order.failure.kind === 'unauthorized' || order.failure.kind === 'notFound' ? (
           <View style={styles.noKey}>
@@ -102,6 +103,38 @@ export default function TrackingScreen() {
         <Tracking order={order.data} onRefresh={order.reload} />
       )}
     </>
+  );
+}
+
+/** The page before the shop has answered: what this phone knows of the order, on the card it will stand on. */
+function Waiting({ refNumber }: { refNumber: string }) {
+  const styles = useStyles();
+  const { t, locale, rtl } = useI18n();
+  const placedAt = useOrders((s) => s.orders.find((o) => o.ref === refNumber)?.placedAt);
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const), alignSelf: rtl ? ('flex-end' as const) : ('flex-start' as const) };
+  return (
+    <View style={styles.column} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
+      <View style={styles.hero}>
+        <Night rtl={rtl} />
+        <View style={[row, styles.heroHead]}>
+          <Text style={[styles.heroSmall, styles.flexText, { textAlign: align.textAlign, fontFamily: familyFor('bodySemi', rtl) }]}>{placedAt ? t('track.placedOn', { date: formatDate(placedAt, locale) }) : ' '}</Text>
+          <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: refNumber })}</Text>
+        </View>
+        <Skeleton onNavy style={{ width: 168, height: 30, borderRadius: 10, marginVertical: 4, alignSelf: align.alignSelf }} />
+        <Skeleton onNavy style={{ width: '100%', height: 8, borderRadius: 4, marginVertical: 12 }} />
+      </View>
+      <View style={styles.timeline}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={[styles.step, row, i === 4 && styles.stepLast]}>
+            <View style={styles.rail}>
+              <Skeleton style={{ width: NODE, height: NODE, borderRadius: NODE / 2 }} />
+            </View>
+            <Skeleton style={{ width: 120 - i * 8, height: 14, borderRadius: 7, marginTop: 4 }} />
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -252,7 +285,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
         {/* Said before the customer has to ask (website lib/order-delays). */}
         {order.late && promised ? (
           <View style={[styles.late, row]} testID="order-late">
-            <Feather name="alert-circle" size={IconSize.large} color={C.caution} />
+            <Feather name="alert-circle" size={IconSize.large} color={C.cautionText} />
             <Text variant="body" tone={C.text} style={styles.flexText}>
               {t(order.status === 'SHIPPED' ? 'eta.lateShipped' : 'eta.late')}
             </Text>

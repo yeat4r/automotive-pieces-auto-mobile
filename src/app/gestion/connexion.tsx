@@ -64,7 +64,6 @@ export default function StaffSignIn() {
   return (
     <KeyboardAvoidingView style={staffStyles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={[staffStyles.scroll, styles.scroll]} keyboardShouldPersistTaps="handled">
-        <Text variant="screenTitle">{t('staff.signInTitle')}</Text>
         <Text variant="body" tone={C.textMuted}>
           {t('staff.signInWhy')}
         </Text>

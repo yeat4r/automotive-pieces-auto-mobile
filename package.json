@@ -79,7 +79,7 @@
     "e2e:launch": "node e2e/launch.mjs",
     "e2e:returns": "node e2e/returns.mjs",
     "e2e:widgets": "node e2e/widgets.mjs",
-    "e2e:theme": "node e2e/theme.mjs",
+    "e2e:theme": "node e2e/theme.mjs && node e2e/theme-inside.mjs",
     "widgets:check": "node --import tsx scripts/check-widgets.mjs"
   },
   "private": true,
