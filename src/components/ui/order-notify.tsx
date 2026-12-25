@@ -113,8 +113,8 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
   );
 }
 
-const useStyles = themed(({ C }) => ({
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
+const useStyles = themed(({ C, Elevation }) => ({
+  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   cardOn: { backgroundColor: C.successSurface },
   head: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, gap: 2 },

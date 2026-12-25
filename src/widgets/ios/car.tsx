@@ -16,9 +16,12 @@ import type { CarFace, DialFace } from '@/lib/widget-faces';
 export const CarWidgetIOS = (props: CarFace, env: WidgetEnvironment) => {
   'widget';
   const GOLD = '#fbc000';
-  const SOFT = '#b7c3dc';
-  const LATE = '#ff9aa6';
-  const NIGHT = { type: 'linearGradient' as const, colors: ['#16305f', '#081633'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } };
+  const dark = env.colorScheme === 'dark' || env.widgetRenderingMode === 'accented' || env.widgetRenderingMode === 'vibrant';
+  const INK = dark ? '#ffffff' : '#0a0a0b';
+  const SOFT = dark ? '#aeaeb2' : '#636366';
+  const LATE = dark ? '#ff7a82' : '#c50e26';
+  const SOON = dark ? '#ffd23d' : '#8a6100';
+  const CARD = dark ? '#212121' : '#ffffff';
   const rtl = props.rtl === true;
   const side = rtl ? ('trailing' as const) : ('leading' as const);
   const dials = props.dials || [];
@@ -65,27 +68,27 @@ export const CarWidgetIOS = (props: CarFace, env: WidgetEnvironment) => {
 
   const small = env.widgetFamily === 'systemSmall';
   const tinted = env.widgetRenderingMode === 'accented' || env.widgetRenderingMode === 'vibrant';
-  const night = tinted ? [containerBackground(NIGHT, 'widget')] : [background(NIGHT), containerBackground(NIGHT, 'widget')];
-  const root = [padding({ all: 16 }), frame({ maxWidth: 1000, maxHeight: 1000, alignment: side }), ...night, widgetURL(props.url), accessibilityElement('ignore'), accessibilityLabel(spoken)];
+  const card = tinted ? [containerBackground(CARD, 'widget')] : [background(CARD), containerBackground(CARD, 'widget')];
+  const root = [padding({ all: 16 }), frame({ maxWidth: 1000, maxHeight: 1000, alignment: side }), ...card, widgetURL(props.url), accessibilityElement('ignore'), accessibilityLabel(spoken)];
 
   const dialView = (d: DialFace, size: number) => (
     <ZStack key={d.kind}>
-      {ring(d, size, tinted ? '#ffffff33' : d.tone === 'late' ? '#5b2238' : '#2c4576', d.tone === 'soon' ? GOLD : '#ffffff')}
+      {ring(d, size, tinted ? '#ffffff33' : d.tone === 'late' ? (dark ? '#4f2226' : '#f8d7dc') : dark ? '#3a3a3c' : '#e6e6ea', d.tone === 'soon' ? GOLD : dark ? '#ffffff' : '#1c1c1e')}
       <VStack spacing={0}>
-        <Text modifiers={[font({ size: Math.round(size * 0.28), weight: 'heavy' }), foregroundStyle(d.tone === 'late' ? LATE : '#ffffff'), lineLimit(1), minimumScaleFactor(0.5), frame({ maxWidth: Math.round(size * 0.68) })]}>{d.value}</Text>
+        <Text modifiers={[font({ size: Math.round(size * 0.28), weight: 'heavy' }), foregroundStyle(d.tone === 'late' ? LATE : INK), lineLimit(1), minimumScaleFactor(0.5), frame({ maxWidth: Math.round(size * 0.68) })]}>{d.value}</Text>
         <Text modifiers={[font({ size: Math.max(9, Math.round(size * 0.12)), weight: 'medium' }), foregroundStyle(SOFT)]}>{d.unit}</Text>
       </VStack>
     </ZStack>
   );
-  const tone = (d: DialFace, calm: string) => (d.tone === 'late' ? LATE : d.tone === 'soon' ? GOLD : calm);
+  const tone = (d: DialFace, calm: string) => (d.tone === 'late' ? LATE : d.tone === 'soon' ? SOON : calm);
 
   if (!first) {
     return (
       <VStack alignment={side} spacing={4} modifiers={root}>
         <Text modifiers={[font({ size: 12, weight: 'semibold' }), foregroundStyle(SOFT)]}>{props.title}</Text>
         <Spacer />
-        <Text modifiers={[font({ size: small ? 18 : 22, weight: 'heavy' }), foregroundStyle('#ffffff'), lineLimit(2), minimumScaleFactor(0.7), multilineTextAlignment(side)]}>{props.name || props.note}</Text>
-        {props.name ? <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(GOLD), lineLimit(3), multilineTextAlignment(side)]}>{props.note}</Text> : null}
+        <Text modifiers={[font({ size: small ? 18 : 22, weight: 'heavy' }), foregroundStyle(INK), lineLimit(2), minimumScaleFactor(0.7), multilineTextAlignment(side)]}>{props.name || props.note}</Text>
+        {props.name ? <Text modifiers={[font({ size: 12, weight: 'medium' }), foregroundStyle(SOFT), lineLimit(3), multilineTextAlignment(side)]}>{props.note}</Text> : null}
       </VStack>
     );
   }
@@ -97,13 +100,13 @@ export const CarWidgetIOS = (props: CarFace, env: WidgetEnvironment) => {
         <Spacer />
         {dialView(first, 84)}
         <Spacer />
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(tone(first, '#ffffff')), lineLimit(1), minimumScaleFactor(0.8)]}>{first.label}</Text>
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(tone(first, INK)), lineLimit(1), minimumScaleFactor(0.8)]}>{first.label}</Text>
       </VStack>
     );
   }
 
   const head = [
-    <Text key="name" modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle('#ffffff'), lineLimit(1)]}>{props.name}</Text>,
+    <Text key="name" modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(INK), lineLimit(1)]}>{props.name}</Text>,
     <Spacer key="gap" />,
     <Text key="engine" modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(SOFT), lineLimit(1)]}>{props.engine}</Text>,
   ];

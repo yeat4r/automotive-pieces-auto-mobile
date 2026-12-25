@@ -62,9 +62,9 @@ export function LiveOrderCard() {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
+  card: { gap: Spacing.two, padding: Spacing.three + 2, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   head: { alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1, gap: 1 },
   status: { fontSize: 18, lineHeight: 23, color: C.text },

@@ -229,7 +229,7 @@ const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0 },
   setup: { backgroundColor: C.cautionSurface, borderColor: Brand.gold500, gap: Spacing.two },
   setupHead: { alignItems: 'center', gap: Spacing.two },
-  periods: { backgroundColor: C.surfaceBrand, borderRadius: 18, paddingHorizontal: Spacing.three },
+  periods: { backgroundColor: C.slab, borderRadius: 18, paddingHorizontal: Spacing.three },
   period: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
   periodRule: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
   order: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two, paddingVertical: Spacing.one },

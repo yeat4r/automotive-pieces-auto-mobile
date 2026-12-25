@@ -8,10 +8,9 @@ import { Button } from '@/components/ui/button';
 import { CarePanel } from '@/components/ui/care-panel';
 import { FormField } from '@/components/ui/form-field';
 import { MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
-import { Night } from '@/components/ui/night';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
-import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
@@ -140,14 +139,13 @@ export default function VehicleScreen() {
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
           <View style={[row, styles.hero]}>
-            <Night rtl={rtl} />
             <View style={[styles.watermark, rtl ? { left: -26 } : { right: -26 }]} pointerEvents="none">
-              {mark ? <MarkGlyph mark={mark} size={150} color={Brand.white} /> : null}
+              {mark ? <MarkGlyph mark={mark} size={150} color={C.mark} /> : null}
             </View>
-            <MakeLogo name={vehicle.makeName} slug={vehicle.makeSlug} size={72} />
+            <MakeLogo name={vehicle.makeName} slug={vehicle.makeSlug} size={64} lifted={false} />
             <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
               <Text style={[styles.name, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{`${vehicle.makeName} ${vehicle.modelName}`}</Text>
-              <Text variant="body" tone={C.textOnNavy} style={align}>
+              <Text variant="body" tone={C.textMuted} style={align}>
                 {ltr(vehicle.engineName)}
               </Text>
               {isMain ? (
@@ -274,24 +272,24 @@ export default function VehicleScreen() {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   gone: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1 },
-  hero: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: C.surfaceBrand },
+  hero: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: C.card },
   watermark: { position: 'absolute', top: -16, opacity: 0.07 },
-  name: { fontSize: 22, lineHeight: 28, color: Brand.white },
+  name: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: C.text },
   mainPill: { alignItems: 'center', gap: 4, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.pill, backgroundColor: C.successSurface },
-  oil: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface },
+  oil: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.card, ...Elevation.resting },
   remove: { alignItems: 'center', justifyContent: 'center', minHeight: Tap.primary },
   removeText: { fontSize: 15, lineHeight: 20, color: C.danger },
   section: { fontSize: 17, lineHeight: 22, color: C.text, marginTop: Spacing.two },
-  facts: { borderRadius: Radius.tile, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, paddingHorizontal: Spacing.three },
+  facts: { borderRadius: Radius.tile, backgroundColor: C.card, paddingHorizontal: Spacing.three, ...Elevation.resting },
   fact: { alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   factLast: { borderBottomWidth: 0 },
   pair: { gap: Spacing.two },
-  remind: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface },
+  remind: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.card, ...Elevation.resting },
   actions: { gap: Spacing.two, marginTop: Spacing.three },
 }));

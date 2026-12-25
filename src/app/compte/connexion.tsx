@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { PhoneSignIn } from '@/components/phone-sign-in';
-import { RoadScene } from '@/components/road-scene';
+import { RoadPhoto } from '@/components/road-photo';
 import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useKeyboardUp } from '@/hooks/use-keyboard-up';
@@ -274,9 +274,7 @@ export default function SignInScreen() {
   );
 }
 
-/** The window on the road, and how much of the asphalt in front stays under its edge: the sky is worth more. */
-const ROAD = 164;
-const UNDER = 46;
+const ROAD = 176;
 
 /**
  * The shop's road over the form, at the app's own hour: noon by day, the
@@ -300,7 +298,7 @@ function Road() {
   const room = useAnimatedStyle(() => ({ height: ROAD * open.get(), opacity: open.get(), marginBottom: -Spacing.three * (1 - open.get()) }));
   return (
     <Animated.View style={[styles.road, room]}>
-      <RoadScene width={width} height={ROAD + UNDER} hour={hour} lit={dark} mirrored={rtl} />
+      <RoadPhoto width={width} height={ROAD} hour={hour} lit={dark} mirrored={rtl} />
     </Animated.View>
   );
 }

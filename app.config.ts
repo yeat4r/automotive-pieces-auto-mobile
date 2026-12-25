@@ -106,7 +106,7 @@ function androidWidgets(): NonNullable<ExpoConfig['plugins']>[number] {
     'react-native-android-widget',
     {
       fonts: [
-        ...['500Medium', '600SemiBold', '800ExtraBold'].map((w) => face('montserrat', w)),
+        ...['500Medium', '600SemiBold', '700Bold'].map((w) => face('montserrat', w)),
         ...['400Regular', '700Bold', '800ExtraBold'].map((w) => face('cairo', w)),
       ],
       widgets: WIDGETS.map((w) => ({

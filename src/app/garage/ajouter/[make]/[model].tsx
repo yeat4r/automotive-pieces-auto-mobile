@@ -195,24 +195,23 @@ function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: strin
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   help: { gap: Spacing.three },
   chips: { flexWrap: 'wrap', gap: Spacing.two },
   chip: {
     minHeight: Tap.min,
     paddingHorizontal: Spacing.three,
     borderRadius: Tap.min / 2,
-    borderWidth: 1,
-    borderColor: C.border,
     backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
+    ...Elevation.resting,
   },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  chipOn: { backgroundColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   chipText: { fontSize: 15, lineHeight: 20, color: C.text },
   chipTextOn: { color: C.onInk },
-  unsure: { borderRadius: Radius.card, backgroundColor: C.surface, overflow: 'hidden' },
+  unsure: { borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
   unsureHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4, paddingHorizontal: Spacing.three },
   unsureTitle: { flex: 1, fontSize: 15, lineHeight: 20, color: C.text },
   unsureBody: { gap: Spacing.three, paddingHorizontal: Spacing.three, paddingBottom: Spacing.three },
@@ -223,9 +222,7 @@ const useStyles = themed(({ C }) => ({
     minHeight: Tap.min,
     paddingHorizontal: Spacing.three,
     borderRadius: Tap.min / 2,
-    borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: C.raised,
+    backgroundColor: C.surface,
   },
   actionText: { fontSize: 14, lineHeight: 18, color: C.text },
 }));

@@ -18,7 +18,7 @@ const WITH_ACTION_MS = 5000;
 /**
  * The one toast, drawn once at the root.
  *
- * Navy, not green, even for "ajouté au panier": a green slab at the bottom of
+ * Dark, not green, even for "ajouté au panier": a green slab at the bottom of
  * the screen reads as an alert, and this is a receipt. The check glyph
  * carries the "it worked".
  *
@@ -68,7 +68,7 @@ export function ToastHost() {
         <Feather
           name={toast.tone === 'neutral' ? 'info' : 'check-circle'}
           size={IconSize.medium}
-          color={toast.tone === 'neutral' ? Brand.navy300 : Brand.gold400}
+          color={toast.tone === 'neutral' ? C.onDarkMuted : Brand.gold400}
         />
         <Text variant="body" tone={C.textInverse} style={styles.message} numberOfLines={2}>
           {toast.message}
@@ -108,7 +108,7 @@ const useStyles = themed(({ C }) => ({
     gap: Spacing.two,
     minHeight: Tap.primary + Spacing.two,
     borderRadius: Radius.tile,
-    backgroundColor: C.surfaceBrand,
+    backgroundColor: C.slab,
   },
   message: {
     flex: 1,
@@ -121,6 +121,6 @@ const useStyles = themed(({ C }) => ({
     borderRadius: Radius.chip,
   },
   actionPressed: {
-    backgroundColor: C.heroSurface,
+    backgroundColor: C.slabPressed,
   },
 }));

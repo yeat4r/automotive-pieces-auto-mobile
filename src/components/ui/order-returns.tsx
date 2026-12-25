@@ -215,8 +215,8 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
   );
 }
 
-const useStyles = themed(({ C }) => ({
-  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+const useStyles = themed(({ C, Elevation }) => ({
+  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   head: { alignItems: 'center', gap: Spacing.two },
   headIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1, minWidth: 0 },

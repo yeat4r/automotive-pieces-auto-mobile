@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { typeset } from '../../i18n/typeset';
 import { translator } from '../../i18n/translate';
-import { clipName, fitWord } from '../fit-word';
+import { clipName, fitName, fitWord } from '../fit-word';
 
 test('a long word is set smaller rather than broken, and never under 10', () => {
   assert.equal(fitWord('Filtres', 85).fontSize, 12);
@@ -21,6 +21,16 @@ test('a name too long stops after a whole thing, never on a word that announces 
   assert.equal(clipName('Joints de culasse et pochettes de rodage', 84), 'Joints de culasse…');
   // One word wider than its room is the text view's to set: there is nothing to cut it at.
   assert.equal(clipName('Refroidissement', 40), 'Refroidissement');
+});
+
+test('a name is set a little smaller before it is cut', () => {
+  const steering = fitName('Direction et Trains roulants', 85);
+  assert.equal(steering.text, 'Direction et Trains roulants');
+  assert.ok(steering.style.fontSize < 12 && steering.style.fontSize >= 10.5, String(steering.style.fontSize));
+  assert.deepEqual(fitName('Filtres', 85), { text: 'Filtres', style: { fontSize: 12, letterSpacing: 0 } });
+  // Too long at any size: cut, at the size its longest word asks for.
+  assert.equal(fitName('Courroie, tendeur et chaine', 85).text, 'Courroie, tendeur…');
+  assert.equal(fitName('Courroie, tendeur et chaine', 85).style.fontSize, 12);
 });
 
 test('French punctuation never starts a line, and a figure keeps its unit', () => {

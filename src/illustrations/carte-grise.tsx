@@ -1,6 +1,5 @@
-import { SvgXml } from 'react-native-svg';
-
 import carteGriseVin from './drawn/carte-grise-vin';
+import { Drawing } from './drawing';
 
 /** The artist's drawing is 250 × 176; it keeps that shape at any width. */
 const RATIO = 176 / 250;
@@ -14,5 +13,5 @@ const RATIO = 176 / 250;
  * filled-in card; nothing on it is read as anyone's data.
  */
 export function CarteGrise({ width = 280 }: { width?: number }) {
-  return <SvgXml xml={carteGriseVin} width={width} height={width * RATIO} />;
+  return <Drawing xml={carteGriseVin} width={width} height={width * RATIO} />;
 }

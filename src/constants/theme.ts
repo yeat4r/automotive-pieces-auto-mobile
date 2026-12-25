@@ -32,12 +32,13 @@ export const studioDisc = (C: Palette): ViewStyle => ({
 });
 
 /**
- * The launch screen's navy — the shop's darkest, the home's night road. The
- * same value (#081633) is written in app.json for the native splash, which
- * cannot import this file: change both together, or the hand-over from the
- * native splash to the preloader shows a seam.
+ * The launch screen's ground: the shop's darkest navy, the evening road of
+ * the home behind it; black on a phone in its dark mode. The same values are
+ * written in app.json for the native splash, which cannot import this file:
+ * change both together, or the hand-over from the native splash to the
+ * preloader shows a seam.
  */
-export const LaunchBackground = Brand.navy950;
+export const LaunchGround: Record<Scheme, string> = { light: Brand.navy950, dark: '#000000' };
 
 /**
  * The two families, with the weights the screens actually use.
@@ -56,20 +57,26 @@ export const LaunchBackground = Brand.navy950;
  * family. The names match the keys in `useAppFonts`; a typo in one of them
  * falls back to the system face with no error anywhere, so they are written
  * once, here.
+ *
+ * Titles are a weight lighter than they were (December 2026, with the
+ * neutral style): black on a pale page carries further than navy did, and
+ * the page breathes. The heaviest is kept for the two words over the home's
+ * photograph, which the owner's mock-up sets that way.
  */
 export const Fonts = {
   body: 'Montserrat_400Regular',
   bodyMedium: 'Montserrat_500Medium',
   bodySemi: 'Montserrat_600SemiBold',
-  display: 'Montserrat_700Bold',
-  heading: 'Montserrat_700Bold',
-  headingStrong: 'Montserrat_800ExtraBold',
+  display: 'Montserrat_600SemiBold',
+  heading: 'Montserrat_600SemiBold',
+  headingStrong: 'Montserrat_700Bold',
+  hero: 'Montserrat_800ExtraBold',
   arabic: 'Cairo_400Regular',
   arabicSemi: 'Cairo_700Bold',
   arabicHeading: 'Cairo_800ExtraBold',
 } as const;
 
-export type FontRole = 'body' | 'bodyMedium' | 'bodySemi' | 'display' | 'heading' | 'headingStrong';
+export type FontRole = 'body' | 'bodyMedium' | 'bodySemi' | 'display' | 'heading' | 'headingStrong' | 'hero';
 
 /**
  * The family for a role, in the language being rendered.
@@ -86,6 +93,7 @@ export function familyFor(role: FontRole, isArabic: boolean): string {
   switch (role) {
     case 'heading':
     case 'headingStrong':
+    case 'hero':
       return Fonts.arabicHeading;
     case 'display':
     case 'bodySemi':
@@ -183,39 +191,36 @@ export const Radius = {
 /**
  * Depth, in two steps and no more.
  *
- * The references this was drawn from get most of their modernity from
- * layering — a light sheet sitting over a darker surface, with a soft shadow
- * selling the gap. What they do not have is six elevation levels: every
- * shadow in a well-behaved phone UI is either "this floats a little" or
- * "this floats over everything".
+ * A card has no line round it: by day it is white on a page a shade darker,
+ * and its shadow does the rest — faint, wide and without a colour, so it is
+ * felt as distance rather than seen as grey. Every shadow is either "this
+ * floats a little" or "this floats over everything"; there is no third.
  *
- * Tuned dark and wide rather than black and tight. `#081633` at low opacity
- * spread over 24pt reads as depth; `#000` at high opacity over 4pt reads as a
- * border someone got wrong.
- *
- * Android draws the same shadow as iOS: a box shadow, soft and navy, outside
- * the view only. Its `elevation` was a grey slab that ignored the colour,
- * hardened at the corners and showed through anything translucent — the
- * first thing that made the Android build look cheaper than the iPhone's.
+ * Android draws the same shadow as iOS: a box shadow, outside the view only.
+ * Its `elevation` was a grey slab that hardened at the corners and showed
+ * through anything translucent — the first thing that made the Android build
+ * look cheaper than the iPhone's.
  */
 export function shadow(y: number, radius: number, opacity: number, scheme: Scheme = 'light'): ViewStyle {
-  // By night the page is darker than navy: only black still falls on it, and it takes more of it.
-  const [colour, alpha] = scheme === 'dark' ? ['0,0,0', Math.min(1, opacity * 4 + 0.12)] : ['8,22,51', opacity];
+  // By night only what floats over something else casts one, and it takes more of it to be seen.
+  const alpha = scheme === 'dark' ? Math.min(1, opacity * 4 + 0.12) : opacity;
   if (Platform.OS === 'android') {
     // iOS's shadowRadius is about half a CSS blur.
-    return { boxShadow: `0px ${y}px ${radius * 2}px rgba(${colour},${alpha})` };
+    return { boxShadow: `0px ${y}px ${radius * 2}px rgba(0,0,0,${alpha})` };
   }
-  return { shadowColor: scheme === 'dark' ? '#000000' : Brand.navy950, shadowOffset: { width: 0, height: y }, shadowOpacity: alpha, shadowRadius: radius };
+  return { shadowColor: '#000000', shadowOffset: { width: 0, height: y }, shadowOpacity: alpha, shadowRadius: radius };
 }
 
 /** No shadow at all, on a view that had one. */
 export const NoShadow: ViewStyle = Platform.OS === 'android' ? { boxShadow: [] } : { shadowOpacity: 0 };
 
 const depth = (scheme: Scheme) => ({
-  /** Cards and tiles resting on the background. */
-  resting: shadow(4, 12, 0.06, scheme),
+  /** Cards and tiles resting on the background. On black there is nothing for a shadow to fall on: the card is lighter, and that is all. */
+  resting: scheme === 'dark' ? NoShadow : shadow(2, 9, 0.05, scheme),
+  /** The same on a card that clips what it holds: on the iPhone the other kind is clipped with it. */
+  clipped: (scheme === 'dark' ? NoShadow : { boxShadow: '0px 2px 18px rgba(0,0,0,0.05)' }) as ViewStyle,
   /** A sheet overlapping a hero, or anything the eye should read as on top. */
-  lifted: shadow(12, 28, 0.12, scheme),
+  lifted: shadow(10, 28, 0.1, scheme),
 });
 
 export const Elevations: Record<Scheme, ReturnType<typeof depth>> = { light: depth('light'), dark: depth('dark') };

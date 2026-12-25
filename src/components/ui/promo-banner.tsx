@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 
 import { appRouteFor, promotionsApi, type Promo } from '@/api/promotions';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
@@ -157,7 +157,7 @@ function Slide({ promo, page }: { promo: Promo; page: number }) {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   wrap: {
     paddingTop: Spacing.five,
     gap: Spacing.two,
@@ -169,9 +169,8 @@ const useStyles = themed(({ C }) => ({
     marginHorizontal: Spacing.three,
     borderRadius: Radius.card,
     overflow: 'hidden',
-    backgroundColor: C.surface,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
+    backgroundColor: C.card,
+    ...Elevation.clipped,
   },
   pressed: { opacity: 0.85 },
   kind: {

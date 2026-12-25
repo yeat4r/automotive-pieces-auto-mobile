@@ -10,7 +10,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -491,7 +491,7 @@ function PasswordCard({ onChanged, onLapsed }: { onChanged: (signedOut: number) 
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.five },
@@ -501,9 +501,8 @@ const useStyles = themed(({ C }) => ({
   card: {
     marginTop: Spacing.one,
     borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     backgroundColor: C.card,
+    ...Elevation.resting,
     paddingHorizontal: Spacing.three,
   },
   form: { paddingVertical: Spacing.three, gap: Spacing.three },
@@ -522,10 +521,9 @@ const useStyles = themed(({ C }) => ({
     gap: 6,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
-    borderWidth: Border.thin,
-    borderColor: C.border,
+    backgroundColor: C.surface,
   },
-  signOutPressed: { backgroundColor: C.surface },
+  signOutPressed: { backgroundColor: C.surfacePressed },
   signOutText: { fontSize: 14, color: C.danger },
   dim: { opacity: 0.5 },
   note: { alignItems: 'flex-start', gap: Spacing.two, paddingTop: Spacing.one },

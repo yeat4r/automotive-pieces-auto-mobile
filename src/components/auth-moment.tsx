@@ -15,6 +15,7 @@ import Animated, {
 
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, Spacing, ZIndex } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { useAccount } from '@/store/account';
 
@@ -39,6 +40,7 @@ export function AuthMoment() {
   const moment = useAccount((s) => s.moment);
   const clear = useAccount((s) => s.clearMoment);
   const { t, rtl } = useI18n();
+  const { C, dark } = useTheme();
   const reduce = useReducedMotion();
 
   const wash = useSharedValue(0);
@@ -91,9 +93,10 @@ export function AuthMoment() {
   if (!moment) return null;
   const signedIn = moment.kind === 'in';
   const accent = signedIn ? Brand.gold500 : Brand.white;
+  const veil = { backgroundColor: dark ? 'rgba(0,0,0,0.92)' : 'rgba(8,22,51,0.94)' };
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.wash, washStyle]} testID="auth-moment">
+    <Animated.View pointerEvents="none" style={[styles.wash, veil, washStyle]} testID="auth-moment">
       <View style={styles.stage}>
         <Animated.View style={[styles.ring, { borderColor: accent }, ringStyle]} />
         <Animated.View style={[styles.disc, { backgroundColor: accent }, discStyle]}>
@@ -109,7 +112,7 @@ export function AuthMoment() {
         <Text style={[styles.title, { fontFamily: familyFor('display', rtl) }]} numberOfLines={2}>
           {signedIn ? t('auth.welcome', { name: moment.name }) : t('auth.seeYou')}
         </Text>
-        <Text style={[styles.body, { fontFamily: familyFor('body', rtl) }]} numberOfLines={2}>
+        <Text style={[styles.body, { fontFamily: familyFor('body', rtl), color: C.onDarkMuted }]} numberOfLines={2}>
           {signedIn ? t('auth.momentIn') : t('auth.signedOut')}
         </Text>
       </Animated.View>
@@ -123,7 +126,6 @@ const styles = StyleSheet.create({
   wash: {
     ...StyleSheet.absoluteFill,
     zIndex: ZIndex.toast + 1,
-    backgroundColor: 'rgba(8, 22, 51, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
@@ -134,5 +136,5 @@ const styles = StyleSheet.create({
   disc: { width: DISC, height: DISC, borderRadius: DISC / 2, alignItems: 'center', justifyContent: 'center' },
   words: { alignItems: 'center', gap: Spacing.one, maxWidth: 420 },
   title: { fontSize: 26, lineHeight: 32, color: Brand.white, textAlign: 'center' },
-  body: { fontSize: 15, lineHeight: 21, color: Brand.navy300, textAlign: 'center' },
+  body: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
 });

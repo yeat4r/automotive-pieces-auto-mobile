@@ -123,7 +123,7 @@ async function launch({ reducedMotion = 'no-preference' } = {}) {
     check(stayed <= MAX_MS, 'gone within its cap, whatever the network', stayed);
 
     await page.waitForTimeout(600);
-    const home = await page.evaluate(() => document.body.innerText);
+    const home = await page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
     check(/Rechercher une pièce, une référence/.test(home), 'the home is underneath, ready', home.slice(0, 80));
     await page.screenshot({ path: `${SHOTS}-home.png` });
     check(errors.length === 0, 'no errors on the way in', errors.slice(0, 3));

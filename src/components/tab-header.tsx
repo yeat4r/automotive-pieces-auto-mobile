@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBlurTarget } from '@/components/blur-target';
@@ -68,7 +68,7 @@ function TabTitle({ title }: { title: string }) {
 
 const useStyles = themed(({ C }) => ({
   // The basket's content opens with a large title of its own: the bar is a
-  // small centred name over a hairline, as a shop's app draws it.
-  header: { backgroundColor: C.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  // small centred name.
+  header: { backgroundColor: C.background },
   title: { minHeight: 52, lineHeight: 52, paddingHorizontal: Spacing.three, fontSize: 17, textAlign: 'center', color: C.text },
 }));

@@ -111,9 +111,10 @@ export function PartImage({
 }
 
 function IllustrationTag({ small }: { small: boolean }) {
+  const { dark } = useTheme();
   const { t, rtl } = useI18n();
   return (
-    <View style={[styles.tag, rtl ? { left: 0 } : { right: 0 }, small && styles.tagSmall]} pointerEvents="none">
+    <View style={[styles.tag, dark && styles.tagNight, rtl ? { left: 0 } : { right: 0 }, small && styles.tagSmall]} pointerEvents="none">
       <Text style={[styles.tagText, small && styles.tagTextSmall]}>{t('look.illustration')}</Text>
     </View>
   );
@@ -126,8 +127,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
-    backgroundColor: 'rgba(8,22,51,0.62)',
+    backgroundColor: 'rgba(28,28,30,0.62)',
   },
+  tagNight: { backgroundColor: 'rgba(0,0,0,0.6)' },
   tagSmall: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 4 },
   tagText: { fontSize: 11, lineHeight: 14, color: Brand.white },
   tagTextSmall: { fontSize: 11, lineHeight: 13 },

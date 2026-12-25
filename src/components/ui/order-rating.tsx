@@ -98,8 +98,8 @@ export function OrderRating({ order, onRated }: { order: Order; onRated: (order:
   );
 }
 
-const useStyles = themed(({ C }) => ({
-  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
+const useStyles = themed(({ C, Elevation }) => ({
+  card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   stars: { gap: Spacing.two, alignItems: 'center' },
   star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));

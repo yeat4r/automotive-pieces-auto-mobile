@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { Border, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
@@ -41,14 +41,13 @@ export function SearchBox({ placeholder, onSearch, initial = '' }: { placeholder
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   box: {
     alignItems: 'center',
     gap: Spacing.two,
     backgroundColor: C.card,
     borderRadius: Radius.pill,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
+    ...Elevation.resting,
     paddingHorizontal: Spacing.three,
     minHeight: Tap.primary,
   },

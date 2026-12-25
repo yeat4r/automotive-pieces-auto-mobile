@@ -7,7 +7,7 @@ import { FilterChips, useStaffStyles } from '@/components/staff/kit';
 import { ReturnPill } from '@/components/staff/return-pill';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
@@ -98,10 +98,10 @@ function ReturnCard({ item, onPress }: { item: ReturnRow; onPress: () => void })
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   head: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
   list: { padding: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.six, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: Border.hairline, borderColor: C.border },
+  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   pressed: { backgroundColor: C.surfacePressed },
   top: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, minWidth: 0, gap: 2 },

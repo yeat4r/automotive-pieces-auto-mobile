@@ -261,8 +261,8 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
               why: product.fitmentReason === 'SAME_ENGINE_CODE' ? t('look.unknownSameEngine', { car: carName }) : t('look.likelyDerived', { car: carName }),
             }
           : product.fitment === 'UNKNOWN'
-            ? { icon: 'search' as const, fg: C.textMuted, titleTone: C.text, bg: C.surface, text: t('fit.unknown'), why: `${t('look.unknownWhy', { car: carName })} ${t('product.unknownNote')}` }
-            : { icon: 'info' as const, fg: C.text, titleTone: C.text, bg: C.surface, text: t('look.chooseToCheck'), why: null };
+            ? { icon: 'search' as const, fg: C.textMuted, titleTone: C.text, bg: C.card, text: t('fit.unknown'), why: `${t('look.unknownWhy', { car: carName })} ${t('product.unknownNote')}` }
+            : { icon: 'info' as const, fg: C.text, titleTone: C.text, bg: C.card, text: t('look.chooseToCheck'), why: null };
 
   const refCount = product.oeGroups.reduce((n, g) => n + g.refs.length, 0) + product.aftermarketRefs.length;
 
@@ -1112,9 +1112,10 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     bottom: 0,
     paddingTop: Spacing.three,
     paddingHorizontal: Spacing.three,
-    backgroundColor: C.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: C.border,
+    backgroundColor: C.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    ...(dark ? {} : shadow(-4, 18, 0.05)),
   },
   barInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', alignItems: 'center', gap: Spacing.two, minHeight: Tap.primary },
   // The drawn tab bar's frost (components/tab-bar), so the two read as one material.
@@ -1131,7 +1132,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
           backgroundColor: C.glass,
           backdropFilter: 'blur(22px) saturate(180%)',
           WebkitBackdropFilter: 'blur(22px) saturate(180%)',
-          boxShadow: `${dark ? '0 6px 22px rgba(0,0,0,0.45)' : '0 4px 16px rgba(8,22,51,0.12), 0 1px 2px rgba(8,22,51,0.06)'}, inset 0 1px 0 ${C.glassShine}`,
+          boxShadow: `${dark ? '0 6px 22px rgba(0,0,0,0.45)' : '0 4px 16px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)'}, inset 0 1px 0 ${C.glassShine}`,
         } as object)
       : {
           borderColor: C.glassEdge,
@@ -1146,10 +1147,10 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     borderRadius: Tap.min / 2,
     ...(Platform.OS === 'web'
       ? ({
-          backgroundColor: dark ? 'rgba(92,116,176,0.45)' : 'rgba(255,255,255,0.78)',
+          backgroundColor: dark ? 'rgba(120,120,128,0.42)' : 'rgba(255,255,255,0.78)',
           backdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           WebkitBackdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
-          boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.4)' : '0 4px 12px rgba(8,22,51,0.14), 0 1px 2px rgba(8,22,51,0.08)',
+          boxShadow: dark ? '0 4px 12px rgba(0,0,0,0.4)' : '0 4px 12px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)',
         } as object)
       : { backgroundColor: C.raised }),
   },

@@ -34,7 +34,8 @@ export function dinarParts(value: number): { whole: string; millimes: string } {
 
 export function formatDT(value: number): string {
   const { whole, millimes } = dinarParts(value);
-  return `${LRI}${whole},${millimes} DT${PDI}`;
+  // A no-break space: "DT" alone at the start of a line is not an amount.
+  return `${LRI}${whole},${millimes}\u00a0DT${PDI}`;
 }
 
 /**

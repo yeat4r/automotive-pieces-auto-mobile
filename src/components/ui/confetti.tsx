@@ -1,24 +1,29 @@
 import { useEffect, useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Brand } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { useTheme } from '@/hooks/use-theme';
+import { Spring } from '@/lib/motion';
 
 /**
- * A handful of paper bits, once, when an order goes through.
+ * The popper on a ticket, and what comes out of it: a handful of paper bits
+ * thrown up and out, turning, and falling back past it as they fade. Once,
+ * when `on`.
  *
- * Restrained on purpose: eighteen pieces in the shop's four colours, falling
- * about a third of the screen over a second and a half and fading as they
- * go. It marks the moment and gets out of the way of the reference number,
- * which is the thing on this screen the customer actually needs. It does not
- * loop and there is no sound.
+ * They are thrown, not dropped: each leaves with a speed of its own and the
+ * same weight pulls on all of them, which is the difference between paper and
+ * an animation of paper. In the shop's colours. No loop, no sound.
  *
- * Nothing at all under Reduce Motion — not a shorter version. Falling,
- * spinning objects are exactly what that setting exists to switch off.
+ * Under Reduce Motion the popper is there and nothing flies: falling,
+ * spinning objects are what that setting exists to switch off.
  */
-const PIECES = 18;
-const COLOURS = [Brand.gold500, Brand.navy900, Brand.gold400, Brand.navy300];
+const PIECES = 26;
+const LIFE = 1900;
+const DAY = [Brand.gold500, Brand.navy800, Brand.red500, Brand.gold400, Brand.navy400];
+/** Navy would fall unseen on black. */
+const NIGHT = [Brand.gold500, Brand.white, Brand.red500, Brand.gold400, '#8e8e93'];
 
 /** A number in [0, 1) that looks random and is a pure function of its inputs. */
 function scatter(i: number, salt: number) {
@@ -26,87 +31,68 @@ function scatter(i: number, salt: number) {
   return v - Math.floor(v);
 }
 
-export function Confetti() {
+export function Popper({ on }: { on: boolean }) {
   const reduce = useReduceMotion();
-  const { width } = useWindowDimensions();
+  const { dark } = useTheme();
+  const pop = useSharedValue(0);
+  useEffect(() => {
+    if (on) pop.set(withSpring(1, Spring.bouncy));
+  }, [on, pop]);
+  const horn = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.get() * 2), transform: [{ scale: 0.4 + pop.get() * 0.6 }, { rotate: `${(1 - pop.get()) * -28}deg` }] }));
 
   // Scattered, but the same scatter every render: a hash of the piece's
   // index rather than Math.random, which a render must not call.
   const pieces = useMemo(
     () =>
-      Array.from({ length: PIECES }, (_, i) => ({
-        key: i,
-        x: (width / PIECES) * i + scatter(i, 1) * 16 - 8,
-        delay: scatter(i, 2) * 260,
-        fall: 180 + scatter(i, 3) * 140,
-        drift: scatter(i, 4) * 40 - 20,
-        spin: (scatter(i, 5) > 0.5 ? 1 : -1) * (180 + scatter(i, 6) * 360),
-        colour: COLOURS[i % COLOURS.length],
-        tall: i % 3 === 0,
-      })),
-    [width],
+      Array.from({ length: PIECES }, (_, i) => {
+        // Out of the horn's mouth, which looks up and to the right, and wide of it.
+        const angle = -Math.PI * (0.14 + scatter(i, 1) * 0.62);
+        const speed = 230 + scatter(i, 2) * 260;
+        return {
+          key: i,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          spin: (scatter(i, 3) > 0.5 ? 1 : -1) * (240 + scatter(i, 4) * 520),
+          colour: (dark ? NIGHT : DAY)[i % DAY.length],
+          shape: i % 3,
+        };
+      }),
+    [dark],
   );
 
-  if (reduce) return null;
-
   return (
-    <View pointerEvents="none" style={styles.layer} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      {pieces.map(({ key, ...p }) => (
-        <Piece key={key} {...p} />
-      ))}
+    <View style={styles.box} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {on && !reduce ? pieces.map(({ key, ...p }) => <Piece key={key} {...p} />) : null}
+      {/* The phone's own drawing of it: on an iPhone, Apple's. */}
+      <Animated.Text allowFontScaling={false} style={[styles.horn, reduce ? null : horn]}>
+        🎉
+      </Animated.Text>
     </View>
   );
 }
 
-function Piece({
-  x,
-  delay,
-  fall,
-  drift,
-  spin,
-  colour,
-  tall,
-}: {
-  x: number;
-  delay: number;
-  fall: number;
-  drift: number;
-  spin: number;
-  colour: string;
-  tall: boolean;
-}) {
-  const progress = useSharedValue(0);
-
+function Piece({ vx, vy, spin, colour, shape }: { vx: number; vy: number; spin: number; colour: string; shape: number }) {
+  const time = useSharedValue(0);
   useEffect(() => {
-    progress.value = withDelay(delay, withTiming(1, { duration: 1500, easing: Easing.out(Easing.quad) }));
-  }, [delay, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.value < 0.7 ? 1 : 1 - (progress.value - 0.7) / 0.3,
-    transform: [
-      { translateY: -20 + progress.value * fall },
-      { translateX: progress.value * drift },
-      { rotate: `${progress.value * spin}deg` },
-    ],
-  }));
-
-  return <Animated.View style={[styles.piece, { left: x, backgroundColor: colour, height: tall ? 12 : 7 }, style]} />;
+    time.set(withTiming(1, { duration: LIFE, easing: Easing.linear }));
+  }, [time]);
+  const fly = useAnimatedStyle(() => {
+    // Seconds, with the air slowing the throw and the same weight for all.
+    const s = (time.get() * LIFE) / 1000;
+    const air = (1 - Math.exp(-2.4 * s)) / 2.4;
+    return {
+      opacity: time.get() < 0.62 ? 1 : 1 - (time.get() - 0.62) / 0.38,
+      transform: [{ translateX: vx * air }, { translateY: vy * air + 150 * s * s * 0.62 }, { rotate: `${spin * air}deg` }, { scaleY: Math.cos(s * 9 + vx) * 0.45 + 0.55 }],
+    };
+  });
+  return <Animated.View style={[styles.piece, shape === 0 ? styles.ribbon : shape === 1 ? styles.square : styles.dot, { backgroundColor: colour }, fly]} />;
 }
 
 const styles = StyleSheet.create({
-  // Spelled out: react-native-web has no StyleSheet.absoluteFillObject.
-  layer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    overflow: 'hidden',
-  },
-  piece: {
-    position: 'absolute',
-    top: 0,
-    width: 7,
-    borderRadius: 1.5,
-  },
+  box: { width: 72, height: 66, alignItems: 'center', justifyContent: 'center' },
+  horn: { fontSize: 50, lineHeight: 62 },
+  piece: { position: 'absolute', left: 44, top: 20 },
+  ribbon: { width: 5, height: 13, borderRadius: 2 },
+  square: { width: 8, height: 8, borderRadius: 1.5 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
 });

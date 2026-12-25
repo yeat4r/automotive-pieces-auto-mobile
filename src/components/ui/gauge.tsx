@@ -15,7 +15,7 @@ const Needle = Animated.createAnimatedComponent(Path);
  * knows how the customer wants it.
  */
 export function Gauge({ size = 48 }: { size?: number }) {
-  const { C, scheme } = useTheme();
+  const { C, dark } = useTheme();
   const still = useReducedMotion();
   const w = size * 0.11;
   const c = size / 2;
@@ -30,7 +30,7 @@ export function Gauge({ size = 48 }: { size?: number }) {
   }, [share, still]);
   const props = useAnimatedProps(() => ({ strokeDashoffset: whole * (1 - share.get()) }));
   if (still) return <ActivityIndicator color={C.text} />;
-  const { track, fill } = dialColours('soon', scheme);
+  const { track, fill } = dialColours('soon', dark ? 'dark' : 'light');
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
       <Path d={dialArc(c, r, 1)} fill="none" stroke={track} strokeWidth={w} strokeLinecap="round" />

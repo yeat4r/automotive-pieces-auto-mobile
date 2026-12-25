@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Children, Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Image } from 'expo-image';
@@ -27,7 +27,8 @@ import { useProfilePhoto } from '@/store/profile-photo';
 import { host as widgets } from '@/widgets/host';
 
 /**
- * Mon compte — the reference's list, row for row.
+ * Mon compte — the reference's list, row for row, on three cards: the
+ * account's own, the shop's, the app's.
  *
  * Signed in, the profile at the top is the account, and the foot of the
  * list holds "Se déconnecter" and "Supprimer mon compte" — one tap from the
@@ -113,7 +114,7 @@ export default function AccountScreen() {
               <Feather name="user" size={26} color={Brand.white} />
             )}
             <View style={styles.avatarEdit}>
-              <Feather name="camera" size={12} color={Brand.navy950} />
+              <Feather name="camera" size={12} color={C.onAccent} />
             </View>
           </Pressable>
           {/* Signed in, the name is the door to "Mon compte", as the
@@ -151,53 +152,36 @@ export default function AccountScreen() {
           </Pressable>
         ) : null}
 
-        <View style={styles.list}>
-          {/* The account's own details first, as the reference lists them. */}
+        {/* The account's own first, as the reference lists them; then the
+            shop; then the app itself. One card each. */}
+        <Group>
           {signedIn ? <Row icon="user" label={t('profile.title')} onPress={() => router.push('/compte/profil')} /> : null}
           {/* Orders and addresses are the account's: a guest has neither. */}
-          {signedIn ? (
-            <Row
-              icon="bag"
-              label={t('account.orders')}
-              value={orders.length ? String(orders.length) : null}
-              onPress={() => router.push('/compte/commandes')}
-            />
-          ) : null}
+          {signedIn ? <Row icon="bag" label={t('account.orders')} value={orders.length ? String(orders.length) : null} onPress={() => router.push('/compte/commandes')} /> : null}
           {/* One row for the cars: the one the app answers for, and how many
               are saved. Two rows opening the same garage read as a bug. */}
           <Row
             icon="car"
             label={t('account.vehicles')}
-            value={
-              active
-                ? `${active.makeName} ${active.modelName}${vehicles.length > 1 ? ` · ${vehicles.length}` : ''}`
-                : t('account.noVehicle')
-            }
+            value={active ? `${active.makeName} ${active.modelName}${vehicles.length > 1 ? ` · ${vehicles.length}` : ''}` : t('account.noVehicle')}
             onPress={() => router.navigate('/garage')}
           />
           {signedIn ? <Row icon="pin" label={t('account.addresses')} onPress={() => router.push('/compte/adresses')} /> : null}
           {signedIn ? <Row icon="lock" label={t('security.row')} onPress={() => router.push('/compte/securite')} /> : null}
+        </Group>
+        <Group>
           <Row icon="return" label={t('returns.title')} onPress={() => router.push('/garanties')} />
           {questions.length ? (
-            <Row
-              icon="message"
-              label={t('account.questions')}
-              value={unread ? t('account.questionsNew', { n: unread }) : String(questions.length)}
-              onPress={() => router.push('/compte/questions')}
-            />
+            <Row icon="message" label={t('account.questions')} value={unread ? t('account.questionsNew', { n: unread }) : String(questions.length)} onPress={() => router.push('/compte/questions')} />
           ) : null}
           <Row icon="help" label={t('account.helpContact')} onPress={() => router.push('/aide')} />
+        </Group>
+        <Group>
           {/* Only where the phone can have them; in development, everywhere, to look at. */}
           {widgets.available || __DEV__ ? <Row icon="widgets" label={t('widget.title')} onPress={() => router.push('/compte/widgets')} /> : null}
           <Row icon="appearance" label={t('theme.title')} value={t(`theme.${appearance}`)} onPress={() => router.push('/compte/apparence')} />
-          <Row
-            icon="language"
-            label={t('lang.title')}
-            value={localeMeta[locale].label}
-            onPress={() => setLanguageSheet(true)}
-            last
-          />
-        </View>
+          <Row icon="language" label={t('lang.title')} value={localeMeta[locale].label} onPress={() => setLanguageSheet(true)} />
+        </Group>
         {needsRestartForRTL ? (
           <Text variant="hint" style={styles.restart}>
             {t('lang.rtlRestart')}
@@ -210,37 +194,31 @@ export default function AccountScreen() {
             A customer never sees it. The shop checks the role on every
             request behind it regardless. */}
         {account?.staff || staffSignedIn ? (
-          <View style={styles.staff}>
-            <Row
-              icon="briefcase"
-              label={t('staff.entry')}
-              value={staffSignedIn ? t('staff.connected') : t('staff.entryHint')}
-              onPress={() => router.push('/gestion')}
-              last
-            />
-          </View>
+          <Group>
+            <Row icon="briefcase" label={t('staff.entry')} value={staffSignedIn ? t('staff.connected') : t('staff.entryHint')} onPress={() => router.push('/gestion')} />
+          </Group>
         ) : null}
 
         {signedIn ? (
-          <View style={styles.accountActions}>
+          <Group inset={0}>
             <Pressable
               accessibilityRole="button"
               onPress={async () => {
                 // "À bientôt" is drawn over the app (components/auth-moment).
                 await signOut();
               }}
-              style={styles.danger}
+              style={({ pressed }) => [styles.danger, pressed && styles.pressed]}
             >
               <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 15, color: C.text, textAlign: 'center' }}>
                 {t('auth.signOut')}
               </Text>
             </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/compte/supprimer')} style={styles.danger}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/compte/supprimer')} style={({ pressed }) => [styles.danger, pressed && styles.pressed]}>
               <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 15, color: C.danger, textAlign: 'center' }}>
                 {t('auth.delete')}
               </Text>
             </Pressable>
-          </View>
+          </Group>
         ) : null}
 
         {settings.status === 'loaded' ? (
@@ -308,19 +286,24 @@ export default function AccountScreen() {
   );
 }
 
-function Row({
-  icon,
-  label,
-  value,
-  onPress,
-  last = false,
-}: {
-  icon: AccountIconName;
-  label: string;
-  value?: string | null;
-  onPress: () => void;
-  last?: boolean;
-}) {
+/** Rows that belong together, on one card, a hairline between them that starts where their words do. */
+function Group({ children, inset = Spacing.three + IconSize.large + Spacing.three }: { children: ReactNode; inset?: number }) {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const rows = Children.toArray(children);
+  return (
+    <View style={styles.group}>
+      {rows.map((row, i) => (
+        <Fragment key={i}>
+          {i ? <View style={[styles.rule, rtl ? { marginRight: inset } : { marginLeft: inset }]} /> : null}
+          {row}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+function Row({ icon, label, value, onPress }: { icon: AccountIconName; label: string; value?: string | null; onPress: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
@@ -332,7 +315,6 @@ function Row({
       style={({ pressed }) => [
         styles.row,
         { flexDirection: rtl ? 'row-reverse' : 'row' },
-        !last && styles.rowRule,
         pressed && styles.pressed,
       ]}
     >
@@ -350,7 +332,7 @@ function Row({
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   column: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -358,13 +340,13 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.three,
   },
   flex: { flex: 1 },
-  profile: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
+  profile: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, marginTop: Spacing.two, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   profileText: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
   avatar: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: Brand.navy700,
+    backgroundColor: C.avatar,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -378,14 +360,14 @@ const useStyles = themed(({ C }) => ({
     borderRadius: 12,
     backgroundColor: Brand.gold500,
     borderWidth: 2,
-    borderColor: C.background,
+    borderColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   name: { fontSize: 19, lineHeight: 25, color: C.text },
-  list: { marginTop: Spacing.two },
-  staff: { marginTop: Spacing.four, borderTopWidth: Border.hairline, borderTopColor: C.border },
-  row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two },
+  group: { marginTop: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
+  rule: { height: Border.hairline, backgroundColor: C.border },
+  row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two, paddingHorizontal: Spacing.three },
   rowRule: { borderBottomWidth: Border.hairline, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },
   value: { maxWidth: '40%' },
@@ -394,19 +376,17 @@ const useStyles = themed(({ C }) => ({
   languages: { paddingBottom: Spacing.two },
   language: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.two },
   languageName: { flex: 1, fontSize: 17, lineHeight: 24, color: C.text },
-  danger: { marginTop: Spacing.four, minHeight: Tap.min, justifyContent: 'center' },
-  accountActions: { marginTop: Spacing.two },
+  danger: { minHeight: Tap.primary + Spacing.one, justifyContent: 'center' },
   signIn: {
     alignItems: 'center',
     gap: Spacing.three,
     minHeight: Tap.primary + Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    marginTop: Spacing.two,
+    marginTop: Spacing.three,
     borderRadius: Radius.card,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   policies: { textAlign: 'center', paddingTop: Spacing.four },
   sheet: { gap: Spacing.three, paddingBottom: Spacing.two },

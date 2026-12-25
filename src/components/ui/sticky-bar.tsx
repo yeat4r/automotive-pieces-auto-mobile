@@ -1,7 +1,7 @@
 import { View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Border, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { tabBarFootprint } from '@/components/tab-bar';
 
@@ -36,11 +36,17 @@ export function StickyBar({
   );
 }
 
-const useStyles = themed(({ C }) => ({
+/** What the bar covers of the page's end; a list above it keeps that much more room. */
+export const BAR_CORNER = 24;
+
+const useStyles = themed(({ C, dark, shadow }) => ({
   bar: {
-    borderTopWidth: Border.thin,
-    borderTopColor: C.border,
-    backgroundColor: C.background,
+    // Over the end of what scrolls behind it, so its corners show the page and not a gap.
+    marginTop: -BAR_CORNER,
+    borderTopLeftRadius: BAR_CORNER,
+    borderTopRightRadius: BAR_CORNER,
+    backgroundColor: C.card,
+    ...(dark ? {} : shadow(-4, 18, 0.05)),
     paddingTop: Spacing.three,
     paddingHorizontal: Spacing.three,
   },

@@ -10,7 +10,7 @@ import { Screen } from '@/components/ui/screen';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, IconSize, Radius, Spacing } from '@/constants/theme';
+import { IconSize, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { EmptyBay } from '@/illustrations/vehicle';
@@ -195,17 +195,16 @@ function Gap() {
   return <View style={styles.gap} />;
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   head: { gap: Spacing.three, paddingBottom: Spacing.three },
   context: {
     alignItems: 'center',
     gap: Spacing.two,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    borderWidth: Border.thin,
   },
-  contextYes: { borderColor: C.successBorder, backgroundColor: C.successSurface },
-  contextNeutral: { borderColor: C.border, backgroundColor: C.surface },
+  contextYes: { backgroundColor: C.successSurface },
+  contextNeutral: { backgroundColor: C.card, ...Elevation.resting },
   likelyHead: { gap: Spacing.two, paddingTop: Spacing.five, paddingBottom: Spacing.three },
   contextText: { flex: 1 },
   body: { flex: 1, paddingTop: Spacing.three },

@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -76,7 +76,7 @@ export function CareDueStrip() {
 
 const useStyles = themed(({ C, Elevation }) => ({
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
-  strip: { alignItems: 'center', gap: Spacing.three, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
+  strip: { alignItems: 'center', gap: Spacing.three, paddingVertical: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   pressed: { backgroundColor: C.surface },
   flex: { flex: 1, gap: 2 },
 }));

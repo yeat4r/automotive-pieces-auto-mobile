@@ -12,8 +12,8 @@ import type { CarFace, DialFace, OrderFace, QuickFace } from '@/lib/widget-faces
  * these same elements (components/ui/widget-preview), so what the screen
  * promises is what lands on the home screen.
  *
- * A dashboard at night: the shop's navy, white figures, gold for what is
- * moving. The shortcuts are the one light card, dark on a dark phone.
+ * A card of the app, on the home screen: white with black words by day,
+ * graphite on a phone in its dark mode, gold for what is moving.
  *
  * These are descriptions, not components: no hooks, no state, only this
  * library's own tags — and no React Compiler, which would add some.
@@ -22,9 +22,13 @@ import type { CarFace, DialFace, OrderFace, QuickFace } from '@/lib/widget-faces
  * square, and a larger face would push the road or a dial out of it; the app
  * behind the tap does follow it.
  */
-const NIGHT = { from: '#16305f', to: Brand.navy950, orientation: 'TL_BR' } as const;
-const SOFT = '#b7c3dc' as const;
-const LATE = '#ff9aa6' as const;
+const CARD = { light: '#ffffff', dark: '#212121' } as const;
+const INK = { light: '#0a0a0b', dark: '#f5f5f7' } as const;
+const SOFT = { light: '#636366', dark: '#aeaeb2' } as const;
+const LATE = { light: '#c50e26', dark: '#ff7a82' } as const;
+/** Gold as a word: on white it is 2:1, so there it is the amber the app writes with. */
+const SOON = { light: '#8a6100', dark: '#ffd23d' } as const;
+const TILE = { light: '#f3f3f5', dark: '#2f2f31' } as const;
 const PAD = 16;
 
 /** Under this width there is room for one thing. */
@@ -36,7 +40,7 @@ const open = (uri: string) => ({ clickAction: 'OPEN_URI', clickActionData: { uri
 /** Android lays a row out from the left whatever the language: Arabic rows are turned here. */
 const inOrder = <T,>(rtl: boolean, items: T[]) => (rtl ? [...items].reverse() : items);
 
-function Words({ text, size, role = 'bodyMedium', color = Brand.white, rtl, lines = 1, align, wide = false }: { text: string; size: number; role?: FontRole; color?: HexColor; rtl: boolean; lines?: number; align?: 'center' | 'left' | 'right'; wide?: boolean }) {
+function Words({ text, size, role = 'bodyMedium', color, rtl, lines = 1, align, wide = false }: { text: string; size: number; role?: FontRole; color: HexColor; rtl: boolean; lines?: number; align?: 'center' | 'left' | 'right'; wide?: boolean }) {
   return (
     <TextWidget
       text={text}
@@ -49,16 +53,16 @@ function Words({ text, size, role = 'bodyMedium', color = Brand.white, rtl, line
 }
 
 /** The kicker at the top of a card and what stands across from it. */
-function Head({ title, aside, rtl }: { title: string; aside?: string; rtl: boolean }) {
+function Head({ title, aside, ground, rtl }: { title: string; aside?: string; ground: Ground; rtl: boolean }) {
   const words = inOrder(rtl, [
-    <Words key="t" text={title} size={12} role="bodySemi" color={SOFT} rtl={rtl} />,
+    <Words key="t" text={title} size={12} role="bodySemi" color={SOFT[ground]} rtl={rtl} />,
     <FlexWidget key="s" style={{ flex: 1 }} />,
-    ...(aside ? [<Words key="a" text={aside} size={11} color={SOFT} rtl={rtl} />] : []),
+    ...(aside ? [<Words key="a" text={aside} size={11} color={SOFT[ground]} rtl={rtl} />] : []),
   ]);
   return <FlexWidget style={{ flexDirection: 'row', alignItems: 'center', width: 'match_parent' }}>{words}</FlexWidget>;
 }
 
-export function OrderWidget({ face, width, height }: { face: OrderFace } & Size) {
+export function OrderWidget({ face, width, height, ground = 'light' }: { face: OrderFace; ground?: Ground } & Size) {
   const { rtl } = face;
   const compact = width < COMPACT;
   const road = Math.max(80, Math.round(width - PAD * 2));
@@ -66,47 +70,47 @@ export function OrderWidget({ face, width, height }: { face: OrderFace } & Size)
     <FlexWidget
       {...open(face.url)}
       accessibilityLabel={[face.title, face.status, face.line].filter(Boolean).join(', ')}
-      style={{ width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: PAD, justifyContent: 'space-between', alignItems: rtl ? 'flex-end' : 'flex-start', backgroundGradient: NIGHT }}
+      style={{ width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: PAD, justifyContent: 'space-between', alignItems: rtl ? 'flex-end' : 'flex-start', backgroundColor: CARD[ground] }}
     >
-      <Head title={face.title} aside={compact ? '' : face.ref} rtl={rtl} />
+      <Head title={face.title} aside={compact ? '' : face.ref} ground={ground} rtl={rtl} />
       <FlexWidget style={{ width: 'match_parent', alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-        <Words text={face.status} size={face.on ? (compact ? 21 : 27) : 17} role="headingStrong" lines={face.on ? 1 : 2} rtl={rtl} />
-        {face.line && (!compact || height > 130) ? <Words text={face.line} size={13} role="bodySemi" color={face.late ? LATE : Brand.gold400} lines={compact ? 2 : 1} rtl={rtl} /> : null}
+        <Words text={face.status} size={face.on ? (compact ? 21 : 27) : 17} role="headingStrong" color={INK[ground]} lines={face.on ? 1 : 2} rtl={rtl} />
+        {face.line && (!compact || height > 130) ? <Words text={face.line} size={13} role="bodySemi" color={face.late ? LATE[ground] : SOFT[ground]} lines={compact ? 2 : 1} rtl={rtl} /> : null}
       </FlexWidget>
-      <SvgWidget svg={roadSvg({ width: road, step: face.step, steps: face.steps, ground: 'dark', rtl, truck: face.on })} style={{ width: road, height: 32 }} />
+      <SvgWidget svg={roadSvg({ width: road, step: face.step, steps: face.steps, ground, rtl, truck: face.on })} style={{ width: road, height: 32 }} />
     </FlexWidget>
   );
 }
 
 /** One dial, its figure in the middle. */
 function DialPart({ dial, size, ground, rtl }: { dial: DialFace; size: number; ground: Ground; rtl: boolean }) {
-  const ink = dial.tone === 'late' ? (ground === 'dark' ? LATE : Brand.red600) : ground === 'dark' ? Brand.white : Brand.navy900;
+  const ink = dial.tone === 'late' ? LATE[ground] : INK[ground];
   return (
     <OverlapWidget style={{ width: size, height: size }}>
       <SvgWidget svg={dialSvg({ size, share: dial.share, tone: dial.tone, ground })} style={{ width: size, height: size }} />
       <FlexWidget style={{ width: 'match_parent', height: 'match_parent', alignItems: 'center', justifyContent: 'center' }}>
         <Words text={dial.value} size={Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27))} role="headingStrong" color={ink} align="center" rtl={rtl} />
-        <Words text={dial.unit} size={Math.max(9, Math.round(size * 0.11))} color={ground === 'dark' ? SOFT : '#5b6b8a'} align="center" rtl={rtl} />
+        <Words text={dial.unit} size={Math.max(9, Math.round(size * 0.11))} color={SOFT[ground]} align="center" rtl={rtl} />
       </FlexWidget>
     </OverlapWidget>
   );
 }
 
-export function CarWidget({ face, width, height }: { face: CarFace } & Size) {
+export function CarWidget({ face, width, height, ground = 'light' }: { face: CarFace; ground?: Ground } & Size) {
   const { rtl, dials } = face;
   const compact = width < COMPACT;
   const root = {
     ...open(face.url),
-    style: { width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: PAD, justifyContent: 'space-between', backgroundGradient: NIGHT } as const,
+    style: { width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: PAD, justifyContent: 'space-between', backgroundColor: CARD[ground] } as const,
     accessibilityLabel: [face.name || face.title, ...dials.map((d) => `${d.label} ${d.value} ${d.unit}`), face.note].filter(Boolean).join(', '),
   };
 
   if (!dials.length) {
     return (
       <FlexWidget {...root} style={{ ...root.style, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-        <Head title={face.title} rtl={rtl} />
-        <Words text={face.name || face.note} size={compact ? 17 : 21} role="headingStrong" lines={2} rtl={rtl} />
-        <Words text={face.name ? face.note : ' '} size={12} color={face.name ? Brand.gold400 : SOFT} lines={2} rtl={rtl} />
+        <Head title={face.title} ground={ground} rtl={rtl} />
+        <Words text={face.name || face.note} size={compact ? 17 : 21} role="headingStrong" color={INK[ground]} lines={2} rtl={rtl} />
+        <Words text={face.name ? face.note : ' '} size={12} color={SOFT[ground]} lines={2} rtl={rtl} />
       </FlexWidget>
     );
   }
@@ -116,9 +120,9 @@ export function CarWidget({ face, width, height }: { face: CarFace } & Size) {
     const size = Math.max(64, Math.round(Math.min(width - PAD * 2, height - PAD * 2 - 44)));
     return (
       <FlexWidget {...root} style={{ ...root.style, alignItems: 'center' }}>
-        <Words text={face.name} size={12} role="bodySemi" color={SOFT} align="center" rtl={rtl} />
-        <DialPart dial={dial} size={size} ground="dark" rtl={rtl} />
-        <Words text={dial.label} size={13} role="bodySemi" color={dial.tone === 'late' ? LATE : dial.tone === 'soon' ? Brand.gold400 : Brand.white} align="center" rtl={rtl} />
+        <Words text={face.name} size={12} role="bodySemi" color={SOFT[ground]} align="center" rtl={rtl} />
+        <DialPart dial={dial} size={size} ground={ground} rtl={rtl} />
+        <Words text={dial.label} size={13} role="bodySemi" color={dial.tone === 'late' ? LATE[ground] : dial.tone === 'soon' ? SOON[ground] : INK[ground]} align="center" rtl={rtl} />
       </FlexWidget>
     );
   }
@@ -127,14 +131,14 @@ export function CarWidget({ face, width, height }: { face: CarFace } & Size) {
   const size = Math.max(56, Math.round(Math.min(column - 14, height - PAD * 2 - 52)));
   return (
     <FlexWidget {...root} style={{ ...root.style, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-      <Head title={face.name} aside={face.engine} rtl={rtl} />
+      <Head title={face.name} aside={face.engine} ground={ground} rtl={rtl} />
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', justifyContent: 'center' }}>
         {inOrder(
           rtl,
           dials.map((d) => (
             <FlexWidget key={d.kind} style={{ width: column, alignItems: 'center' }}>
-              <DialPart dial={d} size={size} ground="dark" rtl={rtl} />
-              <Words text={d.short} size={11} role="bodySemi" color={d.tone === 'late' ? LATE : d.tone === 'soon' ? Brand.gold400 : SOFT} align="center" rtl={rtl} />
+              <DialPart dial={d} size={size} ground={ground} rtl={rtl} />
+              <Words text={d.short} size={11} role="bodySemi" color={d.tone === 'late' ? LATE[ground] : d.tone === 'soon' ? SOON[ground] : SOFT[ground]} align="center" rtl={rtl} />
             </FlexWidget>
           )),
         )}
@@ -155,9 +159,8 @@ const SHAPES = {
 
 export function QuickWidget({ face, height, ground = 'light' }: { face: QuickFace; ground?: Ground } & Size) {
   const { rtl } = face;
-  const dark = ground === 'dark';
-  const ink = dark ? Brand.white : Brand.navy900;
-  const tile = dark ? '#1c3a70' : Brand.navy50;
+  const ink = INK[ground];
+  const tile = TILE[ground];
   // One row high: the search and nothing under it.
   const tall = height >= 118;
   const search = (
@@ -169,7 +172,7 @@ export function QuickWidget({ face, height, ground = 'light' }: { face: QuickFac
     >
       {inOrder(rtl, [
         <FlexWidget key="i" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' }}>
-          <SvgWidget svg={glyph(SHAPES.search, Brand.navy950)} style={{ width: 18, height: 18 }} />
+          <SvgWidget svg={glyph(SHAPES.search, INK.light)} style={{ width: 18, height: 18 }} />
         </FlexWidget>,
         <FlexWidget key="w" style={{ flex: 1, paddingHorizontal: 10, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
           <Words text={face.search} size={14} role="bodySemi" color={ink} rtl={rtl} />
@@ -178,7 +181,7 @@ export function QuickWidget({ face, height, ground = 'light' }: { face: QuickFac
     </FlexWidget>
   );
   return (
-    <FlexWidget style={{ width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: tall ? PAD - 2 : 8, justifyContent: 'space-between', backgroundColor: dark ? Brand.navy950 : Brand.white }}>
+    <FlexWidget style={{ width: 'match_parent', height: 'match_parent', borderRadius: 24, padding: tall ? PAD - 2 : 8, justifyContent: 'space-between', backgroundColor: CARD[ground] }}>
       {search}
       {tall ? (
         <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', flexGap: 8 }}>

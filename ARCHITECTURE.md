@@ -32,20 +32,20 @@ src/
   components/
     picker-screen.tsx     one step of the picker; all three steps are this
     ui/                   text, screen, button, list-row, tile, chip (the
-                          breadcrumb), product-card, compatibility, price,
-                          entry-card, section-header, skeleton, states,
-                          filter-field
+                          picker's steps), product-card, compatibility, price,
+                          skeleton, states, filter-field…
   illustrations/
     logo.tsx              the shop's artwork, lockup and mark
     parts.tsx             the sixteen part families, drawn
-    paths.tsx             the ways into the catalogue, drawn
+    ways-art.tsx          the ways into the catalogue, drawn
 assets/images/
   app-icon-art.webp       the app icon the owner supplied — icon, splash, favicon
   logo-lockup.webp        the logo the owner supplied — what the screens draw
 scripts/
   make-icons.mjs          cuts every icon and logo file out of those two
   constants/
-    theme.ts              the brand — colours, faces, type sizes, tap sizes
+    palette.ts            the brand's colours, by day and by night (§41)
+    theme.ts              faces, type sizes, spacing, shadows, tap sizes
     config.ts             where the shop is, and how long to wait for it
   hooks/
     use-resource.ts       loading / failed / loaded, as one value
@@ -356,8 +356,8 @@ over the navy.
 **The discovery arc.** "Que cherchez-vous ?" is a horizontally snapping row
 whose cards sit on a shallow dome: the active one upright at full strength,
 its neighbours 16pt lower and 6% smaller, the next 30pt lower again. It is
-the home screen's signature interaction and the reasoning is in
-`src/components/ui/discovery-arc.tsx`, but the short version is that a parts
+the home screen's signature interaction (it left the home in October 2026,
+and the code in December), and the short version is that a parts
 shop's hardest moment is the first one — somebody holding a broken thing who
 does not know whether they know its name — and a path is a smaller question
 than a grid of equal cards.
@@ -473,7 +473,7 @@ that keep them a family are written at the top of `parts.tsx` — one viewport,
 strokes at 1.6, exactly one flat accent shape per drawing, readable at 20pt,
 and the recognisable silhouette rather than the accurate one.
 
-A family's drawing always appears in a disc (`ui/part-badge.tsx`), and a
+A family's drawing always appears in a disc, and a
 product's always in a rounded tile. That is not decoration: a product tile
 holds either a photograph of the actual part or — for most of this catalogue
 — the same family drawing, so the two slots have to look like the same slot.
@@ -486,7 +486,7 @@ vector rather than a rasterised SVG endpoint. `PartArtwork` falls back to a
 generic part for a family slug it has never seen, because families come from
 the database and the shop can add one from the admin at any time.
 
-**Design tokens, in `constants/theme.ts`.** Colour, type, spacing, radius,
+**Design tokens, in `constants/theme.ts`** (colours in `palette.ts`)**.** Colour, type, spacing, radius,
 border, elevation, motion, icon size, z-index, breakpoints, tab bar height.
 Nothing in a screen should invent a value that belongs in here. Two of them
 are worth singling out:
@@ -537,7 +537,7 @@ placeholder geometric marks it caused are gone.
 
 ## 9. The brand
 
-`src/constants/theme.ts`, copied from the website's `globals.css`. Change it
+`src/constants/palette.ts`, copied from the website's `globals.css`. Change it
 there, in one place.
 
 **Gold is a fill, never text.** `gold-500` on white is 2.09:1 and fails WCAG
@@ -847,7 +847,7 @@ a filled illustration set, drawn once on the website (`src/lib/part-art.ts`,
 served at `/api/part-art/<slug>.svg`) and fetched by `PartImage` — navy
 outline, flat metal greys, one yellow accent — replaces the grey line icons
 wherever a family is *the picture*. A shop photo or an uploaded family image
-still wins. Cars are `illustrations/car-art.tsx`: one generic five-door with no
+still wins. Cars were one drawing (gone since): a generic five-door with no
 maker's features, the same for every entry, because the shop knows a make,
 model and engine but not a body style or colour. The header uses the shop's
 own logo lockup.
@@ -911,7 +911,7 @@ Motion:**
 - Home follows the brief's order: hero, search, vehicle ("Changer →" on the
   card), the arc, popular families, the shop's campaigns, then its brands.
 
-**Illustrations.** The four ways in (`illustrations/bubbles.tsx`) are
+**Illustrations.** The four ways in (now `illustrations/ways-art.tsx`) are
 redrawn in the part-family hand; the carte grise now points at the VIN line
 ("VIN · 17") and shows where the registration stamp sits.
 
@@ -1482,7 +1482,7 @@ question changes, and never shows a part twice.
 
 **« Besoin d'un conseil ? »** (`components/ui/advice-card`) is drawn like the
 reference's quiet cards: a pale surface, a flat navy-and-gold drawing of a
-phone framing a brake disc with a question bubble (`illustrations/advice-art`,
+phone framing a brake disc with a question bubble (`illustrations/ways-art`,
 replacing the photographed phone in a white disc on navy), the question, one
 line, and « Envoyer une photo » as an underlined link with an arrow; the
 whole card is the button.
@@ -2322,3 +2322,71 @@ cannot install.
 buttons. It now floats 12 above them, never less than 28 from the edge, with
 iOS 26's 21 at the sides (16 under 360 wide). `tabBarFootprint` carries it to
 every screen; the toast reads it too.
+
+## 41. Day and night, and a page that moves as one thing (December 25, 2026)
+
+The owner asked for a dark mode, and for an app one would show as an example
+of design. Both came down to the same thing: every surface had to be named.
+
+**One palette, two hours.** `constants/palette.ts` holds the brand's ramp and,
+for each thing a colour is *for*, its value by day and by night. A screen
+writes no colour of its own. `useTheme()` gives it `C`, `dark`, `shadow` and
+`Elevation`; `themed(({ C }) => ({ … }))` makes its styles, one sheet for each
+hour, kept. The night is not the day turned over: a card is lighter than the
+page it lies on, shadows give way to a fine edge, gold is still the button,
+and the parts stand in a studio light (`studio(C)`) that keeps dark steel from
+sinking into a dark page. What was navy by day — the home's road, the car's
+card, an order's card — is the same at both hours and uses `Brand`.
+
+Three rules, each written after breaking it:
+
+- A word on `C.ink` (anything chosen: a chip, a tick, a dot) is `C.onInk`; on
+  `C.accent` it is `C.onAccent`. Ink is navy by day and white by night, so the
+  wrong one reads perfectly at one hour and not at all at the other.
+- What the shop uploaded was photographed on white and keeps a white plate at
+  night (`C.plate`). The shop's drawings are asked for with `?theme=dark`
+  (website `api/part-art`), which lightens their outline and nothing else.
+- A gradient's id is global to the page on the web: every drawing takes one
+  from `useSvgId`.
+
+**Apparence** (Compte, `compte/apparence`, `store/appearance`): Automatique,
+Clair, Sombre. A choice goes through `Appearance.setColorScheme`, so the
+keyboard, the menus and iOS's own tab bar follow it. Nothing is painted before
+the choice is read: a white flash at night is the first thing anyone would
+notice. Two settings are the build's, not the code's — `userInterfaceStyle:
+automatic`, without which the phone never says it is dark, and
+`expo-navigation-bar`, for Android's three buttons. **An app built before them
+needs building again;** until then it runs, by day, and the module is loaded
+only if it is there (`lib/system-buttons`).
+
+**The road.** The setting, the welcome and the sign-in share one scene
+(`components/road-scene`, drawn in `lib/road-art`): a car on a coast road,
+from noon to night, everything following one number on the UI thread. The
+welcome drives from noon to night over its three steps; Apparence turns the
+headlights on.
+
+**A page moves as one thing.** Accueil, Catalogue, Mon garage, Mon compte, a
+family and a part all do the same: what is at the head of the page is part of
+it, goes at its own pace, and what is worth keeping comes back in a bar under
+the clock (`ui/dock`, `ui/veil`, `components/tab-scroll`). On the home it is
+the search; on a part, its name and price, after the part itself has gone
+under the sheet (`screens/product-stage`). At rest the home is still the
+owner's picture, to the pixel.
+
+**The small things that move** say something: a figure turns over like a
+mileage counter, in the direction it changed (`ui/figure`); the truck in the
+basket stands where the order is on the way to free delivery
+(`ui/delivery-road`); the car's dials go all the way round and back when the
+garage opens, and one of them is what the app shows while something loads
+(`ui/gauge`). All of it stands still for a phone that asks for less motion.
+
+**Words.** French punctuation and units are bound once, for every string
+(`i18n/typeset`). A name too long for its place is cut where a person would
+cut it (`lib/fit-word`). The picker says how far along, what is asked and what
+was answered in one row (`ui/chip`).
+
+**Checked** by `e2e/theme` and `e2e/theme-inside`: every word and icon,
+against what is really painted behind it, on every screen, in the sheets that
+open over them and in the shop's own area, at both hours. The second suite
+exists because the first one passed while the address form had navy words on a
+navy chip: nobody had opened it.

@@ -118,10 +118,11 @@ for (const dev of [false, true]) {
     for (const locale of ['fr', 'en', 'ar']) {
       for (const [name, face] of Object.entries(w.faces(translator(locale), locale))) {
         for (const widgetFamily of w.families) {
-          for (const widgetRenderingMode of widgetFamily.startsWith('accessory') ? ['vibrant'] : ['fullColor', 'accented']) {
-            const where = `${w.name} ${name} ${widgetFamily} ${widgetRenderingMode} ${locale}${dev ? ' (dev)' : ''}`;
+          const modes = widgetFamily.startsWith('accessory') ? [['vibrant', 'light']] : [['fullColor', 'light'], ['fullColor', 'dark'], ['accented', 'light']];
+          for (const [widgetRenderingMode, colorScheme] of modes) {
+            const where = `${w.name} ${name} ${widgetFamily} ${widgetRenderingMode}${colorScheme === 'dark' ? ' dark' : ''} ${locale}${dev ? ' (dev)' : ''}`;
             try {
-              const env = { timestamp: now.getTime(), widgetFamily, colorScheme: 'light', widgetRenderingMode, showsContainerBackground: true };
+              const env = { timestamp: now.getTime(), widgetFamily, colorScheme, widgetRenderingMode, showsContainerBackground: true };
               context.__args = JSON.stringify([face, env]);
               const tree = JSON.parse(vm.runInContext('JSON.stringify(__expoWidgetRender(...JSON.parse(__args)))', context));
               inspect(tree, where);

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { VehicleCard } from '@/components/ui/vehicle-card';
-import { Border, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 
 import { CarKey } from '@/illustrations/car-key';
@@ -147,8 +147,8 @@ export default function VehiclesScreen() {
   );
 }
 
-const useStyles = themed(({ C }) => ({
-  root: { flex: 1, backgroundColor: C.ground },
+const useStyles = themed(({ C, Elevation }) => ({
+  root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingVertical: Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.two },
   addPill: {
@@ -158,9 +158,8 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.three,
     marginHorizontal: Spacing.two,
     borderRadius: Radius.pill,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     backgroundColor: C.card,
+    ...Elevation.resting,
   },
   addText: { fontSize: 14, color: C.text },
   more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },

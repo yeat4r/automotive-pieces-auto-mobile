@@ -2,13 +2,14 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
 import type { CartQuoteLine } from '@/api/orders';
 import { Button } from '@/components/ui/button';
 import { DeliveryRoad } from '@/components/ui/delivery-road';
+import { FamilyName } from '@/components/ui/family-name';
 import { Figure } from '@/components/ui/figure';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
@@ -18,14 +19,13 @@ import { Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
 import { formatDT, ltr } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
-import { clipName } from '@/lib/fit-word';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
 import { EmptyBasketArt } from '@/illustrations/empty-art';
@@ -266,8 +266,8 @@ function useAlsoLike(items: CartItem[], suggestion: Product | null): Product[] {
 }
 
 /**
- * One line, as a shop's app lists it: the picture, the name, the verdict and
- * the price, and the quantity pill at the end of the row.
+ * One part on its own card: the picture, the name in full, the verdict, and
+ * under them what it comes to beside how many.
  */
 function Line({
   item,
@@ -342,27 +342,28 @@ function Line({
               </Text>
             </View>
           ) : null}
-          {problem ? (
-            <Text variant="hint" tone={C.danger} style={start}>
-              {problem}
-            </Text>
-          ) : (
-            <View style={stale && styles.staleText}>
-              <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
-            </View>
-          )}
           {line?.backorder && !problem ? (
             <Text variant="hint" tone={C.cautionText} style={start}>
               {t('cart.backorder')}
             </Text>
           ) : null}
+          {problem ? (
+            <>
+              <Text variant="hint" tone={C.danger} style={start}>
+                {problem}
+              </Text>
+              <Button label={t('common.remove')} variant="secondary" onPress={takeOut} style={styles.takeOut} />
+            </>
+          ) : (
+            // The name has the line above to itself; what it costs and how many share this one.
+            <View style={[row, styles.lineFoot]}>
+              <View style={[styles.flexText, stale && styles.staleText]}>
+                <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
+              </View>
+              <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
+            </View>
+          )}
         </View>
-
-        {problem ? (
-          <Button label={t('common.remove')} variant="secondary" onPress={takeOut} />
-        ) : (
-          <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
-        )}
       </View>
     </Animated.View>
   );
@@ -448,17 +449,17 @@ function EmptyCart({ bottom }: { bottom: number }) {
             style={({ pressed }) => [styles.forCar, row, pressed && styles.forCarPressed]}
           >
             <View style={styles.forCarIcon}>
-              <Feather name="check-circle" size={IconSize.large} color={Brand.navy950} />
+              <Feather name="check-circle" size={IconSize.large} color={C.onAccent} />
             </View>
             <View style={styles.flexText}>
-              <Text variant="rowTitle" tone={Brand.white} numberOfLines={1}>
+              <Text variant="rowTitle" numberOfLines={1}>
                 {t('cart.forCar')}
               </Text>
-              <Text variant="hint" tone={Brand.navy300} numberOfLines={1}>
+              <Text variant="hint" tone={C.textMuted} numberOfLines={1}>
                 {ltr(`${active.makeName} ${active.modelName} · ${active.engineName}`)}
               </Text>
             </View>
-            <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={Brand.white} />
+            <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
           </Pressable>
         ) : null}
 
@@ -480,9 +481,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
                   <View style={styles.startDisc}>
                     <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 56 : 38} label={f.name} fit="cover" drawn />
                   </View>
-                  <Text variant="hint" tone={C.text} numberOfLines={2} style={styles.startName}>
-                    {clipName(f.name, 76)}
-                  </Text>
+                  <FamilyName name={f.name} room={76} style={styles.startName} />
                 </PressScale>
               ))}
             </View>
@@ -505,13 +504,13 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
     paddingBottom: Spacing.five,
   },
   head: { alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.three },
-  headTitle: { fontSize: 26, lineHeight: 32, letterSpacing: -0.3, color: C.text },
-  roundBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
+  headTitle: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: C.text },
+  roundBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, ...Elevation.resting },
   roundBtnPressed: { backgroundColor: C.surfacePressed },
-  rule: { height: StyleSheet.hairlineWidth, backgroundColor: C.border },
+  rule: { height: Spacing.two + 4 },
   fitLine: { alignItems: 'center', gap: 4 },
-  linePrice: { fontSize: 16, lineHeight: 22, color: C.text, marginTop: 2 },
-  addMore: { minHeight: 48, paddingHorizontal: Spacing.four, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
+  linePrice: { fontSize: 16, lineHeight: 22, color: C.text },
+  addMore: { minHeight: 48, paddingHorizontal: Spacing.four, borderRadius: Radius.pill, backgroundColor: C.card, justifyContent: 'center', ...Elevation.resting },
   addMorePressed: { backgroundColor: C.surfacePressed },
   addMoreText: { fontSize: 15, lineHeight: 20, color: C.text },
   also: { gap: Spacing.three, paddingTop: Spacing.two },
@@ -541,32 +540,31 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   emptyTitle: { fontSize: 22, lineHeight: 28, color: C.text, textAlign: 'center', marginTop: Spacing.two },
   emptyWhy: { textAlign: 'center', maxWidth: 300 },
   emptyActions: { gap: Spacing.two },
-  forCar: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: Brand.navy950 },
-  forCarPressed: { backgroundColor: Brand.navy900 },
+  forCar: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
+  forCarPressed: { backgroundColor: C.surfacePressed },
   forCarIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   flexText: { flex: 1, minWidth: 0, gap: 2 },
-  startCard: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, ...Elevation.resting },
+  startCard: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   startTitle: { fontSize: 17, lineHeight: 22, color: C.text },
   startRow: { justifyContent: 'space-between' },
   startCell: { width: '24%', alignItems: 'center', gap: 6 },
-  startDisc: { width: 56, height: 56, borderRadius: 28, borderWidth: Border.thin, borderColor: C.border, ...studioDisc(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  startDisc: { width: 56, height: 56, borderRadius: 28, ...(dark ? studioDisc(C) : { backgroundColor: C.surface }), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   startName: { textAlign: 'center', fontSize: 12, lineHeight: 15 },
   centred: { textAlign: 'center' },
   line: {
     alignItems: 'flex-start',
-    gap: Spacing.three,
-    paddingVertical: Spacing.three,
-  },
-  lineProblem: {
-    paddingHorizontal: Spacing.two,
+    gap: Spacing.three - 2,
+    padding: Spacing.three - 4,
     borderRadius: Radius.card,
-    backgroundColor: C.dangerSurface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
+  lineProblem: { backgroundColor: C.dangerSurface },
   pressed: { backgroundColor: C.surface },
   art: {
     width: 76,
     height: 76,
-    borderRadius: Radius.card,
+    borderRadius: 14,
     ...studio(C),
     alignItems: 'center',
     justifyContent: 'center',
@@ -575,6 +573,8 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   artPhoto: dark ? { backgroundColor: C.plate, backgroundImage: 'none' } : {},
   photo: { width: '80%', height: '80%' },
   lineText: { flex: 1, minWidth: 0, gap: 4 },
+  lineFoot: { alignItems: 'center', gap: Spacing.two },
+  takeOut: { alignSelf: 'flex-start', marginTop: Spacing.one },
   staleText: { opacity: 0.55 },
   footer: {
     gap: Spacing.three,
@@ -584,8 +584,8 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
     gap: Spacing.two,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   freeText: { fontSize: 14, lineHeight: 20, color: C.text },
   notice: { gap: Spacing.two },

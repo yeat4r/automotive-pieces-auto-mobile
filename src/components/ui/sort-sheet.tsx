@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PRODUCT_SORTS, type ProductSort } from '@/api/catalogue';
-import { Border, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -103,18 +103,17 @@ export function SortSheet({
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   chip: {
     minHeight: Tap.min,
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.chip,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  chipOn: { backgroundColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   sortIcon: { transform: [{ rotate: '90deg' }] },
   flex: { flex: 1, minWidth: 0, gap: 2 },

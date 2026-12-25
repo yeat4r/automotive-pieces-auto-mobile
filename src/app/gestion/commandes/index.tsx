@@ -8,7 +8,7 @@ import { SearchBox } from '@/components/staff/search-box';
 import { Button } from '@/components/ui/button';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { usePages } from '@/hooks/use-pages';
 import { useI18n } from '@/i18n/provider';
@@ -110,14 +110,13 @@ function OrderCard({ order, onPress }: { order: OrderRow; onPress: () => void })
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   head: { padding: Spacing.three, paddingBottom: Spacing.two, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center' },
   list: { padding: Spacing.three, paddingTop: 0, gap: Spacing.two, width: '100%', maxWidth: 720, alignSelf: 'center', paddingBottom: Spacing.six },
   card: {
     backgroundColor: C.card,
-    borderRadius: Radius.tile,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
+    borderRadius: Radius.card,
+    ...Elevation.resting,
     padding: Spacing.three,
     gap: Spacing.two,
   },

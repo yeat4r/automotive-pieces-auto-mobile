@@ -104,7 +104,7 @@ const useStyles = themed(({ C }) => ({
     borderRadius: Radius.tile,
     backgroundColor: C.surface,
   },
-  mark: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surfaceBrand },
+  mark: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: C.slab },
   from: { fontSize: 13, lineHeight: 18, color: C.text },
   newPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: Radius.pill, backgroundColor: Brand.gold500 },
   newText: { fontSize: 11, lineHeight: 15, color: Brand.navy950 },

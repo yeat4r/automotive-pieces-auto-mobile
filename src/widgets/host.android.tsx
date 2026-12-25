@@ -8,12 +8,12 @@ import type { Faces, WidgetName, WidgetPlatform } from './platform';
 const available = NativeModules.AndroidWidget != null;
 
 export function drawing(name: string, faces: Faces, size: { width: number; height: number }) {
-  if (name === 'OrderWidget') return <OrderWidget face={faces.order[0].props} {...size} />;
-  if (name === 'CarWidget') return <CarWidget face={faces.car[0].props} {...size} />;
-  return {
-    light: <QuickWidget face={faces.quick} {...size} />,
-    dark: <QuickWidget face={faces.quick} ground="dark" {...size} />,
-  };
+  // Two of each: the phone picks by its own setting, and changes with it.
+  const order = faces.order[0].props;
+  const car = faces.car[0].props;
+  if (name === 'OrderWidget') return { light: <OrderWidget face={order} {...size} />, dark: <OrderWidget face={order} ground="dark" {...size} /> };
+  if (name === 'CarWidget') return { light: <CarWidget face={car} {...size} />, dark: <CarWidget face={car} ground="dark" {...size} /> };
+  return { light: <QuickWidget face={faces.quick} {...size} />, dark: <QuickWidget face={faces.quick} ground="dark" {...size} /> };
 }
 
 const NAMES: WidgetName[] = ['OrderWidget', 'CarWidget', 'QuickWidget'];

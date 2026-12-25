@@ -20,12 +20,12 @@ const check = (cond, what, detail) => {
   if (!cond) failures++;
   console.log(`${cond ? 'ok  ' : 'FAIL'}  ${what}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`);
 };
-const text = (page) => page.evaluate(() => document.body.innerText);
+const text = (page) => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = async (page, s) => (await text(page)).toLowerCase().includes(s.toLowerCase());
 /** A toast lives a few seconds and the request before it takes as long as it takes: wait for it. */
 const shows = (page, s, timeout = 8000) =>
   page
-    .waitForFunction((needle) => document.body.innerText.toLowerCase().includes(needle), s.toLowerCase(), { timeout })
+    .waitForFunction((needle) => document.body.innerText.replace(/\u00a0/g, ' ').toLowerCase().includes(needle), s.toLowerCase(), { timeout })
     .then(() => true)
     .catch(() => false);
 const api = async (path, init = {}) => {

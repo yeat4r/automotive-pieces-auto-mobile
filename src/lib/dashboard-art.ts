@@ -29,14 +29,20 @@ export function dialArc(c: number, r: number, share: number): string {
 /** The length of the whole arc, for a stroke that fills as it is drawn. */
 export const dialLength = (r: number) => (2 * Math.PI * r * SWEEP) / 360;
 
-export type Ground = 'dark' | 'light';
+/** What it lies on: a white card by day, a graphite one by night. */
+export type Ground = 'light' | 'dark';
 
-/** What fills a dial. Gold and navy are fills here, never type; an overdue dial is empty and its track says so. */
+const TRACK: Record<Ground, { rest: string; late: string; tick: string; dash: string }> = {
+  light: { rest: '#e6e6ea', late: '#f8d7dc', tick: '#c4c4ca', dash: '#aeaeb4' },
+  dark: { rest: '#3a3a3c', late: '#4f2226', tick: '#636366', dash: '#8e8e93' },
+};
+
+/** What fills a dial: gold for what is coming, black for what is far (white by night); an overdue dial is empty and its track says so. */
 export function dialColours(tone: Dial['tone'], ground: Ground) {
   return {
-    track: tone === 'late' ? (ground === 'dark' ? '#5b2238' : '#f8d7dc') : ground === 'dark' ? '#243a68' : '#dfe6f2',
-    fill: tone === 'soon' ? '#fbc000' : ground === 'dark' ? '#ffffff' : '#0f2352',
-    tick: ground === 'dark' ? '#46598a' : '#b9c5da',
+    track: tone === 'late' ? TRACK[ground].late : TRACK[ground].rest,
+    fill: tone === 'soon' ? '#fbc000' : ground === 'light' ? '#1c1c1e' : '#ffffff',
+    tick: TRACK[ground].tick,
   };
 }
 
@@ -61,8 +67,8 @@ const TRUCK = 'M1 3h15v13H1z M16 8h4l3 3v5h-7z';
 export const roadShare = (step: number, steps: number) => (steps > 1 ? Math.min(1, Math.max(0, step / (steps - 1))) : 0);
 
 /**
- * The road an order travels: travelled part in gold, the rest a road at
- * night with its dashes, a mark at each step, the truck where the order is.
+ * The road an order travels: travelled part in gold, the rest a road
+ * with its dashes, a mark at each step, the truck where the order is.
  * `truck: false` leaves it out, for a screen that drives its own along it.
  */
 export function roadSvg({ width, step, steps, ground, rtl = false, truck = true }: { width: number; step: number; steps: number; ground: Ground; rtl?: boolean; truck?: boolean }): string {
@@ -73,8 +79,7 @@ export function roadSvg({ width, step, steps, ground, rtl = false, truck = true 
   const from = puck;
   const to = width - puck;
   const at = from + (to - from) * roadShare(step, steps);
-  const rest = ground === 'dark' ? '#243a68' : '#dfe6f2';
-  const dash = ground === 'dark' ? '#7186b3' : '#a9b7d0';
+  const { rest, dash } = TRACK[ground];
   const stops = Array.from({ length: steps }, (_, i) => from + (to - from) * roadShare(i, steps));
   const ink = '#081633';
   return (

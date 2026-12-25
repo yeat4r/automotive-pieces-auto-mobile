@@ -46,7 +46,7 @@ export function Glass({
         glassEffectStyle="regular"
         isInteractive={interactive}
         colorScheme={tone === 'dark' || dark ? 'dark' : 'light'}
-        tintColor={tone === 'bright' ? (dark ? 'rgba(12,20,42,0.78)' : 'rgba(255,255,255,0.9)') : undefined}
+        tintColor={tone === 'bright' ? (dark ? 'rgba(24,24,26,0.78)' : 'rgba(255,255,255,0.9)') : undefined}
         style={style}
         {...rest}
       >
@@ -89,14 +89,14 @@ export const useFrost = themed(({ C, dark, shadow }) => ({
     ...(web
       ? ({
           borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.8)',
-          backgroundColor: dark ? 'rgba(12,20,42,0.72)' : 'rgba(255,255,255,0.95)',
+          backgroundColor: dark ? 'rgba(24,24,26,0.72)' : 'rgba(255,255,255,0.95)',
           backdropFilter: 'blur(24px) saturate(180%)',
           WebkitBackdropFilter: 'blur(24px) saturate(180%)',
           boxShadow: `0 12px 32px rgba(3,10,26,0.32), 0 2px 6px rgba(3,10,26,0.18), inset 0 1px 0 ${dark ? C.glassShine : 'rgba(255,255,255,0.95)'}`,
         } as object)
       : {
           borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.6)',
-          backgroundColor: dark ? 'rgba(12,20,42,0.94)' : Brand.white,
+          backgroundColor: dark ? 'rgba(24,24,26,0.94)' : Brand.white,
           ...(android
             ? ({ boxShadow: '0px 10px 44px rgba(8,22,51,0.28), 0px 2px 6px rgba(8,22,51,0.12)' } as object)
             : shadow(10, 22, 0.28)),

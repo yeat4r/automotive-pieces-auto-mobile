@@ -92,11 +92,12 @@ export function fold(value: string): string {
     .trim();
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   wrap: {
     alignItems: 'center',
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
     borderRadius: Radius.card,
+    ...Elevation.resting,
     paddingHorizontal: Spacing.three,
     minHeight: Tap.primary,
     marginBottom: Spacing.two,

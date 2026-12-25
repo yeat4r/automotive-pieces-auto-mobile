@@ -22,7 +22,7 @@ import { Text } from './text';
  * `title` lets a screen ask it in its own words ("Vous ne trouvez pas votre
  * pièce ?" at the foot of the catalogue); the rest is the same everywhere.
  */
-export function AdviceCard({ title = 'look.advice', onPale = false }: { title?: DictKey; /** On a screen whose background is already the pale surface: draw the card white. */ onPale?: boolean }) {
+export function AdviceCard({ title = 'look.advice' }: { title?: DictKey }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -35,7 +35,7 @@ export function AdviceCard({ title = 'look.advice', onPale = false }: { title?: 
       accessibilityHint={t('look.adviceCta')}
       onPress={() => router.push({ pathname: '/demande', params: { photo: '1' } })}
       testID="advice-card"
-      style={({ pressed }) => [styles.card, onPale && styles.white, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
     >
       <PhotoAdviceArt width={84} />
       <View style={[styles.body, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
@@ -60,9 +60,9 @@ const useStyles = themed(({ C, Elevation }) => ({
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  white: { backgroundColor: C.card, ...Elevation.resting },
   pressed: { backgroundColor: C.surfacePressed },
   body: { flex: 1, minWidth: 0, gap: Spacing.one },
   title: { fontSize: 17, lineHeight: 22, color: C.text },

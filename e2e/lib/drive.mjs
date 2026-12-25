@@ -84,6 +84,9 @@ export async function open({ width = 390, height = 844, locale = 'fr-FR', firstL
  * (whatever is at the screen's centre is inside the root) and clicked the
  * middle of the screen. "Passer la commande" then silently did nothing, and
  * it looked like the app's bug until a role-based click proved otherwise.
+ *
+ * A no-break space (i18n/typeset puts one before « ? » and « : ») reads as a
+ * space here, and in every suite's own `says`.
  */
 export async function tap(page, text, { exact = true, timeout = 15_000, settle = 1100 } = {}) {
   const deadline = Date.now() + timeout;
@@ -92,7 +95,7 @@ export async function tap(page, text, { exact = true, timeout = 15_000, settle =
     const point = await page.evaluate(
       ({ txt, exact }) => {
         for (const el of [...document.querySelectorAll('div,span,button')].reverse()) {
-          const own = (el.textContent || '').trim();
+          const own = (el.textContent || '').replace(/\u00a0/g, ' ').trim();
           if (exact ? own !== txt : !own.includes(txt)) continue;
           if (el.children.length > 1) continue;
           const r = el.getBoundingClientRect();
@@ -132,9 +135,11 @@ export async function reveal(page, text, exact = true) {
   const done = await page.evaluate(
     ({ txt, exact }) => {
       for (const el of [...document.querySelectorAll('div,span,button,[aria-label]')].reverse()) {
-        const own = (el.getAttribute('aria-label') === txt ? txt : (el.textContent || '').trim());
+        const plain = (words) => (words || '').replace(/\u00a0/g, ' ').trim();
+        const label = plain(el.getAttribute('aria-label'));
+        const own = label === txt ? txt : plain(el.textContent);
         if (exact ? own !== txt : !own.includes(txt)) continue;
-        if (el.children.length > 1 && el.getAttribute('aria-label') !== txt) continue;
+        if (el.children.length > 1 && label !== txt) continue;
         if (el.checkVisibility && !el.checkVisibility()) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
@@ -155,7 +160,8 @@ export async function tapLabel(page, label, { timeout = 15_000, settle = 1100 } 
   let scrolled = false;
   for (;;) {
     const point = await page.evaluate((lab) => {
-      for (const el of document.querySelectorAll(`[aria-label*="${lab}"]`)) {
+      for (const el of document.querySelectorAll('[aria-label]')) {
+        if (!el.getAttribute('aria-label').replace(/\u00a0/g, ' ').includes(lab)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 2 || r.height < 2 || r.y < 0 || r.y > window.innerHeight) continue;
         const x = r.x + r.width / 2, y = r.y + r.height / 2;
@@ -174,7 +180,7 @@ export async function tapLabel(page, label, { timeout = 15_000, settle = 1100 } 
     if (!scrolled) {
       scrolled = true;
       await page.evaluate((lab) => {
-        const el = [...document.querySelectorAll(`[aria-label*="${lab}"]`)].find((e) => !e.closest('[inert]') && e.getBoundingClientRect().width > 2);
+        const el = [...document.querySelectorAll('[aria-label]')].find((e) => e.getAttribute('aria-label').replace(/\u00a0/g, ' ').includes(lab) && !e.closest('[inert]') && e.getBoundingClientRect().width > 2);
         el?.scrollIntoView({ block: 'center', inline: 'nearest' });
       }, label);
     }

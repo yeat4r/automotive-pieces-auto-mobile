@@ -60,53 +60,62 @@ export const Brand = {
   green50: '#f0fdf4',
 } as const;
 
-/** Day and night. The website has only the day; the night is the app's (the owner, December 24, 2026). */
+/** Day and night. The website has only the day; the night is the app's (the owner, December 2026). */
 export type Scheme = 'light' | 'dark';
 
 /**
- * The day: white with a navy header, the website's own colours.
+ * The day: a page a shade off white, white cards floating on it, black words
+ * (the owner, December 25, 2026, after two pictures they sent: a calendar
+ * and a receipt). No line round a card and no blue in a grey; what is quiet
+ * is said by a lighter word, not by a colour.
+ *
+ * The brand is what stands out from that: gold for the one thing to do, navy
+ * in the logo, the drawings and the dials, and the evening road, which is a
+ * photograph.
  *
  * Every colour a screen paints is named here for what it is *for*, and has a
- * night value below. `Brand` is for what does not change with the hour: the
- * navy panels, gold, white words on navy.
+ * night value below. `Brand` is for what does not change with the hour.
  */
 const day = {
-  text: Brand.navy900,
+  text: '#0a0a0b',
   /** Anything secondary: hints, counts, the line under a row. */
-  textMuted: '#4b5563',
-  /** The quietest words that are still words, 5.2:1 on white. Not for a disabled control: that one fades whole. */
-  textFaint: '#636d80',
-  /** On a navy surface, and on a red or a green one. */
+  textMuted: '#636366',
+  /** The quietest words that are still words, 4.7:1 on the page. Not for a disabled control: that one fades whole. */
+  textFaint: '#6e6e73',
+  /** On a photograph, a dark pill, a red or a green button. */
   textInverse: Brand.white,
-  /** A quieter line on navy, 9:1 on navy900. */
-  textOnNavy: '#c9d3e6',
+  /** A quieter line on the same. */
+  onDarkMuted: '#d1d1d6',
 
   /** The page. */
-  background: Brand.white,
-  /** A page that is itself tinted, so the white cards on it stand out. By night cards stand out on any page. */
-  ground: Brand.navy50,
-  /** What lies on the page: a card, a field, a sheet, a pill. White on white by day, a step lighter than the page by night. */
+  background: '#f7f7f8',
+  /** What lies on the page: a card, a field, a sheet, a pill. White by day, a step lighter than the page by night. */
   card: Brand.white,
   /** A quiet fill, on the page or in a card: a search field, a tinted tile. */
-  surface: Brand.navy50,
+  surface: '#f3f3f5',
   /** A surface being pressed. A step further, never an opacity fade. */
-  surfacePressed: '#e2e9f5',
+  surfacePressed: '#e4e4e8',
   /** What stands on a surface: a disc behind an icon, a thumb in a switch. White by day, a step up by night. */
   raised: Brand.white,
-  border: '#dbe3f0',
-  /** The navy panel: a toast, an avatar, a header painted with the brand. White words on it, day and night. */
-  surfaceBrand: Brand.navy900,
-  surfaceBrandPressed: Brand.navy800,
+  /** A hairline between two rows, the edge of a field. Never round a card: a card is its own colour and its shadow. */
+  border: '#e5e5ea',
+  /** What is dark at any hour: a message at the foot of the screen, an avatar. White words on it. */
+  slab: '#1c1c1e',
+  slabPressed: '#3a3a3c',
+  /** The disc behind somebody's initials. */
+  avatar: Brand.navy800,
+  /** The ground a night photograph stands on, and fades into. The shop's navy under the evening road; black by night. */
+  deep: Brand.navy950,
 
-  /** What is chosen: a chip, a radio, a step's number. Navy by day, light by night — always the strongest thing around it. */
-  ink: Brand.navy900,
+  /** What is chosen: a chip, a radio, a step's number. Black by day, light by night — always the strongest thing around it. */
+  ink: '#0a0a0b',
   onInk: Brand.white,
 
   /** The one accent. By day a fill only — never text on white; see above. */
   accent: Brand.gold500,
   accentPressed: Brand.gold600,
   /** Text and icons that sit ON the accent. */
-  onAccent: Brand.navy900,
+  onAccent: '#0a0a0b',
 
   /** A maker's name in the shop's red. */
   maker: Brand.red600,
@@ -136,7 +145,7 @@ const day = {
   info: Brand.navy700,
 
   /** The ground a picture of a part stands on, and the light over it. See `studio`. */
-  stage: Brand.navy50,
+  stage: '#ededf0',
   stageLight: Brand.white,
   /** A card lying on the stage. */
   stageCard: 'rgba(255,255,255,0.92)',
@@ -146,140 +155,128 @@ const day = {
   /** White under a photograph or a drawing made for paper, day and night. */
   plate: Brand.white,
   /** A car make's mark, and its disc. */
-  mark: Brand.navy950,
+  mark: '#0a0a0b',
   markDisc: Brand.white,
 
   /** Frosted glass: the tab bar, a search box, the buttons over a page. `glassSolid` where the phone cannot blur. */
-  glass: 'rgba(244,246,250,0.74)',
-  glassSolid: 'rgba(244,246,250,0.97)',
+  glass: 'rgba(252,252,253,0.76)',
+  glassSolid: 'rgba(252,252,253,0.98)',
   /** The line of light round it, and the brighter one along its top. */
   glassRim: 'rgba(255,255,255,0.9)',
   glassShine: 'rgba(255,255,255,0.85)',
   /** Its edge where it is drawn solid, on a page of its own colour. */
-  glassEdge: 'rgba(15,35,82,0.08)',
+  glassEdge: 'rgba(0,0,0,0.06)',
   /** A finger on glass. */
-  glassPressed: 'rgba(15,35,82,0.06)',
+  glassPressed: 'rgba(0,0,0,0.06)',
   /** The page's own colour, seen through: what a bar over a scrolling page lies on. `Solid` where the phone cannot blur. */
-  veil: 'rgba(255,255,255,0.86)',
-  veilSolid: 'rgba(255,255,255,0.97)',
+  veil: 'rgba(247,247,248,0.84)',
+  veilSolid: 'rgba(247,247,248,0.97)',
 
   /** A switch, on and off. */
-  switchOn: Brand.navy700,
-  switchOff: '#c6d1e4',
+  switchOn: '#34c759',
+  switchOff: '#d8d8dc',
 
   /** Streets before their map arrives. */
-  mapGround: '#e6eaf0',
+  mapGround: '#e9e9ec',
   /** Over a map's white paper: nothing by day. */
-  mapShade: 'rgba(8,15,34,0)',
+  mapShade: 'rgba(0,0,0,0)',
 
   /** Over a page with a sheet in front of it. */
-  scrim: 'rgba(8,22,51,0.45)',
+  scrim: 'rgba(0,0,0,0.38)',
   /** Android's answer to a touch. */
-  ripple: 'rgba(15,35,82,0.08)',
+  ripple: 'rgba(0,0,0,0.07)',
   /** The travelling light on a page that is loading. */
-  shimmer: 'rgba(255,255,255,0.75)',
-
-  /**
-   * On the navy hero.
-   *
-   * Separate entries rather than reusing `textInverse` everywhere, because
-   * the hero needs a second, quieter tone for the line under the headline
-   * and plain white at 60% opacity is not it — a translucent white over
-   * navy goes grey-blue and muddy. navy300 is the shop's own answer, and it
-   * measures 6.9:1 on navy950.
-   */
-  heroTextMuted: Brand.navy300,
-  /** A control sitting on the hero — a chip, a button. */
-  heroSurface: Brand.navy800,
+  shimmer: 'rgba(255,255,255,0.8)',
 } as const;
 
 export type Palette = { readonly [K in keyof typeof day]: string };
 export type ThemeColor = keyof Palette;
 
 /**
- * The night: the navy with the light turned down, not grey.
+ * The night: black. #000000, not navy and not almost (the owner, December 25,
+ * 2026), so that on an OLED phone the page is the phone switched off and what
+ * lies on it is all there is to see.
  *
- * The page is almost black and still blue, so the shop's navy panels stand on
- * it lit, and the studio renders — shot against the dark — look like what
- * they are. Depth is said by lightness: page, card, surface, pressed, each a
- * step up. Red and green are lifted until they read; gold is the shop's own,
- * and by night it may also be a word (10:1 on a card).
+ * Every grey here is a grey: no blue in it. Depth is said by lightness —
+ * page, card, surface, pressed, raised, each a step up — and never by a
+ * shadow, which black does not show. The card's grey is measured off the
+ * picture the owner sent. The colours left are the ones that mean something:
+ * gold for the one thing to do, green for yes, red for no.
  *
- * Every pair a screen uses is measured in `lib/__tests__/theme.test.ts`.
+ * Every pair a screen uses is measured in `lib/__tests__/theme.test.ts`, and
+ * so is the black.
  */
 const night: Palette = {
-  text: '#eef2fb',
-  textMuted: '#a7b3cb',
-  textFaint: '#8390ab',
+  text: '#f5f5f7',
+  textMuted: '#aeaeb2',
+  textFaint: '#9c9ca1',
   textInverse: Brand.white,
-  textOnNavy: '#c9d3e6',
+  onDarkMuted: '#d1d1d6',
 
-  background: '#070c18',
-  ground: '#070c18',
-  card: '#101930',
-  surface: '#182340',
-  surfacePressed: '#213056',
-  raised: '#2a3a66',
-  border: '#263353',
-  surfaceBrand: '#1b2c56',
-  surfaceBrandPressed: '#233869',
+  background: '#000000',
+  card: '#212121',
+  surface: '#2f2f31',
+  surfacePressed: '#3a3a3c',
+  raised: '#404043',
+  border: '#343436',
+  slab: '#2f2f31',
+  slabPressed: '#404043',
+  avatar: '#48484c',
+  deep: '#000000',
 
-  ink: '#eef2fb',
-  onInk: Brand.navy950,
+  ink: '#f5f5f7',
+  onInk: '#000000',
 
   accent: Brand.gold500,
   accentPressed: Brand.gold400,
-  onAccent: Brand.navy950,
+  onAccent: '#000000',
 
-  maker: '#ff7583',
-  danger: '#ff8a95',
+  maker: '#ff7a82',
+  danger: '#ff7a82',
   dangerFill: Brand.red600,
   dangerPressed: Brand.red500,
-  dangerSurface: '#33141c',
-  dangerBorder: '#5c2430',
+  dangerSurface: '#2b1215',
+  dangerBorder: '#4f2226',
 
-  success: '#4fd58a',
+  success: '#30d158',
   successFill: '#15803d',
-  successSurface: '#0c2b20',
-  successBorder: '#1b5038',
+  successSurface: '#0d2414',
+  successBorder: '#1c4427',
 
   caution: Brand.gold500,
-  cautionText: '#f3cf6b',
-  cautionSurface: '#2c240c',
-  cautionBorder: '#5a4814',
+  cautionText: Brand.gold400,
+  cautionSurface: '#251d06',
+  cautionBorder: '#4d3e0f',
 
-  info: '#b9c9ea',
+  info: '#d1d1d6',
 
-  stage: '#121c36',
-  stageLight: '#2a3c6b',
-  stageCard: 'rgba(7,12,24,0.46)',
-  disc: '#141e3a',
-  discLight: '#2a3c6b',
+  stage: '#141415',
+  stageLight: '#404044',
+  stageCard: 'rgba(33,33,33,0.72)',
+  disc: '#1c1c1d',
+  discLight: '#48484c',
   plate: Brand.white,
-  mark: '#eef2fb',
-  markDisc: '#1c294a',
+  mark: '#f5f5f7',
+  markDisc: '#333335',
 
-  glass: 'rgba(20,29,56,0.68)',
-  glassSolid: 'rgba(20,29,56,0.97)',
-  glassRim: 'rgba(190,208,245,0.2)',
-  glassShine: 'rgba(214,226,255,0.18)',
-  glassEdge: 'rgba(190,208,245,0.16)',
-  glassPressed: 'rgba(190,208,245,0.12)',
-  veil: 'rgba(7,12,24,0.8)',
-  veilSolid: 'rgba(7,12,24,0.97)',
+  glass: 'rgba(30,30,31,0.7)',
+  glassSolid: 'rgba(26,26,27,0.97)',
+  glassRim: 'rgba(255,255,255,0.14)',
+  glassShine: 'rgba(255,255,255,0.16)',
+  glassEdge: 'rgba(255,255,255,0.12)',
+  glassPressed: 'rgba(255,255,255,0.12)',
+  veil: 'rgba(0,0,0,0.74)',
+  veilSolid: 'rgba(0,0,0,0.97)',
 
-  switchOn: '#3f74e0',
-  switchOff: '#36456d',
+  switchOn: '#30d158',
+  switchOff: '#4a4a4d',
 
-  mapGround: '#1a2440',
-  mapShade: 'rgba(8,15,34,0.36)',
+  mapGround: '#1c1c1e',
+  mapShade: 'rgba(0,0,0,0.42)',
 
-  scrim: 'rgba(2,5,12,0.66)',
-  ripple: 'rgba(190,208,245,0.12)',
-  shimmer: 'rgba(150,176,232,0.16)',
-
-  heroTextMuted: Brand.navy300,
-  heroSurface: Brand.navy800,
+  scrim: 'rgba(0,0,0,0.62)',
+  ripple: 'rgba(255,255,255,0.12)',
+  shimmer: 'rgba(255,255,255,0.1)',
 };
 
 export const Palettes: Record<Scheme, Palette> = { light: day, dark: night };

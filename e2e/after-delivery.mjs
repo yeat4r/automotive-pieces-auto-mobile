@@ -58,7 +58,7 @@ const errors = [];
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text());
 });
-const says = async (text) => (await page.evaluate(() => document.body.innerText)).includes(text);
+const says = async (text) => (await page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '))).includes(text);
 
 try {
   await page.goto(`${APP_URL}/`, { waitUntil: 'networkidle' });

@@ -107,18 +107,18 @@ function Guarantee({ settings }: { settings: ShopSettings }) {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0, gap: 4 },
-  rule: { alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
+  rule: { alignItems: 'flex-start', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   ruleOurs: { backgroundColor: C.successSurface },
-  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.raised, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   iconOurs: { backgroundColor: C.successFill },
   ruleTitle: { fontSize: 17, lineHeight: 22, color: C.text },
   how: { fontSize: 19, lineHeight: 24, color: C.text, marginTop: Spacing.two },
   step: { alignItems: 'flex-start', gap: Spacing.three },
   num: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   numText: { color: C.onInk, fontSize: 14, lineHeight: 18 },
-  tip: { alignItems: 'flex-start', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, borderWidth: 1, borderColor: C.border },
+  tip: { alignItems: 'flex-start', gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.card, ...Elevation.resting },
 }));

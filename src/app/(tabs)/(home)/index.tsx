@@ -14,6 +14,7 @@ import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { Dock, DOCK } from '@/components/ui/dock';
+import { FamilyName } from '@/components/ui/family-name';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { PromoBanner } from '@/components/ui/promo-banner';
@@ -31,7 +32,6 @@ import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { NavCar } from '@/illustrations/vehicle';
 import { useI18n } from '@/i18n/provider';
-import { clipName } from '@/lib/fit-word';
 import { useGarage } from '@/store/garage';
 import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
@@ -43,6 +43,9 @@ const LOGO = require('@/assets/images/logo-lockup.png');
 
 /** The owner's photograph of the car on the evening road, and where the car is in it. */
 const HOME_ROAD = require('@/assets/images/home-road.webp');
+/** The same after dark, on black, its headlights on (scripts/make-night-photos.py). */
+const HOME_NIGHT = require('@/assets/images/home-road-night.webp');
+const HOME_LIGHTS = require('@/assets/images/home-road-lights.webp');
 const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
 
 /**
@@ -146,15 +149,16 @@ export default function HomeScreen() {
             <View
               style={[styles.photo, { top: photoTop, width: photoW, height: photoH }, rtl ? { right: photoSide, transform: [{ scaleX: -1 }] } : { left: photoSide }]}
             >
-              <Image source={HOME_ROAD} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+              <Image source={dark ? HOME_NIGHT : HOME_ROAD} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+              {dark ? <Image source={HOME_LIGHTS} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
               {/* Into the navy under the road, where the words and the search are. */}
               <Svg style={StyleSheet.absoluteFill} width={photoW} height={photoH}>
                 <Defs>
                   <LinearGradient id={fadeY} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.55" />
-                    <Stop offset="0.16" stopColor={Brand.navy950} stopOpacity="0" />
-                    <Stop offset="0.58" stopColor={Brand.navy950} stopOpacity="0" />
-                    <Stop offset="0.97" stopColor={Brand.navy950} stopOpacity="1" />
+                    <Stop offset="0" stopColor={C.deep} stopOpacity="0.55" />
+                    <Stop offset="0.16" stopColor={C.deep} stopOpacity="0" />
+                    <Stop offset="0.58" stopColor={C.deep} stopOpacity="0" />
+                    <Stop offset="0.97" stopColor={C.deep} stopOpacity="1" />
                   </LinearGradient>
                 </Defs>
                 <Rect x="0" y="0" width={photoW} height={photoH} fill={`url(#${fadeY})`} />
@@ -216,7 +220,7 @@ export default function HomeScreen() {
             {/* The words, on the road under the car. */}
             <View style={{ height: narrow ? 64 : 92 }} />
             <Arrive by={arrival} order={2}>
-              <Text style={[styles.title, narrow && styles.titleNarrow, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+              <Text style={[styles.title, narrow && styles.titleNarrow, { fontFamily: familyFor('hero', rtl), textAlign: rtl ? 'right' : 'left' }]}>
                 {`${t('home.title1')}\n${t('home.title2')}`}
               </Text>
             </Arrive>
@@ -284,9 +288,7 @@ export default function HomeScreen() {
                     <View style={styles.catDisc}>
                       <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
                     </View>
-                    <Text variant="hint" tone={C.text} numberOfLines={2} style={styles.catName}>
-                      {clipName(f.name, 84)}
-                    </Text>
+                    <FamilyName name={f.name} room={84} style={styles.catName} />
                   </PressScale>
                 ))}
           </Rail>
@@ -331,9 +333,9 @@ export default function HomeScreen() {
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  root: { flex: 1, backgroundColor: Brand.navy950 },
+  root: { flex: 1, backgroundColor: C.deep },
   flex: { flex: 1, minWidth: 0 },
-  hero: { overflow: 'hidden', backgroundColor: Brand.navy950 },
+  hero: { overflow: 'hidden', backgroundColor: C.deep },
   photo: { position: 'absolute' },
   column: {
     width: '100%',
@@ -345,7 +347,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   logo: { width: 168, height: 30 },
   bell: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
   bellPressed: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  bellDot: { position: 'absolute', top: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.gold500, borderWidth: 1.5, borderColor: Brand.navy950 },
+  bellDot: { position: 'absolute', top: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.gold500, borderWidth: 1.5, borderColor: C.deep },
   // White cards over the photograph (bright liquid glass on iOS 26).
   card: { marginTop: Spacing.three, borderRadius: Radius.tile, overflow: 'hidden' },
   cardPressed: { backgroundColor: C.surface },
@@ -387,8 +389,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: 36,
     overflow: 'hidden',
     ...studioDisc(C),
-    borderWidth: 1,
-    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
     ...Elevation.resting,

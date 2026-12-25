@@ -7,6 +7,7 @@ import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
 import { TabScroll } from '@/components/tab-scroll';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { BrandStrip } from '@/components/ui/brand-strip';
+import { FamilyName } from '@/components/ui/family-name';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
@@ -16,14 +17,13 @@ import { SearchDocked, SearchLauncher } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { useGarage } from '@/store/garage';
-import { clipName, fitWord } from '@/lib/fit-word';
 import { ltr } from '@/lib/format';
 
 /**
@@ -129,9 +129,7 @@ export default function CatalogueScreen() {
                       <View style={styles.disc}>
                         <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
                       </View>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.name, fitWord(f.name, cell)]}>
-                        {clipName(f.name, cell)}
-                      </Text>
+                      <FamilyName name={f.name} room={cell} style={styles.name} />
                     </PressScale>
                   ))}
                 </View>
@@ -220,13 +218,13 @@ function ForMyCar() {
       <View style={[styles.carTop, row]}>
         <MakeLogo name={active.makeName} slug={active.makeSlug} size={44} lifted={false} />
         <View style={styles.flex}>
-          <Text variant="hint" tone={Brand.navy300} style={align}>
+          <Text variant="hint" tone={C.textMuted} style={align}>
             {t('catalog.forCar')}
           </Text>
-          <Text style={[styles.carName, styles.carNameOnNavy, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={1}>
+          <Text style={[styles.carName, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={1}>
             {`${active.makeName} ${active.modelName}`}
           </Text>
-          <Text variant="hint" tone={Brand.navy300} numberOfLines={1} style={align}>
+          <Text variant="hint" tone={C.textMuted} numberOfLines={1} style={align}>
             {ltr(active.engineName)}
           </Text>
         </View>
@@ -237,7 +235,7 @@ function ForMyCar() {
           hitSlop={8}
           style={styles.changeBtn}
         >
-          <Text variant="hint" tone={Brand.white} style={styles.change}>
+          <Text variant="hint" tone={C.text} style={styles.change}>
             {t('home.change')}
           </Text>
         </Pressable>
@@ -247,15 +245,15 @@ function ForMyCar() {
         onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine: active.engineId } })}
         style={({ pressed }) => [styles.carCta, row, pressed && styles.carCtaPressed]}
       >
-        <Feather name="check-circle" size={IconSize.medium} color={Brand.navy950} />
+        <Feather name="check-circle" size={IconSize.medium} color={C.onAccent} />
         <Text style={[styles.carCtaText, { fontFamily: familyFor('display', rtl) }]}>{t('catalog.fitsCta')}</Text>
-        <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={IconSize.medium} color={Brand.navy950} />
+        <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={IconSize.medium} color={C.onAccent} />
       </Pressable>
     </View>
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
+const useStyles = themed(({ C, dark, Elevation }) => ({
   scroll: { gap: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
   top: { gap: Spacing.three },
@@ -269,8 +267,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   familyCard: {
     backgroundColor: C.card,
     borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     paddingTop: Spacing.three,
     paddingBottom: Spacing.two,
     paddingHorizontal: Spacing.two,
@@ -284,13 +280,10 @@ const useStyles = themed(({ C, Elevation }) => ({
     width: 64,
     height: 64,
     borderRadius: 32,
-    ...studioDisc(C),
-    borderWidth: 1,
-    borderColor: C.border,
+    ...(dark ? studioDisc(C) : { backgroundColor: C.surface }),
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    ...Elevation.resting,
   },
   discSkeleton: { width: 64, height: 64, borderRadius: 32 },
   name: { textAlign: 'center', lineHeight: 15, minHeight: 30 },
@@ -298,14 +291,14 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: Brand.navy950,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   carTop: { alignItems: 'center', gap: Spacing.three },
-  carEmpty: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderWidth: Border.thin, borderColor: C.border, borderStyle: 'dashed' },
+  carEmpty: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.border, borderStyle: 'dashed' },
   carPressed: { backgroundColor: C.surface },
   carIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   carName: { fontSize: 16, lineHeight: 21, color: C.text },
-  carNameOnNavy: { color: Brand.white },
   carCta: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -316,7 +309,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     backgroundColor: Brand.gold500,
   },
   carCtaPressed: { backgroundColor: Brand.gold600 },
-  carCtaText: { fontSize: 16, lineHeight: 20, color: Brand.navy950 },
+  carCtaText: { fontSize: 16, lineHeight: 20, color: C.onAccent },
   // A full tap target even when the word is short (« تغيير » is 23pt wide).
   changeBtn: { minHeight: Tap.min, minWidth: Tap.min, paddingHorizontal: Spacing.one, alignItems: 'center', justifyContent: 'center' },
   change: { textDecorationLine: 'underline' },

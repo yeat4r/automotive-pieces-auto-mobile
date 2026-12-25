@@ -149,10 +149,10 @@ for (const width of SCREEN_VIEWPORTS) {
     await addBmw(page);
     await tap(page, 'Accueil');
     await page.waitForTimeout(1800);
-    const gone = await page.evaluate(() => !document.body.innerText.includes('Que recherchez-vous'));
+    const gone = await page.evaluate(() => !document.body.innerText.replace(/\u00a0/g, ' ').includes('Que recherchez-vous'));
     check(gone, 'home: no arc title');
     // The owner's mock-up: the headline over the photograph, the search under it.
-    check(await page.evaluate(() => document.body.innerText.includes('Les bonnes pièces.')), 'home: the headline of the mock-up');
+    check(await page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' ').includes('Les bonnes pièces.')), 'home: the headline of the mock-up');
     await page.getByTestId('home-vehicle').click();
     await page.waitForTimeout(1200);
     check(page.url().endsWith('/garage'), 'home: the vehicle card opens the garage', page.url());
@@ -180,7 +180,7 @@ for (const width of SCREEN_VIEWPORTS) {
     await page.waitForTimeout(2500);
     await scrollTo(page, 0);
 
-    const search = await page.evaluate(() => document.body.innerText.includes('ابحث عن قطعة أو مرجع…'));
+    const search = await page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' ').includes('ابحث عن قطعة أو مرجع…'));
     check(search, 'rtl: the search field is in Arabic');
 
     const r = await inspect(page, 390);

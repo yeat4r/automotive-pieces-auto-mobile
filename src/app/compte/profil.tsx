@@ -10,7 +10,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -365,7 +365,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.four },
@@ -376,7 +376,7 @@ const useStyles = themed(({ C }) => ({
     height: 88,
     borderRadius: 44,
     overflow: 'hidden',
-    backgroundColor: C.surfaceBrand,
+    backgroundColor: C.avatar,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.two,
@@ -386,7 +386,7 @@ const useStyles = themed(({ C }) => ({
   name: { fontSize: 22, lineHeight: 28, color: C.text, textAlign: 'center' },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 17, lineHeight: 23, color: C.text },
-  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 20, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },

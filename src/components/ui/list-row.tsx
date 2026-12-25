@@ -88,7 +88,7 @@ export function ListRow({
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   row: {
     minHeight: 64,
     alignItems: 'center',
@@ -96,7 +96,8 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.card,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   text: {
     flex: 1,
@@ -107,7 +108,7 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
     borderRadius: Radius.chip,
-    backgroundColor: C.raised,
+    backgroundColor: C.surface,
   },
   selected: {
     borderWidth: 1.5,

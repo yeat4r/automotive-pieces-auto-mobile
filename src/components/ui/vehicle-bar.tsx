@@ -60,17 +60,17 @@ export function VehicleBar() {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   bar: {
     alignItems: 'center',
     gap: Spacing.two,
     minHeight: Tap.min,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.tile,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   barEmpty: {
-    backgroundColor: C.card,
     borderWidth: Border.thin,
     borderColor: C.border,
     borderStyle: 'dashed',

@@ -36,11 +36,11 @@ const check = (cond, what, detail) => {
   if (!cond) failures++;
   console.log(`${cond ? 'ok  ' : 'FAIL'}  ${what}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`);
 };
-const text = (page) => page.evaluate(() => document.body.innerText);
+const text = (page) => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = async (page, s) => (await text(page)).toLowerCase().includes(s.toLowerCase());
 const shows = (page, s, timeout = 8000) =>
   page
-    .waitForFunction((needle) => document.body.innerText.toLowerCase().includes(needle), s.toLowerCase(), { timeout })
+    .waitForFunction((needle) => document.body.innerText.replace(/\u00a0/g, ' ').toLowerCase().includes(needle), s.toLowerCase(), { timeout })
     .then(() => true)
     .catch(() => false);
 const go = async (page, p, wait = 2600) => {

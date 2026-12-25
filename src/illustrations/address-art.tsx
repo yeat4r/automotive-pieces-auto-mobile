@@ -1,6 +1,7 @@
-import Svg, { Circle, Ellipse, Path, SvgXml } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import adresseGps from './drawn/adresse-gps';
+import { Drawing } from './drawing';
 
 /**
  * The shop artist's map with its pin (assets/illustrations/adresse-gps.svg),
@@ -8,7 +9,7 @@ import adresseGps from './drawn/adresse-gps';
  * map stands before the customer has put their door on it.
  */
 export function AddressArt({ width = 120 }: { width?: number }) {
-  return <SvgXml xml={adresseGps} width={width} height={width * (160 / 200)} />;
+  return <Drawing xml={adresseGps} width={width} height={width * (160 / 200)} />;
 }
 
 const PIN = 'M104.22 84.36C100.22 76.36 90.22 66.36 90.22 53.36A14.0 14.0 0 1 1 118.22 53.36C118.22 66.36 108.22 76.36 104.22 84.36Z';

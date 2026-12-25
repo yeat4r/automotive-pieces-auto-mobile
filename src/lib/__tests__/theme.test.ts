@@ -22,9 +22,12 @@ const contrast = (a: RGB, b: RGB) => {
 
 /** What is written on what, somewhere in the app: words need 4.5:1. */
 const WORDS: [ThemeColor[], ThemeColor[]][] = [
-  [['text', 'textMuted', 'textFaint'], ['background', 'ground', 'card']],
+  [['text', 'textMuted', 'textFaint'], ['background', 'card']],
   [['text', 'textMuted'], ['surface', 'surfacePressed', 'raised']],
-  [['textInverse', 'textOnNavy'], ['surfaceBrand', 'surfaceBrandPressed']],
+  [['textInverse', 'onDarkMuted'], ['deep', 'slab', 'slabPressed']],
+  [['textInverse'], ['avatar']],
+  // The studio a part is shown in carries a page's title and its line.
+  [['text', 'textMuted'], ['stage', 'stageLight']],
   [['textInverse'], ['dangerFill', 'successFill']],
   [['onInk'], ['ink']],
   [['onAccent'], ['accent', 'accentPressed']],
@@ -69,7 +72,34 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
   });
 }
 
+/** The greys: page, card, words, lines. Nothing in them leans to the shop's navy, by day or by night. */
+const GREYS: ThemeColor[] = ['text', 'textMuted', 'textFaint', 'onDarkMuted', 'background', 'card', 'surface', 'surfacePressed', 'raised', 'border', 'slab', 'slabPressed', 'ink', 'onInk', 'onAccent', 'stage', 'stageLight', 'disc', 'discLight', 'mark', 'markDisc', 'glass', 'glassSolid', 'glassRim', 'glassEdge', 'glassPressed', 'veil', 'veilSolid', 'switchOff', 'mapGround', 'mapShade', 'scrim', 'ripple', 'shimmer'];
+for (const scheme of ['light', 'dark'] as Scheme[]) {
+  it(`the greys are grey, ${scheme === 'light' ? 'by day' : 'by night'}`, () => {
+    const C = Palettes[scheme];
+    for (const key of GREYS) {
+      const [r, g, b] = C[key].startsWith('#') ? seen(C[key]) : C[key].match(/[\d.]+/g)!.map(Number);
+      assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 6, `${key} is not a grey: ${C[key]}`);
+    }
+  });
+}
+
+describe('the day', () => {
+  it('is a card on a page: white on a shade off white, close enough to float and far enough to be seen', () => {
+    const C = Palettes.light;
+    assert.equal(C.card, '#ffffff');
+    const step = contrast(seen(C.card), seen(C.background));
+    assert.ok(step > 1.04 && step < 1.12, step.toFixed(3));
+  });
+});
+
 describe('the night', () => {
+  it('is black', () => {
+    const C = Palettes.dark;
+    assert.equal(C.background, '#000000');
+    assert.equal(C.deep, '#000000');
+  });
+
   it('says depth by lightness: page, card, surface, pressed, each a step up', () => {
     const C = Palettes.dark;
     const steps = (['background', 'card', 'surface', 'surfacePressed', 'raised'] as const).map((k) => luminance(seen(C[k])));

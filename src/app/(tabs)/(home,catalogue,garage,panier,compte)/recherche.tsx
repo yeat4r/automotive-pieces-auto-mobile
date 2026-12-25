@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, type ApiFailure } from '@/api/client';
 import { searchApi, type SearchResult } from '@/api/search';
 import { catalogueApi, type Family } from '@/api/catalogue';
+import { FamilyName } from '@/components/ui/family-name';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductCard } from '@/components/ui/product-card';
@@ -16,11 +17,10 @@ import { Failed } from '@/components/ui/states';
 import { Glass } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { VehicleBar } from '@/components/ui/vehicle-bar';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, Type } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, Type } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
-import { clipName, fitWord } from '@/lib/fit-word';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { whatsappUrl } from '@/components/ui/shop-contact';
@@ -479,9 +479,7 @@ export default function SearchScreen() {
                     <View style={styles.familyDisc}>
                       <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 40 : 34} fit="cover" />
                     </View>
-                    <Text tone={C.text} numberOfLines={2} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }, fitWord(f.name, familyRoom, 13)]}>
-                      {clipName(f.name, familyRoom, 13)}
-                    </Text>
+                    <FamilyName name={f.name} room={familyRoom} base={13} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }]} />
                   </PressScale>
                 ))}
               </View>
@@ -582,7 +580,7 @@ function ScopeChip({ label, selected, onPress }: { label: string; selected: bool
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   column: {
     width: '100%',
@@ -655,7 +653,8 @@ const useStyles = themed(({ C }) => ({
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.chip,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   chipSelected: {
     backgroundColor: C.ink,
@@ -700,9 +699,9 @@ const useStyles = themed(({ C }) => ({
   bleed: { marginHorizontal: -Spacing.three, flexGrow: 0 },
   chipLine: { gap: Spacing.two, paddingHorizontal: Spacing.three },
   familyGrid: { flexWrap: 'wrap', gap: Spacing.two },
-  family: { flexGrow: 1, flexBasis: '46%', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: Spacing.two, paddingHorizontal: 10, borderRadius: Radius.tile, backgroundColor: C.surface },
+  family: { flexGrow: 1, flexBasis: '46%', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: Spacing.two, paddingHorizontal: 10, borderRadius: Radius.tile, backgroundColor: C.card, ...Elevation.resting },
   familyPressed: { backgroundColor: C.surfacePressed },
-  familyDisc: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.raised },
+  familyDisc: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   familyName: { flex: 1, minWidth: 0, lineHeight: 17 },
   fitsRow: {
     alignItems: 'center',
@@ -729,9 +728,8 @@ const useStyles = themed(({ C }) => ({
     minHeight: Tap.min,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     backgroundColor: C.card,
+    ...Elevation.resting,
   },
   thumb: {
     width: 40,
@@ -757,7 +755,8 @@ const useStyles = themed(({ C }) => ({
     alignItems: 'flex-start',
     padding: Spacing.three,
     borderRadius: Radius.tile,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   dym: {
     alignItems: 'center',

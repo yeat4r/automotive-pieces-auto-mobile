@@ -308,12 +308,12 @@ function Select({ label, value, placeholder, onPress }: { label: string; value: 
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0, gap: 2 },
-  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
   item: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 24, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
@@ -333,7 +333,7 @@ const useStyles = themed(({ C }) => ({
   },
   option: { minHeight: Tap.primary, alignItems: 'center', paddingHorizontal: Spacing.two, borderRadius: Radius.tile },
   presets: { gap: Spacing.two, flexWrap: 'wrap' },
-  preset: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: Border.thin, borderColor: C.border, justifyContent: 'center' },
-  presetOn: { backgroundColor: C.ink, borderColor: C.ink },
+  preset: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
+  presetOn: { backgroundColor: C.ink },
   delete: { minHeight: Tap.min, alignItems: 'center', justifyContent: 'center' },
 }));

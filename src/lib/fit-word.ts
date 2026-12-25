@@ -17,8 +17,24 @@ export function fitWord(name: string, room: number, base = 12): { fontSize: numb
 /** Words that announce another one: a name never stops on them. */
 const LINKS = new Set(['et', 'de', 'du', 'des', 'd’', "d'", 'la', 'le', 'les', 'à', 'au', 'aux', 'en', 'pour', 'avec', 'and', 'of', 'for', 'with', '&', '/', '-', '–']);
 
+/** Under this a name is set short rather than small. */
+const LEAST = 10.5;
+
 /**
- * A name as two lines can hold it, cut where a person would.
+ * A name as `lines` of `room` can hold it, set the way a person would: whole
+ * at its own size; else a little smaller, if that keeps it whole; else cut
+ * after a whole thing (`clipName`).
+ */
+export function fitName(name: string, room: number, base = 12, lines = 2): { text: string; style: { fontSize: number; letterSpacing: number } } {
+  const own = fitWord(name, room, base);
+  for (let size = own.fontSize; size >= Math.min(own.fontSize, LEAST); size -= 0.5) {
+    if (clipName(name, room, size, lines) === name) return { text: name, style: { fontSize: size, letterSpacing: size >= base ? 0 : size < 11 ? -0.45 : -0.3 } };
+  }
+  return { text: clipName(name, room, own.fontSize, lines), style: own };
+}
+
+/**
+ * A name cut where a person would cut it.
  *
  * Left to itself, a text view stops "Courroie, tendeur et chaine" on "tendeur
  * et…", which announces a word and does not give it. This one says
@@ -28,7 +44,7 @@ const LINKS = new Set(['et', 'de', 'du', 'des', 'd’', "d'", 'la', 'le', 'les',
  */
 export function clipName(name: string, room: number, size = 12, lines = 2): string {
   const words = name.trim().split(/\s+/);
-  const wide = (s: string) => s.length * size * LETTER * 0.96;
+  const wide = (s: string) => s.length * size * LETTER * (size < 11 ? 0.93 : 0.96);
   let line = '';
   let used = 1;
   let kept = 0;

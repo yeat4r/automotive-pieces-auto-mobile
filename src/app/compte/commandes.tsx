@@ -194,8 +194,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   card: {
     backgroundColor: C.card,
     borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: C.border,
     padding: Spacing.three,
     gap: Spacing.three,
     ...Elevation.resting,
@@ -226,5 +224,5 @@ const useStyles = themed(({ C, Elevation }) => ({
     minHeight: Tap.primary,
     paddingVertical: Spacing.two,
   },
-  findIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  findIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
 }));

@@ -50,7 +50,7 @@ const go = async (path, wait = 1800) => {
   await page.goto(`${APP_URL}${path}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(wait);
 };
-const inside = (id) => page.getByTestId(id).last().innerText().catch(() => '');
+const inside = (id) => page.getByTestId(id).last().innerText().then((t) => t.replace(/\u00a0/g, ' ')).catch(() => '');
 const kept = () => page.evaluate(() => localStorage.getItem('apa-live-orders') ?? '');
 
 try {

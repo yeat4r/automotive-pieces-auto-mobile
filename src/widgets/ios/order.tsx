@@ -19,8 +19,10 @@ import type { OrderFace } from '@/lib/widget-faces';
 export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
   'widget';
   const GOLD = '#fbc000';
-  const SOFT = '#b7c3dc';
-  const NIGHT = { type: 'linearGradient' as const, colors: ['#16305f', '#081633'], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } };
+  const dark = env.colorScheme === 'dark' || env.widgetRenderingMode === 'accented' || env.widgetRenderingMode === 'vibrant';
+  const INK = dark ? '#ffffff' : '#0a0a0b';
+  const SOFT = dark ? '#aeaeb2' : '#636366';
+  const CARD = dark ? '#212121' : '#ffffff';
   const rtl = props.rtl === true;
   const side = rtl ? ('trailing' as const) : ('leading' as const);
   const spoken = [props.title, props.status, props.line].filter(Boolean).join(', ');
@@ -44,14 +46,14 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
   const small = env.widgetFamily === 'systemSmall';
   // Tinted home screens drop the background and paint every solid shape in one colour: a card painted by hand would come out as a blank tile.
   const tinted = env.widgetRenderingMode === 'accented' || env.widgetRenderingMode === 'vibrant';
-  const night = tinted ? [containerBackground(NIGHT, 'widget')] : [background(NIGHT), containerBackground(NIGHT, 'widget')];
+  const card = tinted ? [containerBackground(CARD, 'widget')] : [background(CARD), containerBackground(CARD, 'widget')];
 
-  // The road: gold behind the truck, night ahead of it, one length for each step.
+  // The road: gold behind the truck, grey ahead of it, one length for each step.
   const lengths = Math.max(1, props.steps - 1);
   const piece = (i: number, driven: boolean) => {
     const start = rtl ? i === lengths - 1 : i === 0;
     const end = rtl ? i === 0 : i === lengths - 1;
-    const colour = foregroundStyle(driven ? GOLD : tinted ? '#ffffff40' : '#2c4576');
+    const colour = foregroundStyle(driven ? GOLD : tinted ? '#ffffff40' : dark ? '#3a3a3c' : '#e6e6ea');
     const size = [frame({ height: 7 }), frame({ maxWidth: 1000 })];
     return start || end ? (
       <UnevenRoundedRectangle key={i} topLeadingRadius={start ? 3.5 : 0} bottomLeadingRadius={start ? 3.5 : 0} topTrailingRadius={end ? 3.5 : 0} bottomTrailingRadius={end ? 3.5 : 0} modifiers={[colour, ...size]} />
@@ -62,7 +64,7 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
   const truck = (
     <ZStack key="truck">
       <Circle modifiers={[foregroundStyle(GOLD), frame({ width: 28, height: 28 })]} />
-      <Image systemName="box.truck.fill" size={12} color="#081633" />
+      <Image systemName="box.truck.fill" size={12} color="#0a0a0b" />
     </ZStack>
   );
   const pieces = Array.from({ length: lengths }, (_, i) => piece(i, i < props.step));
@@ -78,13 +80,13 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
     <VStack
       alignment={side}
       spacing={0}
-      modifiers={[padding({ all: 16 }), frame({ maxWidth: 1000, maxHeight: 1000, alignment: side }), ...night, widgetURL(props.url), accessibilityElement('ignore'), accessibilityLabel(spoken)]}
+      modifiers={[padding({ all: 16 }), frame({ maxWidth: 1000, maxHeight: 1000, alignment: side }), ...card, widgetURL(props.url), accessibilityElement('ignore'), accessibilityLabel(spoken)]}
     >
       <HStack spacing={6}>{rtl ? head.reverse() : head}</HStack>
       <Spacer />
-      <Text modifiers={[font({ size: props.on ? (small ? 22 : 28) : 17, weight: 'heavy' }), foregroundStyle('#ffffff'), lineLimit(props.on ? 1 : 2), minimumScaleFactor(0.65), multilineTextAlignment(side)]}>{props.status}</Text>
+      <Text modifiers={[font({ size: props.on ? (small ? 22 : 28) : 17, weight: 'heavy' }), foregroundStyle(INK), lineLimit(props.on ? 1 : 2), minimumScaleFactor(0.65), multilineTextAlignment(side)]}>{props.status}</Text>
       {props.line ? (
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(props.late ? '#ff9aa6' : GOLD), lineLimit(small ? 2 : 1), minimumScaleFactor(0.8), multilineTextAlignment(side), padding({ top: 2 })]}>{props.line}</Text>
+        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(props.late ? (dark ? '#ff7a82' : '#c50e26') : SOFT), lineLimit(small ? 2 : 1), minimumScaleFactor(0.8), multilineTextAlignment(side), padding({ top: 2 })]}>{props.line}</Text>
       ) : null}
       <Spacer />
       <HStack spacing={0}>{rtl ? road.reverse() : road}</HStack>

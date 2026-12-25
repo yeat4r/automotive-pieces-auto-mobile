@@ -43,7 +43,7 @@ export default function StaffLayout() {
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: familyFor('heading', rtl), fontSize: 18 },
         headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: C.ground },
+        contentStyle: { backgroundColor: C.background },
       }}
     >
       <Stack.Screen name="connexion" options={{ title: t('staff.signInTitle') }} />

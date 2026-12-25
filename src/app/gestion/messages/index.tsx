@@ -7,7 +7,7 @@ import { staffApi, type MessageRow } from '@/api/staff';
 import { FilterChips, useStaffStyles, Tag } from '@/components/staff/kit';
 import { Empty, Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, IconSize, Radius, Spacing } from '@/constants/theme';
+import { Brand, IconSize, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { useI18n } from '@/i18n/provider';
@@ -101,10 +101,10 @@ function MessageCard({ item, onPress }: { item: MessageRow; onPress: () => void 
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   head: { paddingHorizontal: Spacing.three, paddingTop: Spacing.two },
   list: { padding: Spacing.three, gap: Spacing.two, paddingBottom: Spacing.six, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: Border.hairline, borderColor: C.border },
+  card: { gap: 6, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   waiting: { borderColor: Brand.gold500, borderWidth: 1.5 },
   pressed: { backgroundColor: C.surfacePressed },
   top: { alignItems: 'center', gap: Spacing.two },

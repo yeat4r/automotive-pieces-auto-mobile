@@ -201,7 +201,7 @@ const useStyles = themed(({ C }) => ({
   heading: { alignItems: 'center', maxWidth: 190 },
   headingName: { fontSize: 12, lineHeight: 15, color: C.textMuted },
   headingPrice: { fontSize: 15, lineHeight: 20, color: C.text },
-  zoom: { flex: 1, backgroundColor: 'rgba(3,10,26,0.96)' },
+  zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.96)' },
   zoomContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   zoomClose: { position: 'absolute', top: 48, right: 20, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
 }));

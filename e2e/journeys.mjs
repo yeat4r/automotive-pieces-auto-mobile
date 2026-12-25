@@ -46,7 +46,7 @@ const check = (cond, what, detail) => (cond ? pass(what, detail) : fail(what, de
  * `innerText` applies CSS text-transform, so a label drawn in capitals comes
  * back as "VOS VÉHICULES" — which is why `says` compares without case.
  */
-const bodyText = (page) => page.evaluate(() => document.body.innerText);
+const bodyText = (page) => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = (text, phrase) => text.toLowerCase().includes(phrase.toLowerCase());
 
 async function journey(name, fn, { token = null } = {}) {

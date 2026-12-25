@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { whatsappUrl } from '@/components/ui/shop-contact';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
@@ -195,7 +195,7 @@ function InfoRow({ icon, label, value, last = false }: { icon: React.ComponentPr
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -208,7 +208,7 @@ const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 17, lineHeight: 23, color: C.text },
-  card: { borderRadius: Radius.card, borderWidth: Border.thin, borderColor: C.border, backgroundColor: C.card, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min + 20, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
   pressed: { backgroundColor: C.surface },

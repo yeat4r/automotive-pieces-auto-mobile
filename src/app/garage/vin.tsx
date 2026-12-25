@@ -299,9 +299,9 @@ function Choice({ title, sub, onPress }: { title: string; sub: string | null; on
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  result: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, borderWidth: 1, borderColor: C.border, backgroundColor: C.card },
+  result: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   carHead: { alignItems: 'center', gap: Spacing.three },
   foundLine: { alignItems: 'center', gap: 6 },
   carName: { fontSize: 22, lineHeight: 28, color: C.text },
@@ -314,7 +314,7 @@ const useStyles = themed(({ C }) => ({
   success: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.successSurface },
   successHead: { alignItems: 'flex-start', gap: Spacing.three },
   successTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
-  info: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.surface, alignItems: 'flex-start' },
+  info: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, alignItems: 'flex-start', ...Elevation.resting },
   infoText: { flex: 1, gap: 2 },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -328,7 +328,8 @@ const useStyles = themed(({ C }) => ({
     alignItems: 'center',
     paddingVertical: Spacing.four,
     borderRadius: Radius.card,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   lead: { gap: Spacing.one },
   vinInput: {

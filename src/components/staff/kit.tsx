@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { Pressable, ScrollView, Switch, View, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 
@@ -175,12 +175,12 @@ export function ToggleRow({
 }
 
 export const useStaffStyles = themed(({ C }) => ({
-  root: { flex: 1, backgroundColor: C.ground },
+  root: { flex: 1, backgroundColor: C.background },
   scroll: { padding: Spacing.three, paddingBottom: Spacing.six, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
   gap: { gap: Spacing.two },
 }));
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   pill: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   flex: { flex: 1, minWidth: 0 },
   chips: { gap: Spacing.two, paddingVertical: Spacing.one },
@@ -189,20 +189,18 @@ const useStyles = themed(({ C }) => ({
     minHeight: Tap.min,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
     backgroundColor: C.card,
     justifyContent: 'center',
+    ...Elevation.resting,
   },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  chipOn: { backgroundColor: C.ink },
   chipPressed: { backgroundColor: C.surfacePressed },
   card: {
     backgroundColor: C.card,
-    borderRadius: Radius.tile,
-    borderWidth: Border.hairline,
-    borderColor: C.border,
+    borderRadius: Radius.card,
     padding: Spacing.three,
     gap: Spacing.two,
+    ...Elevation.resting,
   },
   line: { alignItems: 'baseline', gap: Spacing.two },
   menuRow: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + Spacing.one },

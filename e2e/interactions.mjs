@@ -16,7 +16,7 @@ const check = (cond, what, detail) => {
   if (!cond) failures++;
   console.log(`${cond ? 'ok  ' : 'FAIL'}  ${what}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`);
 };
-const text = (page) => page.evaluate(() => document.body.innerText);
+const text = (page) => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = async (page, s) => (await text(page)).toLowerCase().includes(s.toLowerCase());
 const badge = (page) =>
   page.evaluate(() => {
@@ -279,14 +279,14 @@ try {
 
   // ---- per-car sheet: remove, with a confirmation
   await go('/garage/vehicules');
-  const before = await page.evaluate(() => (document.body.innerText.match(/Série 1|Clio IV/g) ?? []).length);
+  const before = await page.evaluate(() => (document.body.innerText.replace(/\u00a0/g, ' ').match(/Série 1|Clio IV/g) ?? []).length);
   await page.locator('[aria-label^="Options du véhicule"]').nth(1).click();
   await page.waitForTimeout(700);
   await tap(page, 'Supprimer le véhicule');
   check(await says(page, 'Retirer ce véhicule ?'), 'vehicles: removing asks first');
   await page.getByRole('button', { name: 'Retirer ce véhicule' }).click();
   await page.waitForTimeout(900);
-  const after = await page.evaluate(() => (document.body.innerText.match(/Série 1|Clio IV/g) ?? []).length);
+  const after = await page.evaluate(() => (document.body.innerText.replace(/\u00a0/g, ' ').match(/Série 1|Clio IV/g) ?? []).length);
   check(after < before, 'vehicles: removed', { before, after });
 
   // ---- VIN

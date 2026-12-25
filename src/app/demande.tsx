@@ -347,21 +347,21 @@ export default function AskScreen() {
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   sentRoot: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
   section: { fontSize: 17, lineHeight: 22, color: C.text, marginTop: Spacing.one },
-  context: { borderRadius: Radius.tile, backgroundColor: C.surface, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
+  context: { borderRadius: Radius.card, ...Elevation.resting, backgroundColor: C.card, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
   contextRow: { alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingVertical: Spacing.one },
   inlineLink: { minHeight: Tap.min, justifyContent: 'center' },
   who: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one },
-  whoIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
+  whoIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
   whoName: { fontSize: 15, lineHeight: 20, color: C.text },
   slots: { gap: Spacing.two, flexWrap: 'wrap' },
-  slot: { width: 96, height: 96, borderRadius: Radius.tile, overflow: 'hidden', backgroundColor: C.surface },
+  slot: { width: 96, height: 96, borderRadius: Radius.tile, overflow: 'hidden', backgroundColor: C.card },
   removeBtn: {
     position: 'absolute',
     top: 6,
@@ -369,7 +369,7 @@ const useStyles = themed(({ C }) => ({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: 'rgba(8,22,51,0.7)',
+    backgroundColor: 'rgba(0,0,0,0.62)',
     alignItems: 'center',
     justifyContent: 'center',
   },

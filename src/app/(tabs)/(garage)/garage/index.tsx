@@ -24,6 +24,7 @@ import { useVehicleCare } from '@/store/vehicle-care';
 
 /** The owner's photograph of the evening road; the card shows its mountains, not the car in it. */
 const ROAD = require('@/assets/images/garage-road.webp');
+const HILLS = require('@/assets/images/garage-road-hills-night.webp');
 const ROAD_RATIO = 1672 / 941;
 
 /**
@@ -64,10 +65,9 @@ export default function GarageScreen() {
       <View style={styles.column}>
         <Hero vehicle={active} mileage={care?.mileageKm} />
 
-        {/* What a customer does next, as the references' three tiles: the dark one first. */}
+        {/* What a customer does next, as the references' three tiles. */}
         <View style={[row, styles.tiles]}>
           <Tile
-            dark
             icon="tool"
             label={t('garage.tileInfo')}
             onPress={() => router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } })}
@@ -102,8 +102,8 @@ export default function GarageScreen() {
             </Pressable>
           </View>
           <Rail contentContainerStyle={[styles.rail, row]}>
-            {others.map((v, i) => (
-              <OtherCard key={v.engineId} vehicle={v} dark={i % 2 === 1} onMakePrincipal={() => setActive(v.engineId)} />
+            {others.map((v) => (
+              <OtherCard key={v.engineId} vehicle={v} onMakePrincipal={() => setActive(v.engineId)} />
             ))}
           </Rail>
         </>
@@ -123,9 +123,11 @@ const HERO = 318;
 /**
  * The card's ground: the owner's photograph 2.6 times the card's width, its
  * mountains and lake in the card, the car just past its far edge — and the
- * navy over it where the words are.
+ * navy over it where the words are. By night the same hills under a moon, on
+ * black.
  */
 function EveningRoad({ width }: { width: number }) {
+  const { C, dark } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
   const shade = useSvgId('garageShade');
@@ -135,7 +137,7 @@ function EveningRoad({ width }: { width: number }) {
   return (
     <>
       <Image
-        source={ROAD}
+        source={dark ? HILLS : ROAD}
         style={[styles.photo, { width: photoW, height: photoH, top: -photoH * 0.2 }, rtl ? { right: -photoW * 0.17, transform: [{ scaleX: -1 }] } : { left: -photoW * 0.17 }]}
         contentFit="cover"
         accessibilityIgnoresInvertColors
@@ -143,13 +145,13 @@ function EveningRoad({ width }: { width: number }) {
       <Svg style={StyleSheet.absoluteFill} width={width} height={HERO} pointerEvents="none">
         <Defs>
           <LinearGradient id={shade} x1={rtl ? '1' : '0'} y1="0" x2={rtl ? '0' : '1'} y2="0">
-            <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.85" />
-            <Stop offset="0.5" stopColor={Brand.navy950} stopOpacity="0.35" />
-            <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0" />
+            <Stop offset="0" stopColor={C.deep} stopOpacity="0.85" />
+            <Stop offset="0.5" stopColor={C.deep} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={C.deep} stopOpacity="0" />
           </LinearGradient>
           <LinearGradient id={floor} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.45" stopColor={Brand.navy950} stopOpacity="0" />
-            <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0.9" />
+            <Stop offset="0.45" stopColor={C.deep} stopOpacity="0" />
+            <Stop offset="1" stopColor={C.deep} stopOpacity="0.9" />
           </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={HERO} fill={`url(#${shade})`} />
@@ -315,7 +317,6 @@ function Tile({
   label,
   said,
   count,
-  dark = false,
   accent = false,
   disabled = false,
   onPress,
@@ -326,7 +327,6 @@ function Tile({
   /** The figure in words, for a screen reader. */
   said?: string;
   count?: number;
-  dark?: boolean;
   accent?: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -343,18 +343,18 @@ function Tile({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.tile, dark && styles.tileDark, disabled && styles.disabled, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}
-      pressedStyle={dark ? styles.tileDarkPressed : styles.tilePressed}
+      style={[styles.tile, disabled && styles.disabled, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}
+      pressedStyle={styles.tilePressed}
       scaleTo={0.96}
       testID={testID}
     >
       <View style={[styles.tileTop, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <View style={[styles.tileIcon, dark && styles.tileIconDark, accent && styles.tileIconAccent]}>
-          <Feather name={icon} size={18} color={accent ? Brand.navy950 : dark ? Brand.white : C.text} />
+        <View style={[styles.tileIcon, accent && styles.tileIconAccent]}>
+          <Feather name={icon} size={18} color={accent ? C.onAccent : C.text} />
         </View>
-        {count ? <Text style={[styles.tileCount, dark && styles.onDark, { fontFamily: familyFor('headingStrong', rtl) }]}>{count}</Text> : null}
+        {count ? <Text style={[styles.tileCount, { fontFamily: familyFor('headingStrong', rtl) }]}>{count}</Text> : null}
       </View>
-      <Text style={[styles.tileLabel, dark && styles.onDark, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
+      <Text style={[styles.tileLabel, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
         {label}
       </Text>
     </PressScale>
@@ -362,7 +362,7 @@ function Tile({
 }
 
 /** Another car in the garage: its badge and name, its details on a tap, and the way to make it the main one. */
-function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; dark: boolean; onMakePrincipal: () => void }) {
+function OtherCard({ vehicle, onMakePrincipal }: { vehicle: SavedVehicle; onMakePrincipal: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -371,9 +371,9 @@ function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; 
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const mark = MAKE_MARKS[markKey(vehicle.makeSlug)] ?? MAKE_MARKS[markKey(vehicle.makeName)];
   return (
-    <View style={[styles.other, dark && styles.otherDark]} testID="garage-other">
+    <View style={styles.other} testID="garage-other">
       <View style={[styles.otherMark, rtl ? { left: -18 } : { right: -18 }]} pointerEvents="none">
-        {mark ? <MarkGlyph mark={mark} size={96} color={dark ? Brand.white : C.mark} /> : null}
+        {mark ? <MarkGlyph mark={mark} size={96} color={C.mark} /> : null}
       </View>
       <Pressable
         accessibilityRole="button"
@@ -382,20 +382,20 @@ function OtherCard({ vehicle, dark, onMakePrincipal }: { vehicle: SavedVehicle; 
         style={({ pressed }) => [styles.otherBody, pressed && { opacity: 0.8 }]}
       >
         <MakeLogo name={vehicle.makeName} slug={vehicle.makeSlug} size={36} lifted={false} />
-        <Text style={[styles.otherName, dark && styles.onDark, align, { fontFamily: familyFor('headingStrong', rtl) }]} numberOfLines={2}>
+        <Text style={[styles.otherName, align, { fontFamily: familyFor('headingStrong', rtl) }]} numberOfLines={2}>
           {vehicle.makeName} {vehicle.modelName}
         </Text>
-        <Text style={[styles.otherEngine, dark && styles.onDarkMuted, align, { fontFamily: familyFor('body', rtl) }]} numberOfLines={1}>
+        <Text style={[styles.otherEngine, align, { fontFamily: familyFor('body', rtl) }]} numberOfLines={1}>
           {ltr(vehicle.engineName)}
         </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
         onPress={onMakePrincipal}
-        style={({ pressed }) => [styles.otherMake, row, dark ? styles.otherMakeDark : null, pressed && { opacity: 0.7 }, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}
+        style={({ pressed }) => [styles.otherMake, row, pressed && { opacity: 0.7 }, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}
       >
-        <Feather name="star" size={13} color={dark ? Brand.navy950 : C.onInk} />
-        <Text style={[styles.otherMakeText, dark && { color: Brand.navy950 }, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.setPrincipal')}</Text>
+        <Feather name="star" size={13} color={C.text} />
+        <Text style={[styles.otherMakeText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.setPrincipal')}</Text>
       </Pressable>
     </View>
   );
@@ -408,8 +408,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, minWidth: 0 },
   // Where the car will be: a dashed place kept for it.
   place: { position: 'absolute', top: 22, width: 108, height: 84, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
-  emptyWhy: { fontSize: 15, lineHeight: 21, color: C.textOnNavy, marginTop: 4 },
-  vin: { alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
+  emptyWhy: { fontSize: 15, lineHeight: 21, color: C.onDarkMuted, marginTop: 4 },
+  vin: { alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   centred: { textAlign: 'center' },
   fullNote: { paddingHorizontal: Spacing.three },
 
@@ -419,19 +419,19 @@ const useStyles = themed(({ C, Elevation }) => ({
     overflow: 'hidden',
     padding: Spacing.four - 4,
     paddingBottom: Spacing.four - 4,
-    backgroundColor: Brand.navy950,
+    backgroundColor: C.deep,
   },
   photo: { position: 'absolute' },
   watermark: { position: 'absolute', top: 54, opacity: 0.07 },
   watermarkText: { width: 176, fontSize: 116, lineHeight: 176, textAlign: 'center', color: Brand.white },
   heroHead: { alignItems: 'center', gap: Spacing.two },
-  kicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1.6, color: Brand.navy300, textTransform: 'uppercase', flexShrink: 1 },
+  kicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1.6, color: C.onDarkMuted, textTransform: 'uppercase', flexShrink: 1 },
   tag: { alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: Radius.pill, backgroundColor: Brand.gold500 },
   tagText: { fontSize: 11, lineHeight: 15, color: Brand.navy950 },
   name: { fontSize: 30, lineHeight: 35, letterSpacing: -0.4, color: Brand.white, marginTop: Spacing.three },
   fields: { gap: Spacing.four, flexWrap: 'wrap', marginTop: Spacing.two },
   field: { gap: 2 },
-  fieldLabel: { fontSize: 10, lineHeight: 13, letterSpacing: 1.4, color: Brand.navy300, textTransform: 'uppercase' },
+  fieldLabel: { fontSize: 10, lineHeight: 13, letterSpacing: 1.4, color: C.onDarkMuted, textTransform: 'uppercase' },
   fieldValue: { fontSize: 16, lineHeight: 21, color: Brand.white },
   actions: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three + 2 },
   cta: {
@@ -463,19 +463,15 @@ const useStyles = themed(({ C, Elevation }) => ({
     justifyContent: 'space-between',
     padding: 14,
     borderRadius: 22,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  tileDark: { backgroundColor: C.surfaceBrand },
   tilePressed: { backgroundColor: C.surfacePressed },
-  tileDarkPressed: { backgroundColor: C.surfaceBrandPressed },
-  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.raised },
-  tileIconDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
+  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   tileIconAccent: { backgroundColor: Brand.gold500 },
   tileTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between' },
   tileCount: { fontSize: 20, lineHeight: 26, color: C.text },
   tileLabel: { alignSelf: 'stretch', fontSize: 13, lineHeight: 17, color: C.text },
-  onDark: { color: Brand.white },
-  onDarkMuted: { color: Brand.navy300 },
   disabled: { opacity: 0.45 },
 
   sectionHead: { alignItems: 'center', justifyContent: 'space-between', marginBottom: -Spacing.two },
@@ -492,16 +488,12 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: 22,
     overflow: 'hidden',
     backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
     ...Elevation.resting,
   },
-  otherDark: { backgroundColor: C.surfaceBrand, borderColor: C.surfaceBrand },
   otherMark: { position: 'absolute', top: -14, opacity: 0.07 },
   otherBody: { gap: Spacing.two },
   otherName: { fontSize: 17, lineHeight: 22, color: C.text },
   otherEngine: { fontSize: 13, lineHeight: 17, color: C.textMuted },
-  otherMake: { alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: C.ink },
-  otherMakeDark: { backgroundColor: Brand.gold500 },
-  otherMakeText: { fontSize: 13, lineHeight: 17, color: C.onInk },
+  otherMake: { alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 14, borderRadius: Radius.pill, backgroundColor: C.surface },
+  otherMakeText: { fontSize: 13, lineHeight: 17, color: C.text },
 }));

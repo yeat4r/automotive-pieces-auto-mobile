@@ -198,7 +198,7 @@ function QuestionCard({ row: { asked: a, live }, fresh }: { row: Row; fresh: boo
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   empty: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
   scroll: { paddingBottom: Spacing.four },
@@ -211,8 +211,7 @@ const useStyles = themed(({ C }) => ({
     padding: Spacing.three,
     borderRadius: Radius.card,
     backgroundColor: C.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
+    ...Elevation.resting,
   },
   cardFresh: { borderColor: C.accent, borderWidth: Border.selected },
   head: { alignItems: 'center', gap: 12 },

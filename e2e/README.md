@@ -27,17 +27,10 @@ the 44pt floor. The tab bar's height was wrong three times — labels sheared,
 then absent while the bar still looked deliberate, then sheared again when the
 glyphs grew. A chip row was squeezed to nothing by a sibling claiming `flex`.
 
-**The discovery arc.** That the active card is upright and full strength while
-its neighbours drop and dim, that a slide is narrower than the viewport so the
-next card peeks, that the row snaps, and that the dome travels when the arc is
-scrolled. A flat row and a working arc are the same DOM; only the computed
-transforms tell them apart.
-
-**Arabic.** That the arc reverses so card 01 sits where an Arabic reader
-starts, and that the logo is not still pinned to the left of a right-aligned
-screen. `flexDirection: row-reverse` mirrors a row; it does nothing for a
-child of a column that is narrower than its parent, and three of those shipped
-wrong in one afternoon.
+**Arabic.** That a row reads from the right and that the logo is not still
+pinned to the left of a right-aligned screen. `flexDirection: row-reverse`
+mirrors a row; it does nothing for a child of a column that is narrower than
+its parent, and three of those shipped wrong in one afternoon.
 
 **The eight journeys** (`journeys.mjs`). The redesign brief's shoppers —
 knows the car not the part; knows it is brake pads; has a reference; does not
@@ -63,14 +56,11 @@ whole folder exists to avoid.
 
 Web is not a shipping target — the app is iOS and Android — so this proves
 layout, text fitting, target size and direction, not platform behaviour.
-Where the two genuinely differ, it is stated at the point it matters:
-`snapToInterval` is a real ScrollView prop on the phones and a no-op on
-react-native-web, so `DiscoveryArc` also sets CSS scroll-snap and the check
-asserts the half it can see.
+Where the two genuinely differ, it is stated at the point it matters.
 
-A missing precondition is a failure, not a skip. A check that cannot find the
-arc says so and the run goes red; one that passed quietly because it measured
-nothing would be worse than having no check at all.
+A missing precondition is a failure, not a skip. A check that cannot find what
+it measures says so and the run goes red; one that passed quietly because it
+measured nothing would be worse than having no check at all.
 
 ## The staff screens (`e2e/staff.mjs`)
 
@@ -163,3 +153,20 @@ web), that the rating is sent, and that the staff side reads it on the
 order. It writes an order and moves it, so it refuses anything but a local
 shop. Push itself cannot be driven from a browser: it is covered by the
 website's `lib/push-copy` tests and, on a phone, by hand.
+
+## Day and night (`e2e/theme.mjs`, `e2e/theme-inside.mjs`)
+
+`npm run e2e:theme` runs both. The first: the app follows the phone, and
+changes with it while it is open; a choice in Compte → Apparence beats the
+phone and is still there the next time; and every word and icon on the 24
+screens a guest can open is readable at both hours. The second goes past the
+door: the signed-in screens, eleven sheets and forms that open over a screen
+(one of them with its mistakes shown), and the shop's own area.
+
+"Readable" is measured on the picture, not on the style sheet
+(`lib/contrast.mjs`): the ink is the element's colour, the ground is the
+commonest pixel in its box, and WCAG AA is the floor — 4.5 for words, 3 for
+large ones and for icons. What falls short is looked at twice before it
+counts, and nothing is measured while something is still loading.
+
+Any other suite runs at night with `THEME=dark` in front of it.

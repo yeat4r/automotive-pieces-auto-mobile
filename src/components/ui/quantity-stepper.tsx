@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
-import { Border, familyFor, IconSize, Radius, Tap } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useI18n } from '@/i18n/provider';
@@ -108,9 +108,7 @@ const useStyles = themed(({ C }) => ({
   wrap: {
     alignItems: 'center',
     borderRadius: Radius.pill,
-    borderWidth: Border.thin,
-    borderColor: C.border,
-    backgroundColor: C.card,
+    backgroundColor: C.surface,
     minHeight: Tap.primary,
   },
   value: { minWidth: 28, alignItems: 'center' },

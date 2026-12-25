@@ -401,7 +401,7 @@ function Skin() {
           saturation={1.5}
           refractionHeight={24}
           refractionAmount={24}
-          tint={dark ? 'rgba(16,24,48,0.62)' : 'rgba(250,250,252,0.6)'}
+          tint={dark ? 'rgba(28,28,30,0.6)' : 'rgba(250,250,252,0.6)'}
           base={C.background}
           style={StyleSheet.absoluteFill}
         />
@@ -440,7 +440,7 @@ function LiquidLens() {
       refractionAmount={14}
       dispersion
       innerShadow={8}
-      tint={dark ? 'rgba(190,208,245,0.12)' : 'rgba(255,255,255,0.12)'}
+      tint={dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.12)'}
       base={C.background}
       style={StyleSheet.absoluteFill}
     />
@@ -518,7 +518,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     borderRadius: BAR / 2,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: dark ? C.glassRim : 'rgba(255,255,255,0.85)',
-    backgroundColor: dark ? 'rgba(12,18,38,0.42)' : 'rgba(255,255,255,0.18)',
+    backgroundColor: dark ? 'rgba(20,20,22,0.42)' : 'rgba(255,255,255,0.18)',
     boxShadow: dark ? `inset 0 1px 0 ${C.glassShine}` : 'inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(15,35,82,0.06)',
   } as object,
   frost: {
@@ -534,12 +534,12 @@ const useStyles = themed(({ C, dark, shadow }) => ({
       : ({ backgroundColor: C.glassSolid, boxShadow: `inset 0 1px 0 ${C.glassShine}` } as object)),
   },
   lens: { position: 'absolute', top: INSET, left: 0, height: PILL_H },
-  pill: { borderRadius: PILL_H / 2, backgroundColor: dark ? 'rgba(190,208,245,0.15)' : 'rgba(15,35,82,0.08)' },
+  pill: { borderRadius: PILL_H / 2, backgroundColor: dark ? 'rgba(255,255,255,0.14)' : 'rgba(15,35,82,0.08)' },
   lensShadow: { borderRadius: PILL_H / 2, boxShadow: dark ? '0 6px 16px rgba(0,0,0,0.5)' : '0 6px 16px rgba(3,10,26,0.18), 0 1px 3px rgba(3,10,26,0.10)' } as object,
   lensGlass: {
     ...(Platform.OS === 'web'
       ? ({
-          backgroundColor: dark ? 'rgba(92,116,176,0.42)' : 'rgba(255,255,255,0.62)',
+          backgroundColor: dark ? 'rgba(120,120,128,0.42)' : 'rgba(255,255,255,0.62)',
           backdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           WebkitBackdropFilter: 'blur(3px) saturate(170%) brightness(1.05)',
           boxShadow: dark ? '0 6px 18px rgba(0,0,0,0.5)' : '0 6px 18px rgba(8,22,51,0.16), 0 1px 3px rgba(8,22,51,0.10), inset 0 -3px 8px rgba(15,35,82,0.05)',

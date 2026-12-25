@@ -1,25 +1,21 @@
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, interpolate, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import { Brand, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Text } from './text';
 
-/** The light, on the side the drawing stands, falling off into the navy. */
-const light = (at: string) => ({ backgroundImage: `radial-gradient(circle at ${at} 34%, #3a63ad 0%, ${Brand.navy800} 38%, ${Brand.navy950} 96%)` });
-const LIGHT = { right: light('80%'), left: light('20%') };
-
 /**
- * The shop's navy with a light on one thing, large enough to run off the
- * card: the registration card that names a car (the picker), the phone a
- * part is photographed with (the help page). The question on the other side,
- * and the answer — a gold button — under both.
+ * A card with a light on one thing, large enough to run off its edge: the
+ * registration card that names a car (the picker), the phone a part is
+ * photographed with (the help page). The question on the other side, and the
+ * answer — a gold button — under both.
  *
- * The same by day and by night: it is always night in here, which is what
- * the light is for. The drawing settles into place as the card appears, and
- * then keeps still.
+ * The light is the shop's gold, thinned until it is only warmth: on white by
+ * day, a plain lamp on graphite by night. The drawing settles into place as
+ * the card appears, and then keeps still.
  */
 export function SpotlightCard({
   kicker,
@@ -61,7 +57,7 @@ export function SpotlightCard({
   }));
 
   return (
-    <View style={[styles.card, rtl ? LIGHT.left : LIGHT.right]} testID={testID}>
+    <View style={[styles.card, rtl ? styles.lightLeft : styles.lightRight]} testID={testID}>
       <Animated.View
         style={[styles.art, { [rtl ? 'left' : 'right']: -OFF, top: Math.round(HEAD / 2 + Spacing.three - (width * ratio) / 2) }, settle]}
         pointerEvents="none"
@@ -84,12 +80,16 @@ export function SpotlightCard({
 const OFF = 14;
 const HEAD = 128;
 
-const useStyles = themed(({ C, Elevation }) => ({
-  // Navy under the light too: never a white card, whatever a phone makes of the gradient.
-  card: { gap: Spacing.three, padding: Spacing.four - 4, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: Brand.navy900, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(190,208,245,0.2)', ...Elevation.resting },
+/** The light, on the side the drawing stands, falling off into the card. */
+const light = (C: Palette, dark: boolean, at: string) => ({ backgroundImage: `radial-gradient(circle at ${at} 32%, ${dark ? '#4c4c50' : '#fff0c2'} 0%, ${C.card} 58%)` });
+
+const useStyles = themed(({ C, dark, Elevation }) => ({
+  lightRight: light(C, dark, '82%'),
+  lightLeft: light(C, dark, '18%'),
+  card: { gap: Spacing.three, padding: Spacing.four - 4, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: C.card, ...Elevation.resting },
   art: { position: 'absolute' },
   words: { minHeight: HEAD, justifyContent: 'center', gap: Spacing.one },
-  kicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1, textTransform: 'uppercase', color: Brand.gold400 },
-  title: { fontSize: 23, lineHeight: 29, letterSpacing: -0.3, color: Brand.white },
-  lead: { fontSize: 14, lineHeight: 20, color: C.heroTextMuted },
+  kicker: { fontSize: 12, lineHeight: 16, letterSpacing: 1, textTransform: 'uppercase', color: C.textMuted },
+  title: { fontSize: 23, lineHeight: 29, letterSpacing: -0.4, color: C.text },
+  lead: { fontSize: 14, lineHeight: 20, color: C.textMuted },
 }));

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { catalogueApi, productsApi, type BrandFamily, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
+import { FamilyName } from '@/components/ui/family-name';
 import { findMark, MarkGlyph } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
@@ -16,12 +17,11 @@ import { SortChip, SortSheet } from '@/components/ui/sort-sheet';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
-import { clipName } from '@/lib/fit-word';
 import { useGarage } from '@/store/garage';
 
 /**
@@ -112,9 +112,7 @@ export default function BrandScreen() {
                           </View>
                         ) : null}
                       </View>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]}>
-                        {clipName(f.name, 84)}
-                      </Text>
+                      <FamilyName name={f.name} room={84} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]} />
                       <Text variant="hint" tone={C.textFaint} style={styles.count}>
                         {f.productCount}
                       </Text>
@@ -220,7 +218,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   cellDim: { opacity: 0.55 },
   discOn: { borderWidth: 2, borderColor: C.ink },
   discCheck: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  clear: { alignItems: 'center', gap: 4, minHeight: Tap.min, paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: C.surface },
+  clear: { alignItems: 'center', gap: 4, minHeight: Tap.min, paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: C.card, ...Elevation.resting },
   root: { flex: 1, backgroundColor: C.background },
   state: { minHeight: 280 },
   header: { gap: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.one },
@@ -230,8 +228,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     height: 96,
     borderRadius: Radius.card,
     backgroundColor: C.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
@@ -255,8 +251,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     height: 72,
     borderRadius: 36,
     backgroundColor: C.disc,
-    borderWidth: 1,
-    borderColor: C.border,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',

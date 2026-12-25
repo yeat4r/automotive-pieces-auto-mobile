@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -14,7 +13,7 @@ import { ProductGrid } from '@/components/ui/product-grid';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap, type Palette } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -48,7 +47,7 @@ const TAGLINES: Record<string, DictKey> = {
 };
 
 export default function FamilyScreen() {
-  const { C, dark } = useTheme();
+  const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
@@ -122,7 +121,6 @@ export default function FamilyScreen() {
   const [barHeight, setBarHeight] = useState<number>(Tap.min);
   const [heroHeight, setHeroHeight] = useState(330);
   const y = useSharedValue(0);
-  const [docked, setDocked] = useState(false);
   // The picture goes slower than the page, and steps back as it leaves.
   const far = useAnimatedStyle(() => ({
     transform: [{ translateY: Math.max(0, y.get()) * 0.3 }, { scale: interpolate(y.get(), [-200, 0, 260], [1.2, 1, 0.84], Extrapolation.CLAMP) }],
@@ -130,10 +128,10 @@ export default function FamilyScreen() {
 
   const head = (
     <View>
-      <View style={[styles.hero, rtl ? LIGHT.left : LIGHT.right, { paddingTop: insets.top + Spacing.two }]} onLayout={(e) => setHeroHeight(Math.round(e.nativeEvent.layout.height))}>
+      <View style={[styles.hero, rtl ? styles.lightLeft : styles.lightRight, { paddingTop: insets.top + Spacing.two }]} onLayout={(e) => setHeroHeight(Math.round(e.nativeEvent.layout.height))}>
         <View style={[row, styles.bar]} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={styles.iconBtn}>
-            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={Brand.white} />
+            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />
           </Pressable>
           {/* A long name ("Steering & suspension arms") wraps to a second,
               smaller line rather than losing its end. */}
@@ -162,13 +160,13 @@ export default function FamilyScreen() {
             <MakeLogo name={active.makeName} slug={active.makeSlug} size={28} lifted={false} />
           ) : (
             <View style={styles.forCarIcon}>
-              <NavCar size={15} color={Brand.navy900} />
+              <NavCar size={15} color={C.text} />
             </View>
           )}
           <Text numberOfLines={1} style={[styles.forCarText, { fontFamily: familyFor('bodySemi', rtl) }]}>
             {active ? t('look.shoppingForShort', { car: `${active.makeName} ${active.modelName}` }) : t('look.noVehicleLine')}
           </Text>
-          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={16} color={Brand.white} />
+          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={16} color={C.textMuted} />
         </Pressable>
       </View>
 
@@ -223,7 +221,6 @@ export default function FamilyScreen() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, title: name }} />
-      <StatusBar style={docked && !dark ? 'dark' : 'light'} />
       <SortSheet
         visible={sorting}
         sort={sort}
@@ -289,9 +286,9 @@ export default function FamilyScreen() {
           </View>
         </ScrollView>
       )}
-      {/* Where one is and the way back, once the navy head has gone up: a long
+      {/* Where one is and the way back, once the head has gone up: a long
           list had neither, short of scrolling all the way to the top. */}
-      <Dock y={y} at={heroHeight - insets.top - DOCK - Spacing.four} onDocked={setDocked}>
+      <Dock y={y} at={heroHeight - insets.top - DOCK - Spacing.four}>
         <View style={[row, styles.dock]}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={({ pressed }) => [styles.dockBack, pressed && { backgroundColor: C.surface }]}>
             <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />
@@ -323,11 +320,14 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
   );
 }
 
-/** A studio light behind the picture, on whichever side it stands, falling off into the navy. */
-const light = (at: string) => ({ backgroundImage: `radial-gradient(circle at ${at} 48%, #31579c 0%, ${Brand.navy900} 46%, ${Brand.navy950} 82%)` });
-const LIGHT = { right: light('76%'), left: light('24%') };
+/** The studio the picture is taken in: a light behind it, on whichever side it stands, falling off into the page. */
+const light = (C: Palette, at: string) => ({
+  backgroundImage: `radial-gradient(circle at ${at} 46%, ${C.stageLight} 0%, ${C.stage} 78%)`,
+});
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
+  lightRight: light(C, '76%'),
+  lightLeft: light(C, '24%'),
   dock: { alignItems: 'center', gap: Spacing.two },
   dockBack: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
   dockName: { flex: 1, textAlign: 'center', fontSize: 17, lineHeight: 23, color: C.text },
@@ -337,7 +337,7 @@ const useStyles = themed(({ C }) => ({
   // The grid pads its content by 16; the head runs edge to edge.
   bleed: { marginHorizontal: -Spacing.three },
   hero: {
-    backgroundColor: Brand.navy950,
+    backgroundColor: C.stage,
     minHeight: 250,
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.five + Spacing.two,
@@ -345,12 +345,12 @@ const useStyles = themed(({ C }) => ({
   },
   bar: { alignItems: 'center', gap: Spacing.one, minHeight: Tap.min },
   iconBtn: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginHorizontal: -Spacing.two },
-  title: { flex: 1, fontSize: 26, lineHeight: 32, color: Brand.white, paddingHorizontal: Spacing.two },
+  title: { flex: 1, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: C.text, paddingHorizontal: Spacing.two },
   titleLong: { fontSize: 22, lineHeight: 27 },
   art: { position: 'absolute', width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
   // Clear of the picture: it is drawn 176 wide from the right edge, and at
   // 58% "Pour un moteur qui respire bien" ran under the oil can on a 390pt phone.
-  tagline: { marginTop: 128, fontSize: 15, lineHeight: 20, color: C.textOnNavy, maxWidth: '48%' },
+  tagline: { marginTop: 128, fontSize: 15, lineHeight: 20, color: C.textMuted, maxWidth: '48%' },
   forCar: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -360,11 +360,12 @@ const useStyles = themed(({ C }) => ({
     paddingLeft: 6,
     paddingRight: Spacing.three,
     borderRadius: Tap.min / 2,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: C.stageCard,
+    ...Elevation.resting,
   },
-  forCarPressed: { backgroundColor: 'rgba(255,255,255,0.22)' },
-  forCarIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: Brand.white, alignItems: 'center', justifyContent: 'center' },
-  forCarText: { flexShrink: 1, fontSize: 14, lineHeight: 18, color: Brand.white },
+  forCarPressed: { backgroundColor: C.surfacePressed },
+  forCarIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  forCarText: { flexShrink: 1, fontSize: 14, lineHeight: 18, color: C.text },
   sheet: {
     marginTop: -Spacing.four,
     backgroundColor: C.background,
@@ -380,11 +381,10 @@ const useStyles = themed(({ C }) => ({
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.chip,
-    borderWidth: Border.thin,
-    borderColor: C.border,
     backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  chipSelected: { backgroundColor: C.ink, borderColor: C.ink },
+  chipSelected: { backgroundColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
   sectionHead: { alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: Spacing.two },
   section: { fontSize: 19, lineHeight: 25, color: C.text },

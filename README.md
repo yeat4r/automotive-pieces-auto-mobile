@@ -135,7 +135,8 @@ Remove-Item -Recurse -Force $env:TEMP\metro-cache; npx expo start --clear
 src/app/          screens — expo-router, file-based, like the website's App Router
 src/api/          the one place the app talks to the shop
 src/components/   shared UI, and the picker every garage step is built from
-src/constants/    theme.ts — the shop's colours, fonts and touch sizes
+src/constants/    palette.ts — the shop's colours, by day and by night;
+                  theme.ts — its fonts, spacing, shadows and touch sizes
 src/i18n/         fr / en / ar, and the RTL handling
 src/illustrations/ the drawings: part families, the car, the logo
 src/store/        the customer's cars, on this phone
@@ -151,11 +152,14 @@ npx tsc --noEmit              # types
 npx expo start --web          # leave running in one terminal, with the website on :3000
 npm run e2e                   # layout + journeys; or e2e:layout / e2e:journeys alone
 npm run e2e:staff             # the shop's own screens (/gestion), signed in as the seed admin
+npm run e2e:theme             # day and night: every word and icon readable, in every sheet
 ```
 
+Any suite runs at night with `THEME=dark` in front of it.
+
 `npm run e2e` opens the app in Chromium and measures it: layout at nine
-widths on the home screen and at three on every buying screen, the discovery
-arc's geometry, Arabic mirroring — then walks the eight shopper journeys from
+widths on the home screen and at three on every buying screen, Arabic
+mirroring — then walks the eight shopper journeys from
 the redesign brief, including placing and tracking a real order, and attacks
 the order API from outside. `e2e/README.md` says why each check is there.
 

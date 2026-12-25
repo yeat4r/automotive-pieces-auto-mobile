@@ -27,7 +27,7 @@ const fail = (what, detail) => {
 };
 const pass = (what, detail) => console.log(`ok    ${what}${detail !== undefined ? ' ' + JSON.stringify(detail) : ''}`);
 const check = (cond, what, detail) => (cond ? pass(what, detail) : fail(what, detail));
-const text = (page) => page.evaluate(() => document.body.innerText);
+const text = (page) => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = async (page, phrase) => (await text(page)).toLowerCase().includes(phrase.toLowerCase());
 
 const api = async (path, { token, method = 'GET', body } = {}) => {

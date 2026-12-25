@@ -94,7 +94,7 @@ export function SeeAll({ label, onPress }: { label: string; onPress: () => void 
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   wrap: { gap: Spacing.two },
   head: { alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, lineHeight: 26, color: C.text },
@@ -104,7 +104,8 @@ const useStyles = themed(({ C }) => ({
     height: 56,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.tile,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -114,7 +115,7 @@ const useStyles = themed(({ C }) => ({
   logo: { width: 84, height: 32 },
   markRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   // A maker's name as a wordmark stand-in would be invented; plain heavy
-  // type, the shop's navy, says the name and nothing more.
+  // type says the name and nothing more.
   word: { fontFamily: Fonts.headingStrong, fontSize: 16, color: C.mark, fontStyle: 'italic' },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
 }));

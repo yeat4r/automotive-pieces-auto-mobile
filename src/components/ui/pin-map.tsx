@@ -232,7 +232,7 @@ export function MapPreview({ center, height = 150, zoom = 16 }: { center: LatLng
   );
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   map: {
     width: '100%',
     overflow: 'hidden',
@@ -253,9 +253,8 @@ const useStyles = themed(({ C }) => ({
     right: Spacing.two,
     borderRadius: Radius.tile,
     backgroundColor: C.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: C.border,
     overflow: 'hidden',
+    ...Elevation.clipped,
   },
   zoomBtn: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center' },
   zoomRule: { height: StyleSheet.hairlineWidth, backgroundColor: C.border },

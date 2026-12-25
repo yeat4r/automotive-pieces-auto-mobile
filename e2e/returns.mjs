@@ -55,11 +55,11 @@ if (process.env.DEBUG_NET) {
   page.on('response', (r) => r.url().includes('/returns') && console.log('  RESP', r.status(), r.request().method(), r.url()));
   page.on('console', (m) => m.type() === 'error' && console.log('  CONSOLE', m.text().slice(0, 300)));
 }
-const text = () => page.evaluate(() => document.body.innerText);
+const text = () => page.evaluate(() => document.body.innerText.replace(/\u00a0/g, ' '));
 const says = async (t) => (await text()).includes(t);
 const shows = (t, timeout = 8000) =>
   page
-    .waitForFunction((needle) => document.body.innerText.includes(needle), t, { timeout })
+    .waitForFunction((needle) => document.body.innerText.replace(/\u00a0/g, ' ').includes(needle), t, { timeout })
     .then(() => true)
     .catch(() => false);
 

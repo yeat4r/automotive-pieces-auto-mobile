@@ -104,7 +104,7 @@ export default function FindScreen() {
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  root: { flex: 1, backgroundColor: C.ground },
+  root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingVertical: Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
   grid: { flexWrap: 'wrap', gap: GAP },

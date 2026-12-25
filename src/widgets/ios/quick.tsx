@@ -15,9 +15,9 @@ export const QuickWidgetIOS = (props: QuickFace, env: WidgetEnvironment) => {
   'widget';
   const tinted = env.widgetRenderingMode === 'accented' || env.widgetRenderingMode === 'vibrant';
   const dark = env.colorScheme === 'dark' || tinted;
-  const ground = dark ? '#081633' : '#ffffff';
-  const ink = dark ? '#ffffff' : '#0f2352';
-  const tile = tinted ? '#ffffff26' : dark ? '#1c3a70' : '#eff3fa';
+  const ground = dark ? '#212121' : '#ffffff';
+  const ink = dark ? '#ffffff' : '#0a0a0b';
+  const tile = tinted ? '#ffffff26' : dark ? '#2f2f31' : '#f3f3f5';
   const rtl = props.rtl === true;
   const side = rtl ? ('trailing' as const) : ('leading' as const);
   const paint = tinted ? [containerBackground(ground, 'widget')] : [background(ground), containerBackground(ground, 'widget')];
@@ -26,7 +26,7 @@ export const QuickWidgetIOS = (props: QuickFace, env: WidgetEnvironment) => {
   const lens = (size: number) => (
     <ZStack key="lens">
       <Circle modifiers={[foregroundStyle('#fbc000'), frame({ width: size, height: size })]} />
-      <Image systemName="magnifyingglass" size={Math.round(size * 0.44)} color="#081633" />
+      <Image systemName="magnifyingglass" size={Math.round(size * 0.44)} color="#0a0a0b" />
     </ZStack>
   );
 

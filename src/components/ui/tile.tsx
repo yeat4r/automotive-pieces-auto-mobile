@@ -80,7 +80,7 @@ const useStyles = themed(({ C }) => ({
   tile: {
     flex: 1,
     minHeight: 104,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
     borderRadius: Radius.tile,
     padding: Spacing.three,
     justifyContent: 'space-between',
@@ -92,7 +92,6 @@ const useStyles = themed(({ C }) => ({
   },
   tileMarked: {
     borderColor: C.accent,
-    backgroundColor: C.card,
   },
   tilePressed: {
     backgroundColor: C.surfacePressed,

@@ -310,12 +310,8 @@ export const commerce = {
       'La boutique n’a pas répondu à temps. Réessayez : si la commande était déjà enregistrée, vous la retrouverez, sans doublon.',
     'checkout.err.server': 'La boutique n’a pas pu enregistrer la commande. Réessayez dans un instant.',
 
-    'done.title': 'Commande enregistrée',
-    'done.thanks': 'Merci pour votre confiance.',
-    'done.ref': 'Numéro de commande',
-    'done.total': 'Total à payer à la livraison',
+    'done.ref': 'N° de commande',
     'done.items': '{n} article(s)',
-    'done.keep': 'Gardez ce numéro. Avec lui et votre téléphone, vous retrouvez la commande sur n’importe quel appareil.',
     'done.track': 'Suivre ma commande',
     'done.continue': 'Continuer mes achats',
 
@@ -713,12 +709,8 @@ export const commerce = {
       'The shop did not answer in time. Try again: if the order was already recorded, you will get it back, with no duplicate.',
     'checkout.err.server': 'The shop could not record the order. Try again in a moment.',
 
-    'done.title': 'Order received',
-    'done.thanks': 'Thank you for your trust.',
     'done.ref': 'Order number',
-    'done.total': 'Total to pay on delivery',
     'done.items': '{n} item(s)',
-    'done.keep': 'Keep this number. With it and your phone number, you can find the order on any device.',
     'done.track': 'Track my order',
     'done.continue': 'Continue shopping',
 
@@ -1114,12 +1106,8 @@ export const commerce = {
     'checkout.err.timeout': 'لم يردّ المتجر في الوقت المناسب. أعد المحاولة: إن كان الطلب قد سُجّل ستجده كما هو، دون تكرار.',
     'checkout.err.server': 'تعذّر على المتجر تسجيل الطلب. أعد المحاولة بعد قليل.',
 
-    'done.title': 'تم تسجيل الطلب',
-    'done.thanks': 'شكراً لثقتك.',
     'done.ref': 'رقم الطلب',
-    'done.total': 'المبلغ الواجب دفعه عند الاستلام',
     'done.items': '{n:one=قطعة واحدة;two=قطعتان;few=# قطع;many=# قطعة;other=# قطعة}',
-    'done.keep': 'احتفظ بهذا الرقم. به وبرقم هاتفك تجد الطلب على أي جهاز.',
     'done.track': 'تتبّع طلبي',
     'done.continue': 'مواصلة التسوق',
 

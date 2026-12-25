@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Appearance, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  interpolateColor,
   ReduceMotion,
   runOnJS,
   useAnimatedStyle,
@@ -13,19 +14,25 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { LaunchBackground } from '@/constants/theme';
+import { LaunchGround } from '@/constants/theme';
+import { useScheme } from '@/hooks/use-theme';
+import { Ease, timed } from '@/lib/motion';
 
 /**
  * The launch screen, carried on from the native splash.
  *
  * Just the shop's name — AUTOMOTIVE and PIÈCES AUTO, white on the shop's
- * navy — no tile, no frame. The phone's native splash (app.json) shows the
+ * navy, on black by night — no tile, no frame. The phone's native splash (app.json) shows the
  * name alone while JavaScript starts; this takes over on its first frame at
  * exactly that spot, then draws the logo's red swoosh in under the name,
  * left to right, the way a pen would. When the app is ready it lifts away.
  *
  * The two pictures are cut from the shop's logo file by make-icons.mjs, on
  * the same square, so they stack exactly.
+ *
+ * The native splash can only follow the phone. An app kept dark on a phone
+ * kept light starts on the phone's ground and goes to its own while the
+ * swoosh is drawn.
  *
  * Never less than `MIN_MS` (a flash of the logo reads as a glitch), never
  * more than `MAX_MS` whatever the network does: a launch screen that waits
@@ -44,6 +51,14 @@ export function Preloader({ ready, onShown, onLeave, onDone }: { ready: boolean;
   const [painted, setPainted] = useState(false);
   const leaving = useRef(false);
   const shownOnce = useRef(false);
+
+  // The ground the native splash was on: the phone's own, read before the app says otherwise.
+  const [phone] = useState(() => (Appearance.getColorScheme() === 'dark' ? ('dark' as const) : ('light' as const)));
+  const scheme = useScheme();
+  const turned = useSharedValue(0);
+  useEffect(() => {
+    if (scheme !== phone) turned.set(withTiming(1, timed(500, Ease.inOut)));
+  }, [scheme, phone, turned]);
 
   const opacity = useSharedValue(1);
   const lift = useSharedValue(1);
@@ -85,7 +100,7 @@ export function Preloader({ ready, onShown, onLeave, onDone }: { ready: boolean;
     });
   }, [ready, capPassed, minPassed, reduce, lift, opacity, onLeave, onDone, shown]);
 
-  const rootStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const rootStyle = useAnimatedStyle(() => ({ opacity: opacity.value, backgroundColor: interpolateColor(turned.get(), [0, 1], [LaunchGround[phone], LaunchGround[scheme]]) }));
   const logoStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));
   // The swoosh is revealed by a window opening from the left: the logo is
   // never mirrored, in any language.
@@ -119,7 +134,7 @@ export function Preloader({ ready, onShown, onLeave, onDone }: { ready: boolean;
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: LaunchBackground, alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
+  root: { alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
   logo: { width: SPLASH_WIDTH, height: SPLASH_WIDTH },
   picture: { width: SPLASH_WIDTH, height: SPLASH_WIDTH },
   window: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },

@@ -16,7 +16,7 @@ import { OrderSummary } from '@/components/ui/order-summary';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { PartImage } from '@/components/ui/part-image';
@@ -28,7 +28,6 @@ import { useQuestions } from '@/store/questions';
 import { useToast } from '@/store/toast';
 import { track } from '@/services/analytics';
 import { noteOrder } from '@/services/live-orders';
-import { Night } from '@/components/ui/night';
 import { OrderNotify } from '@/components/ui/order-notify';
 import { OrderRating } from '@/components/ui/order-rating';
 import { OrderReturns } from '@/components/ui/order-returns';
@@ -116,13 +115,12 @@ function Waiting({ refNumber }: { refNumber: string }) {
   return (
     <View style={styles.column} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
       <View style={styles.hero}>
-        <Night rtl={rtl} />
         <View style={[row, styles.heroHead]}>
           <Text style={[styles.heroSmall, styles.flexText, { textAlign: align.textAlign, fontFamily: familyFor('bodySemi', rtl) }]}>{placedAt ? t('track.placedOn', { date: formatDate(placedAt, locale) }) : ' '}</Text>
           <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: refNumber })}</Text>
         </View>
-        <Skeleton onNavy style={{ width: 168, height: 30, borderRadius: 10, marginVertical: 4, alignSelf: align.alignSelf }} />
-        <Skeleton onNavy style={{ width: '100%', height: 8, borderRadius: 4, marginVertical: 12 }} />
+        <Skeleton style={{ width: 168, height: 30, borderRadius: 10, marginVertical: 4, alignSelf: align.alignSelf }} />
+        <Skeleton style={{ width: '100%', height: 8, borderRadius: 4, marginVertical: 12 }} />
       </View>
       <View style={styles.timeline}>
         {[0, 1, 2, 3, 4].map((i) => (
@@ -228,7 +226,6 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
           // the same card as on the phone's home screen (src/widgets), so the
           // tap that opened this lands on what it was looking at.
           <View style={styles.hero} testID="track-hero">
-            <Night rtl={rtl} />
             <View style={[row, styles.heroHead]}>
               <Text style={[styles.heroSmall, styles.flexText, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
               <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
@@ -237,7 +234,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
               <Text style={[styles.heroStatus, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(statusWord(order.status, order.deliveryMethod))}</Text>
               {arrivalLine ? <Text style={[styles.heroLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{arrivalLine}</Text> : null}
             </View>
-            <OrderRoad step={reached} steps={FLOW.length} ground="dark" icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
+            <OrderRoad step={reached} steps={FLOW.length} icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
           </View>
         )}
 
@@ -402,11 +399,11 @@ const useStyles = themed(({ C, Elevation }) => ({
   cancelLink: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: Spacing.one, minHeight: Tap.min, paddingHorizontal: Spacing.three, marginTop: Spacing.four },
   cancelText: { textDecorationLine: 'underline' },
   scroll: { paddingBottom: Spacing.six },
-  hero: { overflow: 'hidden', gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: C.surfaceBrand, ...Elevation.lifted },
+  hero: { gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: C.card, ...Elevation.resting },
   heroHead: { alignItems: 'center', gap: Spacing.two },
-  heroSmall: { fontSize: 12, lineHeight: 17, color: Brand.navy300 },
-  heroStatus: { fontSize: 30, lineHeight: 37, letterSpacing: -0.4, color: Brand.white },
-  heroLine: { fontSize: 14, lineHeight: 20, color: Brand.gold400 },
+  heroSmall: { fontSize: 12, lineHeight: 17, color: C.textMuted },
+  heroStatus: { fontSize: 30, lineHeight: 37, letterSpacing: -0.6, color: C.text },
+  heroLine: { fontSize: 15, lineHeight: 21, color: C.textMuted },
   late: {
     alignItems: 'center',
     gap: Spacing.two,
@@ -439,15 +436,18 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: Spacing.one,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    backgroundColor: C.surface,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   statusCancelled: {
     backgroundColor: C.dangerSurface,
   },
   timeline: {
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.one,
-    paddingHorizontal: Spacing.two,
+    marginTop: Spacing.one,
+    padding: 20,
+    borderRadius: Radius.sheet,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
   step: {
     gap: Spacing.three,
@@ -463,7 +463,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: NODE / 2,
     borderWidth: 2,
     borderColor: C.border,
-    backgroundColor: C.background,
+    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -494,7 +494,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   sectionTitle: {
     paddingTop: Spacing.three,
   },
-  items: { gap: Spacing.one },
+  items: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   item: {
     alignItems: 'center',
     gap: Spacing.three,
@@ -515,7 +515,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: 2,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    borderColor: C.border,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
 }));

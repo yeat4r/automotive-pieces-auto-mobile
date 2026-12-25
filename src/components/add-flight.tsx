@@ -115,7 +115,7 @@ function Token({ flight }: { flight: Flight }) {
 
 /** "✓ Ajouté au panier", hanging under the basket it landed in — a tap opens the basket. */
 function Said({ at, onDone }: { at: Point; onDone: () => void }) {
-  const { Elevation } = useTheme();
+  const { C, Elevation } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
@@ -140,7 +140,7 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
       >
         <Feather name="check-circle" size={16} color={Brand.gold400} />
         <Text style={[styles.saidText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('product.added')}</Text>
-        <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={16} color={Brand.navy300} />
+        <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={16} color={C.onDarkMuted} />
       </Pressable>
     </Animated.View>
   );
@@ -168,7 +168,7 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: Radius.pill,
-    backgroundColor: C.surfaceBrand,
+    backgroundColor: C.slab,
   },
   saidText: { fontSize: 14, lineHeight: 19, color: C.textInverse },
   pressed: { opacity: 0.85 },

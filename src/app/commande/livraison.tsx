@@ -975,7 +975,7 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
   );
 }
 
-/** A grey band with a torn top edge, as a till receipt is. */
+/** Paper with a torn top edge, as a till receipt is. */
 function Receipt({ children }: { children: React.ReactNode }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -989,7 +989,7 @@ function Receipt({ children }: { children: React.ReactNode }) {
     <View style={styles.receipt} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {width ? (
         <Svg width={width} height={tooth / 2 + 1} style={styles.teeth}>
-          <Path d={d} fill={C.surface} />
+          <Path d={d} fill={C.card} />
         </Svg>
       ) : null}
       <View style={styles.receiptBody}>{children}</View>
@@ -1026,7 +1026,7 @@ function messageFor(failure: ApiFailure): DictKey {
   }
 }
 
-const useStyles = themed(({ C }) => ({
+const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { flexGrow: 1 },
   column: {
@@ -1047,8 +1047,8 @@ const useStyles = themed(({ C }) => ({
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: C.text, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.ink },
   labels: { gap: Spacing.two, flexWrap: 'wrap' },
-  labelChip: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: Border.thin, borderColor: C.border, justifyContent: 'center' },
-  labelChipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  labelChip: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
+  labelChipOn: { backgroundColor: C.ink },
   toCheckHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4 },
   toCheckTitle: { fontSize: 15, lineHeight: 20, color: C.text },
   toCheckBody: { paddingBottom: Spacing.two },
@@ -1077,10 +1077,12 @@ const useStyles = themed(({ C }) => ({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Radius.tile,
-    borderWidth: Border.thin,
-    borderColor: C.border,
+    borderWidth: Border.selected,
+    borderColor: C.card,
+    backgroundColor: C.card,
+    ...Elevation.resting,
   },
-  optionOn: { borderWidth: Border.selected, borderColor: C.text },
+  optionOn: { borderColor: C.ink },
   optionTitle: { fontSize: 16, lineHeight: 22, color: C.text },
   optionPrice: { fontSize: 16, lineHeight: 22, color: C.text },
   freeTag: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 6, backgroundColor: C.successSurface },
@@ -1088,7 +1090,7 @@ const useStyles = themed(({ C }) => ({
   promo: { paddingTop: Spacing.two },
   receipt: { marginTop: Spacing.four, flexGrow: 1 },
   teeth: { marginBottom: -1 },
-  receiptBody: { flexGrow: 1, backgroundColor: C.surface, paddingBottom: Spacing.five },
+  receiptBody: { flexGrow: 1, backgroundColor: C.card, paddingBottom: Spacing.five },
   receiptTitle: { paddingTop: Spacing.three },
   notice: { gap: Spacing.two },
   sheetBody: { maxHeight: 520 },

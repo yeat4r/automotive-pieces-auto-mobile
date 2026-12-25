@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -60,7 +60,7 @@ export function CarePanel({ care, onPress }: { care: VehicleCare | undefined; on
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, ...Elevation.resting },
+  card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   row: { alignItems: 'flex-start', justifyContent: 'space-between' },
   column: { flex: 1, alignItems: 'center', gap: Spacing.one },
   label: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
