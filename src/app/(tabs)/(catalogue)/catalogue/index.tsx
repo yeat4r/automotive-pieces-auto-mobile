@@ -23,6 +23,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { useGarage } from '@/store/garage';
+import { fitWord } from '@/lib/fit-word';
 import { ltr } from '@/lib/format';
 
 /**
@@ -52,17 +53,6 @@ import { ltr } from '@/lib/format';
  * branches (reasoning on its route handler) and they reappear on their own
  * as stock arrives.
  */
-
-/**
- * A family's name under its disc, at a size where its longest word stays
- * whole: "Refroidissement" is wider than a quarter of a phone, and broke
- * before its last four letters.
- */
-function nameType(name: string, cell: number) {
-  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-  const fontSize = Math.max(10, Math.min(12, Math.floor((12 * cell * 2) / (longest * 6.6)) / 2));
-  return { fontSize, letterSpacing: fontSize < 11 ? -0.45 : fontSize < 12 ? -0.3 : 0 };
-}
 
 export default function CatalogueScreen() {
   const { C } = useTheme();
@@ -139,7 +129,7 @@ export default function CatalogueScreen() {
                       <View style={styles.disc}>
                         <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
                       </View>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.name, nameType(f.name, cell)]}>
+                      <Text variant="hint" tone={C.text} numberOfLines={2} style={[styles.name, fitWord(f.name, cell)]}>
                         {f.name}
                       </Text>
                     </PressScale>

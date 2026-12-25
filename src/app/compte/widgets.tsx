@@ -28,7 +28,7 @@ const TALL = 158;
  * on where to press.
  */
 export default function WidgetsScreen() {
-  const { C } = useTheme();
+  const { C, scheme } = useTheme();
   const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const { width } = useWindowDimensions();
@@ -53,7 +53,7 @@ export default function WidgetsScreen() {
   const shown: { name: WidgetName; title: string; preview: (f: Faces) => React.ReactElement }[] = [
     { name: 'OrderWidget', title: t('widget.order'), preview: (f) => <OrderWidget face={f.order[0].props} width={wide} height={TALL} /> },
     { name: 'CarWidget', title: t('widget.car'), preview: (f) => <CarWidget face={f.car[0].props} width={wide} height={TALL} /> },
-    { name: 'QuickWidget', title: t('widget.quick'), preview: (f) => <QuickWidget face={f.quick} width={wide} height={TALL} /> },
+    { name: 'QuickWidget', title: t('widget.quick'), preview: (f) => <QuickWidget face={f.quick} ground={scheme} width={wide} height={TALL} /> },
   ];
 
   return (

@@ -152,6 +152,7 @@ export async function reveal(page, text, exact = true) {
 /** The same, by accessibility label — for controls whose face is an icon. */
 export async function tapLabel(page, label, { timeout = 15_000, settle = 1100 } = {}) {
   const deadline = Date.now() + timeout;
+  let scrolled = false;
   for (;;) {
     const point = await page.evaluate((lab) => {
       for (const el of document.querySelectorAll(`[aria-label*="${lab}"]`)) {
@@ -169,6 +170,14 @@ export async function tapLabel(page, label, { timeout = 15_000, settle = 1100 } 
       return;
     }
     if (Date.now() > deadline) throw new Error(`nothing hittable is labelled "${label}"`);
+    // Further down the page, or under the tab bar: brought to the middle, as a customer would scroll to it.
+    if (!scrolled) {
+      scrolled = true;
+      await page.evaluate((lab) => {
+        const el = [...document.querySelectorAll(`[aria-label*="${lab}"]`)].find((e) => !e.closest('[inert]') && e.getBoundingClientRect().width > 2);
+        el?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }, label);
+    }
     await page.waitForTimeout(250);
   }
 }

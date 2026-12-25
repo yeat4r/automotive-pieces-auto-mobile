@@ -197,12 +197,20 @@ try {
   await go('/panier', 3000);
   check(await says(page, quickName), 'family: the quick-added part is in the basket', quickName);
 
-  // ---- catalogue filter
+  // ---- catalogue: every family on one screen, and the search comes along
   await go('/catalogue');
-  await page.getByLabel('Rechercher une catégorie…', { exact: true }).fill('frein');
-  await page.waitForTimeout(600);
-  const listed = await page.evaluate(() => [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).filter((l) => /\d+ pièces?\b/.test(l ?? '')));
-  check(listed.length > 0 && listed.every((l) => /frein/i.test(l)), 'catalogue: the filter narrows the families', listed);
+  const grid = await page.evaluate(() => {
+    const bar = [...document.querySelectorAll('[role="tablist"]')].at(-1).getBoundingClientRect().top;
+    const cells = [...document.querySelectorAll('[data-testid="family-grid"] [role="button"]')].map((e) => e.getBoundingClientRect());
+    return { families: cells.length, clear: cells.filter((r) => r.top >= 0 && r.bottom <= bar).length, across: cells.filter((r) => Math.abs(r.top - cells[0].top) < 2).length };
+  });
+  check(grid.across === 4 && grid.clear === Math.min(16, grid.families), 'catalogue: four across, sixteen families clear of the tab bar without scrolling', grid);
+  check((await page.getByTestId('search-docked').count()) === 0, 'catalogue: one search box while the page is at its top');
+  await scrollTo(page, 500);
+  check(await page.getByTestId('search-docked').isVisible(), 'catalogue: scrolled down, the search is in the bar at the top');
+  await page.getByTestId('search-docked').click();
+  await page.waitForTimeout(900);
+  check(page.url().includes('/recherche'), 'catalogue: and opens the search', page.url());
 
   // ---- a maker: its mark, its families with its own counts, and a family opened on it
   const topBrand = (await (await fetch(`${SHOP}/api/v1/catalogue/brands`)).json()).data[0];

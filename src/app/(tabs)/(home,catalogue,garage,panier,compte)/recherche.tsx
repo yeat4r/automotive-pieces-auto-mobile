@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Platform, Pressable, ScrollView, Switch, TextInput, View, type TextInputInstance } from 'react-native';
+import { FlatList, Linking, Platform, Pressable, ScrollView, Switch, TextInput, View, useWindowDimensions, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -20,6 +20,7 @@ import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, T
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { fitWord } from '@/lib/fit-word';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { whatsappUrl } from '@/components/ui/shop-contact';
@@ -29,6 +30,7 @@ import { track } from '@/services/analytics';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { RENDERS } from '@/illustrations/renders';
+import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
 
 /** Long enough that a steady typist does not fire a request per letter. */
@@ -67,6 +69,7 @@ export default function SearchScreen() {
   const params = useLocalSearchParams<{ q?: string; mode?: 'reference' }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   // Inside a tab's stack (components/tab-header): results end above the tab bar.
   const tabBarSpace = useTabBarSpace();
   const { t, rtl } = useI18n();
@@ -192,6 +195,9 @@ export default function SearchScreen() {
   const offerFits = !!car && allProducts.length > 0;
   const nothing = state.status === 'loaded' && result && !result.products.length && !result.families.length && !result.brands.length;
 
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  // What a family's name has beside its disc, two across.
+  const familyRoom = (Math.min(width, MaxContentWidth) - Spacing.three * 2 - Spacing.two) / 2 - 72;
   const header = (
     <View style={styles.headerBlock}>
       {scopes.length ? (
@@ -401,7 +407,7 @@ export default function SearchScreen() {
           {recents.queries.length ? (
             <View style={styles.group}>
               <View style={[styles.groupHead, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-                <Text variant="label">{t('look.recents')}</Text>
+                <Text style={[styles.groupTitle, { fontFamily: familyFor('heading', rtl) }]}>{t('look.recents')}</Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={recents.clear}
@@ -413,7 +419,7 @@ export default function SearchScreen() {
                   </Text>
                 </Pressable>
               </View>
-              <View style={[styles.chipWrap, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+              <Rail keyboardShouldPersistTaps="handled" style={styles.bleed} contentContainerStyle={[styles.chipLine, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
                 {recents.queries.map((q) => (
                   <Pressable
                     key={q}
@@ -429,14 +435,14 @@ export default function SearchScreen() {
                     </Text>
                   </Pressable>
                 ))}
-              </View>
+              </Rail>
             </View>
           ) : null}
 
           {popular.status === 'loaded' && popular.data.filter((q) => !recents.queries.includes(q)).length ? (
             <View style={styles.group}>
-              <Text variant="label">{t('search.popular')}</Text>
-              <View style={[styles.chipWrap, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+              <Text style={[styles.groupTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('search.popular')}</Text>
+              <Rail keyboardShouldPersistTaps="handled" style={styles.bleed} contentContainerStyle={[styles.chipLine, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
                 {popular.data
                   .filter((q) => !recents.queries.includes(q))
                   .map((q) => (
@@ -452,26 +458,31 @@ export default function SearchScreen() {
                       </Text>
                     </Pressable>
                   ))}
-              </View>
+              </Rail>
             </View>
           ) : null}
 
           {families.status === 'loaded' && families.data.length ? (
             <View style={styles.group}>
-              <Text variant="label">{t('search.scopeFamilies')}</Text>
-              <View style={[styles.chipWrap, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+              <Text style={[styles.groupTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('search.scopeFamilies')}</Text>
+              <View style={[styles.familyGrid, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
                 {families.data.map((f: Family) => (
-                  <Pressable
+                  <PressScale
                     key={f.id}
                     accessibilityRole="button"
+                    accessibilityLabel={f.name}
                     onPress={() => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } })}
-                    style={({ pressed }) => [styles.idleChip, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.rowPressed]}
+                    style={[styles.family, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
+                    pressedStyle={styles.familyPressed}
+                    scaleTo={0.97}
                   >
-                    <PartImage slug={f.slug} size={20} />
-                    <Text variant="hint" tone={C.text} numberOfLines={1}>
+                    <View style={styles.familyDisc}>
+                      <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 40 : 34} fit="cover" />
+                    </View>
+                    <Text tone={C.text} numberOfLines={2} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }, fitWord(f.name, familyRoom, 13)]}>
                       {f.name}
                     </Text>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </View>
             </View>
@@ -650,7 +661,7 @@ const useStyles = themed(({ C }) => ({
     backgroundColor: C.ink,
   },
   group: {
-    gap: Spacing.one,
+    gap: Spacing.two + 2,
   },
   groupHead: {
     alignItems: 'center',
@@ -684,7 +695,15 @@ const useStyles = themed(({ C }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipWrap: { flexWrap: 'wrap', gap: Spacing.two },
+  groupTitle: { fontSize: 17, lineHeight: 23, color: C.text },
+  // Edge to edge, the first chip under the title's first letter.
+  bleed: { marginHorizontal: -Spacing.three, flexGrow: 0 },
+  chipLine: { gap: Spacing.two, paddingHorizontal: Spacing.three },
+  familyGrid: { flexWrap: 'wrap', gap: Spacing.two },
+  family: { flexGrow: 1, flexBasis: '46%', alignItems: 'center', gap: 10, minHeight: 60, paddingVertical: Spacing.two, paddingHorizontal: 10, borderRadius: Radius.tile, backgroundColor: C.surface },
+  familyPressed: { backgroundColor: C.surfacePressed },
+  familyDisc: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.raised },
+  familyName: { flex: 1, minWidth: 0, lineHeight: 17 },
   fitsRow: {
     alignItems: 'center',
     gap: Spacing.three,

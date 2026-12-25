@@ -6,9 +6,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { TabScroll } from '@/components/tab-scroll';
-import { Button } from '@/components/ui/button';
 import { CarePanel } from '@/components/ui/care-panel';
 import { initials, MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
+import { MakeRail } from '@/components/ui/make-rail';
 import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
 import { Text } from '@/components/ui/text';
@@ -16,8 +16,8 @@ import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/const
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { useI18n } from '@/i18n/provider';
-import { CarKey } from '@/illustrations/car-key';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
+import { NavCar } from '@/illustrations/vehicle';
 import { ltr, yearSpan } from '@/lib/format';
 import { useGarage, type SavedVehicle } from '@/store/garage';
 import { useVehicleCare } from '@/store/vehicle-care';
@@ -54,20 +54,7 @@ export default function GarageScreen() {
 
   if (!hydrated) return <View style={styles.root} />;
 
-  if (!active) {
-    return (
-      <View style={[styles.root, styles.empty]}>
-        <CarKey size={180} />
-        <Text variant="screenTitle" style={styles.centred}>
-          {t('garage.title')}
-        </Text>
-        <Text variant="body" tone={C.textMuted} style={styles.centred}>
-          {t('look.garageEmptyWhy')}
-        </Text>
-        <Button label={t('home.chooseCar')} icon="plus" onPress={() => router.push('/garage/ajouter')} style={styles.wide} />
-      </View>
-    );
-  }
+  if (!active) return <EmptyGarage />;
 
   const others = vehicles.filter((v) => v.engineId !== active.engineId);
   const full = isFull();
@@ -130,6 +117,95 @@ export default function GarageScreen() {
   );
 }
 
+const HERO = 318;
+
+/**
+ * The card's ground: the owner's photograph 2.6 times the card's width, its
+ * mountains and lake in the card, the car just past its far edge — and the
+ * navy over it where the words are.
+ */
+function EveningRoad({ width }: { width: number }) {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const shade = useSvgId('garageShade');
+  const floor = useSvgId('garageFloor');
+  const photoW = width * 2.6;
+  const photoH = photoW / ROAD_RATIO;
+  return (
+    <>
+      <Image
+        source={ROAD}
+        style={[styles.photo, { width: photoW, height: photoH, top: -photoH * 0.2 }, rtl ? { right: -photoW * 0.17, transform: [{ scaleX: -1 }] } : { left: -photoW * 0.17 }]}
+        contentFit="cover"
+        accessibilityIgnoresInvertColors
+      />
+      <Svg style={StyleSheet.absoluteFill} width={width} height={HERO} pointerEvents="none">
+        <Defs>
+          <LinearGradient id={shade} x1={rtl ? '1' : '0'} y1="0" x2={rtl ? '0' : '1'} y2="0">
+            <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.85" />
+            <Stop offset="0.5" stopColor={Brand.navy950} stopOpacity="0.35" />
+            <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0" />
+          </LinearGradient>
+          <LinearGradient id={floor} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0.45" stopColor={Brand.navy950} stopOpacity="0" />
+            <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0.9" />
+          </LinearGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={HERO} fill={`url(#${shade})`} />
+        <Rect x={0} y={0} width={width} height={HERO} fill={`url(#${floor})`} />
+      </Svg>
+    </>
+  );
+}
+
+/**
+ * The garage before there is a car in it: the same card on the same road,
+ * with the place kept for it, and the three ways of filling it — the picker,
+ * the VIN on the carte grise, or straight in at the make.
+ */
+function EmptyGarage() {
+  const { C } = useTheme();
+  const styles = useStyles();
+  const { t, rtl } = useI18n();
+  const router = useRouter();
+  const [width, setWidth] = useState(0);
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  return (
+    <TabScroll title={t('garage.title')} contentContainerStyle={styles.scroll}>
+      <View style={styles.column}>
+        <View style={styles.heroWrap} testID="garage-empty">
+          <View style={[styles.hero, { minHeight: HERO }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+            {width ? <EveningRoad width={width} /> : null}
+            <View style={[styles.place, rtl ? { left: 20 } : { right: 20 }]} pointerEvents="none">
+              <NavCar size={64} color={Brand.white} weight={1} />
+            </View>
+            <View style={styles.flex} />
+            <Text style={[styles.name, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('garage.emptyTitle')}</Text>
+            <Text style={[styles.emptyWhy, align, { fontFamily: familyFor('body', rtl) }]}>{t('garage.emptyWhy')}</Text>
+            <View style={[styles.actions, row]}>
+              <PressScale accessibilityRole="button" onPress={() => router.push('/garage/ajouter')} style={[styles.cta, row]} pressedStyle={{ backgroundColor: Brand.gold600 }} testID="garage-choose">
+                <Feather name="plus" size={18} color={C.onAccent} />
+                <Text style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+                  {t('home.chooseCar')}
+                </Text>
+              </PressScale>
+            </View>
+          </View>
+        </View>
+        <PressScale accessibilityRole="button" onPress={() => router.push('/garage/vin')} style={[styles.vin, row]} pressedStyle={{ backgroundColor: C.surfacePressed }} scaleTo={0.98}>
+          <View style={styles.tileIcon}>
+            <Feather name="credit-card" size={18} color={C.text} />
+          </View>
+          <Text style={[styles.tileLabel, styles.flex, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.scanCard')}</Text>
+          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.textMuted} />
+        </PressScale>
+      </View>
+      <MakeRail />
+    </TabScroll>
+  );
+}
+
 /**
  * The car: a dark card on the owner's evening road, the make's badge and
  * "MON VÉHICULE" across the top, the make's mark large and faded at the
@@ -146,46 +222,15 @@ function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number })
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const years = yearSpan(vehicle.yearFrom ?? null, vehicle.yearTo ?? null, t);
   const mark = MAKE_MARKS[markKey(vehicle.makeSlug)] ?? MAKE_MARKS[markKey(vehicle.makeName)];
-  const shade = useSvgId('garageShade');
-  const floor = useSvgId('garageFloor');
   const km =
     mileage != null
       ? `${new Intl.NumberFormat(locale === 'ar' ? 'ar-TN-u-nu-latn' : locale === 'en' ? 'en-GB' : 'fr-FR').format(mileage)} km`
       : null;
-  // The photograph 2.6 times the card's width, its mountains and lake in
-  // the card, the car just past its far edge.
-  const photoW = width * 2.6;
-  const photoH = photoW / ROAD_RATIO;
-  const height = 318;
 
   return (
     <View style={styles.heroWrap} testID="garage-hero">
-      <View style={[styles.hero, { minHeight: height }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-        {width ? (
-          <Image
-            source={ROAD}
-            style={[styles.photo, { width: photoW, height: photoH, top: -photoH * 0.2 }, rtl ? { right: -photoW * 0.17, transform: [{ scaleX: -1 }] } : { left: -photoW * 0.17 }]}
-            contentFit="cover"
-            accessibilityIgnoresInvertColors
-          />
-        ) : null}
-        {width ? (
-          <Svg style={StyleSheet.absoluteFill} width={width} height={height} pointerEvents="none">
-            <Defs>
-              <LinearGradient id={shade} x1={rtl ? '1' : '0'} y1="0" x2={rtl ? '0' : '1'} y2="0">
-                <Stop offset="0" stopColor={Brand.navy950} stopOpacity="0.85" />
-                <Stop offset="0.5" stopColor={Brand.navy950} stopOpacity="0.35" />
-                <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0" />
-              </LinearGradient>
-              <LinearGradient id={floor} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0.45" stopColor={Brand.navy950} stopOpacity="0" />
-                <Stop offset="1" stopColor={Brand.navy950} stopOpacity="0.9" />
-              </LinearGradient>
-            </Defs>
-            <Rect x={0} y={0} width={width} height={height} fill={`url(#${shade})`} />
-            <Rect x={0} y={0} width={width} height={height} fill={`url(#${floor})`} />
-          </Svg>
-        ) : null}
+      <View style={[styles.hero, { minHeight: HERO }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+        {width ? <EveningRoad width={width} /> : null}
 
         {/* The make, large and faded, where the car would stand. */}
         <View style={[styles.watermark, rtl ? { left: -30 } : { right: -30 }]} pointerEvents="none">
@@ -361,9 +406,11 @@ const useStyles = themed(({ C, Elevation }) => ({
   scroll: { paddingTop: Spacing.two, gap: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
-  empty: { alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.four, backgroundColor: C.background },
+  // Where the car will be: a dashed place kept for it.
+  place: { position: 'absolute', top: 22, width: 108, height: 84, borderRadius: 22, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center', opacity: 0.9 },
+  emptyWhy: { fontSize: 15, lineHeight: 21, color: C.textOnNavy, marginTop: 4 },
+  vin: { alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.surface },
   centred: { textAlign: 'center' },
-  wide: { alignSelf: 'stretch' },
   fullNote: { paddingHorizontal: Spacing.three },
 
   heroWrap: { borderRadius: 28, ...Elevation.lifted },

@@ -42,7 +42,8 @@ export function RoadScene({ width, height, hour, lit, mirrored = false }: { widt
   const id = useSvgId('road');
   const focused = useIsFocused();
   const still = useReducedMotion();
-  const k = width / SHEET.width;
+  // As wide as the window, and never less than as tall.
+  const k = Math.max(width / SHEET.width, height / SHEET.height);
   // A window wider than the sheet is tall shows less sky: what hangs in it comes down with the edge, most of the way.
   const low = { top: Math.max(0, SHEET.height * k - height) * 0.6 };
   const art = useMemo(
@@ -126,7 +127,7 @@ export function RoadScene({ width, height, hour, lit, mirrored = false }: { widt
   return (
     <View style={[styles.window, { width, height }, mirrored && styles.mirrored]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="road-scene">
       {/* The sheet stands on the window's bottom edge: a short window shows less sky. */}
-      <View style={[styles.sheet, { width: SHEET.width * k, height: SHEET.height * k }]}>
+      <View style={[styles.sheet, { width: SHEET.width * k, height: SHEET.height * k, left: (width - SHEET.width * k) / 2 }]}>
         <Layer>{both(art.sky[0], art.sky[1])}</Layer>
         <Layer style={between}>
           <Art piece={art.dusk} k={k} />
@@ -189,5 +190,5 @@ function Art({ piece, k }: { piece: Piece; k: number }) {
 const styles = StyleSheet.create({
   window: { overflow: 'hidden' },
   mirrored: { transform: [{ scaleX: -1 }] },
-  sheet: { position: 'absolute', left: 0, bottom: 0 },
+  sheet: { position: 'absolute', bottom: 0 },
 });
