@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 import { Brand } from '@/constants/theme';
 import { NavCar } from './vehicle';
 
-export type AccountIconName = 'user' | 'bag' | 'car' | 'pin' | 'lock' | 'return' | 'message' | 'help' | 'language' | 'briefcase' | 'widgets';
+export type AccountIconName = 'user' | 'bag' | 'car' | 'pin' | 'lock' | 'return' | 'message' | 'help' | 'language' | 'briefcase' | 'widgets' | 'appearance';
 
 /** The Compte list's stroke: heavier than Feather's 2.0, as Glovo draws its list. */
 export const ACCOUNT_ICON_WEIGHT = 2.3;
@@ -66,6 +66,11 @@ export function AccountIcon({ name, size = 24, color = Brand.navy900 }: { name: 
           <Path d="M7 2h1" {...line} />
           <Path d="m22 22-5-10-5 10" {...line} />
           <Path d="M14 18h6" {...line} />
+        </>
+      ) : name === 'appearance' ? (
+        <>
+          <Circle cx={12} cy={12} r={9} {...line} />
+          <Path d="M12 3a9 9 0 0 1 0 18Z" fill={color} />
         </>
       ) : name === 'widgets' ? (
         <>

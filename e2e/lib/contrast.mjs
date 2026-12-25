@@ -16,6 +16,7 @@ const { PNG } = createRequire(import.meta.url)('pngjs');
 export async function unreadable(page) {
   const inks = await page.evaluate(() => {
     const seen = [];
+    const bars = [...document.querySelectorAll('[role="tablist"]')].map((bar) => ({ bar, box: bar.getBoundingClientRect() }));
     const rgba = (c) => {
       const m = c.match(/rgba?\(([^)]+)\)/);
       if (!m) return null;
@@ -29,9 +30,17 @@ export async function unreadable(page) {
       range.selectNodeContents(el);
       const r = range.getBoundingClientRect();
       if (r.width < 4 || r.height < 4 || r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) continue;
-      // What a thumb would find in the middle of it: a word under the tab bar is the tab bar's.
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (!hit || !(hit === el || el.contains(hit) || hit.contains(el))) continue;
+      // Under the floating bar, or in its shadow, a word is on its way out of sight.
+      if (bars.some(({ bar, box }) => !bar.contains(el) && r.bottom > box.top - 4 && r.top < box.bottom + 28 && r.right > box.left && r.left < box.right)) continue;
+      // All of it there, top and bottom: what a thumb finds at each is it, or the control it belongs to — not a header it is sliding under.
+      const there = [0.12, 0.5, 0.88].every((at) => {
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * at);
+        if (!hit) return false;
+        if (hit === el || el.contains(hit)) return true;
+        const h = hit.getBoundingClientRect();
+        return hit.contains(el) && h.width * h.height <= innerWidth * innerHeight * 0.5;
+      });
+      if (!there) continue;
       const style = getComputedStyle(el);
       const colour = rgba(style.color);
       if (!colour) continue;

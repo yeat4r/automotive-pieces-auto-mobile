@@ -162,6 +162,11 @@ const base = {
     'a11y.clearFilter': 'Effacer le filtre',
 
     'lang.title': 'Langue',
+    'theme.title': 'Apparence',
+    'theme.auto': 'Automatique',
+    'theme.light': 'Clair',
+    'theme.dark': 'Sombre',
+    'theme.autoWhy': 'Suit le réglage de votre téléphone.',
     'lang.rtlRestart':
       "L'arabe se lit de droite à gauche. Redémarrez l'app pour que la mise en page suive.",
   },
@@ -300,6 +305,11 @@ const base = {
     'a11y.clearFilter': 'Clear the filter',
 
     'lang.title': 'Language',
+    'theme.title': 'Appearance',
+    'theme.auto': 'Automatic',
+    'theme.light': 'Light',
+    'theme.dark': 'Dark',
+    'theme.autoWhy': 'Follows your phone’s setting.',
     'lang.rtlRestart':
       'Arabic reads right to left. Restart the app so the layout follows.',
   },
@@ -437,6 +447,11 @@ const base = {
     'a11y.clearFilter': 'مسح التصفية',
 
     'lang.title': 'اللغة',
+    'theme.title': 'المظهر',
+    'theme.auto': 'تلقائي',
+    'theme.light': 'فاتح',
+    'theme.dark': 'داكن',
+    'theme.autoWhy': 'يتبع إعداد هاتفك.',
     'lang.rtlRestart': 'العربية تُقرأ من اليمين إلى اليسار. أعد تشغيل التطبيق ليتبع التصميم.',
   },
 } as const;

@@ -17,6 +17,7 @@ import { localeMeta, locales } from '@/i18n/locales';
 import { useI18n } from '@/i18n/provider';
 import { pickAvatar } from '@/lib/photo';
 import { useAccount } from '@/store/account';
+import { useAppearance } from '@/store/appearance';
 import { useGarage } from '@/store/garage';
 import { useOrders } from '@/store/orders';
 import { unreadAnswers, useQuestions } from '@/store/questions';
@@ -38,8 +39,9 @@ import { host as widgets } from '@/widgets/host';
  * active car, the garage, the saved delivery address, the shop's contact
  * details (as far as the owner has published them).
  *
- * The language is a row here, with the one in use beside it, and opens a
- * sheet of the three — not a "Paramètres" screen that held nothing else. The
+ * Day or night is a row here too, with its own screen (compte/apparence).
+ * The language is a row, with the one in use beside it, and opens a sheet of
+ * the three — not a "Paramètres" screen that held nothing else. The
  * app's version, which that screen also showed, sits at the foot.
  */
 export default function AccountScreen() {
@@ -49,6 +51,7 @@ export default function AccountScreen() {
   const { t, rtl, locale, setLocale, needsRestartForRTL } = useI18n();
   const router = useRouter();
   const [languageSheet, setLanguageSheet] = useState(false);
+  const appearance = useAppearance((s) => s.choice);
   const orders = useOrders((s) => s.orders);
   const vehicles = useGarage((s) => s.vehicles);
   const active = useGarage((s) => s.active);
@@ -194,6 +197,7 @@ export default function AccountScreen() {
           <Row icon="help" label={t('account.helpContact')} onPress={() => router.push('/aide')} />
           {/* Only where the phone can have them; in development, everywhere, to look at. */}
           {widgets.available || __DEV__ ? <Row icon="widgets" label={t('widget.title')} onPress={() => router.push('/compte/widgets')} /> : null}
+          <Row icon="appearance" label={t('theme.title')} value={t(`theme.${appearance}`)} onPress={() => router.push('/compte/apparence')} />
           <Row
             icon="language"
             label={t('lang.title')}
