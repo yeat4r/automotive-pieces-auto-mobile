@@ -9,6 +9,7 @@ import { orderFace } from '@/lib/widget-faces';
 import { useAccount } from '@/store/account';
 import { useLiveOrders } from '@/store/live-orders';
 import { useOrders } from '@/store/orders';
+import { DayLeaf } from './day-leaf';
 import { OrderRoad } from './order-road';
 import { PressScale } from './press-scale';
 import { Text } from './text';
@@ -54,7 +55,7 @@ export function LiveOrderCard() {
               {face.line}
             </Text>
           </View>
-          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.text} />
+          {face.leafDay ? <DayLeaf top={face.leafTop} day={face.leafDay} foot={face.leafFoot} /> : <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.text} />}
         </View>
         <OrderRoad step={face.step} steps={face.steps} icon={arrived ? 'check' : 'truck'} />
       </PressScale>

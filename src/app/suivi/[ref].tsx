@@ -10,7 +10,9 @@ import { Button } from '@/components/ui/button';
 import { QuestionThread } from '@/components/ui/question-thread';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { arrivalWindow, sameDay } from '@/lib/arrival';
-import { estimateLine } from '@/lib/estimate-text';
+import { liveFrom } from '@/lib/live-order';
+import { orderFace } from '@/lib/widget-faces';
+import { dayMonth, estimateLine } from '@/lib/estimate-text';
 import { deliveryDelay } from '@/lib/checkout';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -31,6 +33,7 @@ import { noteOrder } from '@/services/live-orders';
 import { OrderNotify } from '@/components/ui/order-notify';
 import { OrderRating } from '@/components/ui/order-rating';
 import { OrderReturns } from '@/components/ui/order-returns';
+import { DayLeaf } from '@/components/ui/day-leaf';
 import { OrderRoad } from '@/components/ui/order-road';
 
 
@@ -201,11 +204,14 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
     ? t(order.late ? 'eta.promised' : 'eta.line', { when: estimateLine(promised, locale) })
     : window
     ? sameDay(window.from, window.to)
-      ? t('track.arrivesOn', { date: formatDate(window.from.toISOString(), locale) })
+      ? t('track.arrivesOn', { date: dayMonth(window.from.toISOString(), locale) })
       : t('track.arrivesBetween', { from: formatDate(window.from.toISOString(), locale), to: formatDate(window.to.toISOString(), locale) })
     : delay && (order.status === 'PENDING' || order.status === 'CONFIRMED' || order.status === 'PREPARED')
       ? t('track.deliversIn', { delay })
       : null;
+
+  // The day on its calendar page, by the widget's own rules: not one the shop will miss, nor one already past.
+  const face = orderFace({ orders: [{ ref: order.ref, placedAt: order.createdAt }], live: { [order.ref]: liveFrom(order, delay) }, t, locale });
 
   return (
     <ScrollView
@@ -230,9 +236,12 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
               <Text style={[styles.heroSmall, styles.flexText, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
               <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
             </View>
-            <View>
+            <View style={[row, styles.heroHead]}>
+              <View style={styles.flexText}>
               <Text style={[styles.heroStatus, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(statusWord(order.status, order.deliveryMethod))}</Text>
               {arrivalLine ? <Text style={[styles.heroLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{arrivalLine}</Text> : null}
+              </View>
+              <DayLeaf top={face.leafTop} day={face.leafDay} foot={face.leafFoot} />
             </View>
             <OrderRoad step={reached} steps={FLOW.length} icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
           </View>

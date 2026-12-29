@@ -1,5 +1,5 @@
 import { Circle, HStack, Image, Rectangle, Spacer, Text, UnevenRoundedRectangle, VStack, ZStack } from '@expo/ui/swift-ui';
-import { accessibilityElement, accessibilityLabel, background, containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, multilineTextAlignment, padding, widgetURL } from '@expo/ui/swift-ui/modifiers';
+import { accessibilityElement, accessibilityLabel, background, containerBackground, font, foregroundStyle, frame, lineLimit, minimumScaleFactor, multilineTextAlignment, padding, rotationEffect, shapes, strokeBorder, widgetURL } from '@expo/ui/swift-ui/modifiers';
 import type { WidgetEnvironment } from 'expo-widgets';
 
 import type { OrderFace } from '@/lib/widget-faces';
@@ -29,6 +29,24 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
 
   if (env.widgetFamily === 'accessoryInline') {
     return <Text modifiers={[widgetURL(props.url)]}>{props.on ? `${props.title} : ${props.status}` : props.status}</Text>;
+  }
+  if (env.widgetFamily === 'accessoryCircular') {
+    // The road bent into a ring: how far it has come.
+    const share = props.on && props.steps > 1 ? props.step / (props.steps - 1) : 0;
+    const round = Math.PI * 57;
+    const arc = (part: number, colour: string) => (
+      <Circle key={colour} modifiers={[foregroundStyle('#00000000'), frame({ width: 62, height: 62 }), strokeBorder({ content: colour, shape: 'circle', style: { lineWidth: 5, lineCap: 'round', dash: [round * part, round * 2] } }), rotationEffect(-90)]} />
+    );
+    return (
+      <ZStack modifiers={[widgetURL(props.url), containerBackground('#00000000', 'widget'), accessibilityElement('ignore'), accessibilityLabel(spoken)]}>
+        {arc(1, '#ffffff4d')}
+        {share > 0 ? arc(Math.min(0.999, share), '#ffffff') : null}
+        <VStack spacing={0}>
+          <Image systemName={share >= 1 ? 'checkmark' : 'shippingbox.fill'} size={props.leafDay ? 13 : 20} />
+          {props.leafDay ? <Text modifiers={[font({ size: 16, weight: 'bold' }), lineLimit(1), minimumScaleFactor(0.5), frame({ maxWidth: 42 })]}>{props.leafDay}</Text> : null}
+        </VStack>
+      </ZStack>
+    );
   }
   if (env.widgetFamily === 'accessoryRectangular') {
     return (
@@ -76,6 +94,23 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
     small ? null : <Text key="ref" modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(SOFT), lineLimit(1)]}>{props.ref}</Text>,
   ].filter(Boolean);
 
+  const words = (
+    <VStack key="words" alignment={side} spacing={2} modifiers={[frame({ maxWidth: 1000, alignment: side })]}>
+      <Text modifiers={[font({ size: props.on ? (small ? 22 : 28) : 17, weight: 'heavy' }), foregroundStyle(INK), lineLimit(props.on ? 1 : 2), minimumScaleFactor(0.65), multilineTextAlignment(side)]}>{props.status}</Text>
+      {props.line ? <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(props.late ? (dark ? '#ff7a82' : '#c50e26') : SOFT), lineLimit(small ? 2 : 1), minimumScaleFactor(0.8), multilineTextAlignment(side)]}>{props.line}</Text> : null}
+    </VStack>
+  );
+  // The day it arrives, as a page of a calendar.
+  const leaf =
+    small || !props.leafDay ? null : (
+      <VStack key="leaf" spacing={0} modifiers={[frame({ width: props.leafTop ? 60 : 78, height: 62 }), background(tinted ? '#ffffff26' : dark ? '#2f2f31' : '#f3f3f5', shapes.roundedRectangle({ cornerRadius: 16 }))]}>
+        {props.leafTop ? <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(SOFT)]}>{props.leafTop}</Text> : null}
+        <Text modifiers={[font({ size: props.leafTop ? 25 : 21, weight: 'heavy' }), foregroundStyle(INK), lineLimit(1), minimumScaleFactor(0.7)]}>{props.leafDay}</Text>
+        <Text modifiers={[font({ size: 11, weight: 'semibold' }), foregroundStyle(SOFT)]}>{props.leafFoot}</Text>
+      </VStack>
+    );
+  const middle = [words, leaf].filter(Boolean);
+
   return (
     <VStack
       alignment={side}
@@ -84,10 +119,7 @@ export const OrderWidgetIOS = (props: OrderFace, env: WidgetEnvironment) => {
     >
       <HStack spacing={6}>{rtl ? head.reverse() : head}</HStack>
       <Spacer />
-      <Text modifiers={[font({ size: props.on ? (small ? 22 : 28) : 17, weight: 'heavy' }), foregroundStyle(INK), lineLimit(props.on ? 1 : 2), minimumScaleFactor(0.65), multilineTextAlignment(side)]}>{props.status}</Text>
-      {props.line ? (
-        <Text modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(props.late ? (dark ? '#ff7a82' : '#c50e26') : SOFT), lineLimit(small ? 2 : 1), minimumScaleFactor(0.8), multilineTextAlignment(side), padding({ top: 2 })]}>{props.line}</Text>
-      ) : null}
+      <HStack spacing={10}>{rtl ? middle.reverse() : middle}</HStack>
       <Spacer />
       <HStack spacing={0}>{rtl ? road.reverse() : road}</HStack>
     </VStack>

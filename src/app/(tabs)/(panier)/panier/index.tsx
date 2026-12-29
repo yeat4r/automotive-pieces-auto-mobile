@@ -453,7 +453,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
               <Feather name="check-circle" size={IconSize.large} color={C.onAccent} />
             </View>
             <View style={styles.flexText}>
-              <Text variant="rowTitle" numberOfLines={1}>
+              <Text variant="rowTitle" numberOfLines={2}>
                 {t('cart.forCar')}
               </Text>
               <Text variant="hint" tone={C.textMuted} numberOfLines={1}>

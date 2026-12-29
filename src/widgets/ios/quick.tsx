@@ -21,7 +21,7 @@ export const QuickWidgetIOS = (props: QuickFace, env: WidgetEnvironment) => {
   const rtl = props.rtl === true;
   const side = rtl ? ('trailing' as const) : ('leading' as const);
   const paint = tinted ? [containerBackground(ground, 'widget')] : [background(ground), containerBackground(ground, 'widget')];
-  const symbols = { photo: 'camera.fill', garage: 'car.fill', orders: 'shippingbox.fill' } as const;
+  const symbols = { photo: 'camera.fill', fits: 'checkmark.circle.fill', garage: 'car.fill', orders: 'shippingbox.fill' } as const;
 
   const lens = (size: number) => (
     <ZStack key="lens">

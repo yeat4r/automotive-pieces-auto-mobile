@@ -108,7 +108,7 @@ export const CarWidgetIOS = (props: CarFace, env: WidgetEnvironment) => {
   const head = [
     <Text key="name" modifiers={[font({ size: 13, weight: 'semibold' }), foregroundStyle(INK), lineLimit(1)]}>{props.name}</Text>,
     <Spacer key="gap" />,
-    <Text key="engine" modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(SOFT), lineLimit(1)]}>{props.engine}</Text>,
+    <Text key="engine" modifiers={[font({ size: 11, weight: 'medium' }), foregroundStyle(SOFT), lineLimit(1)]}>{props.reading || props.engine}</Text>,
   ];
   const row = dials.map((d) => (
     <VStack key={d.kind} spacing={3} modifiers={[frame({ maxWidth: 1000 })]}>

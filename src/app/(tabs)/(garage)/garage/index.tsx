@@ -9,6 +9,7 @@ import { TabScroll } from '@/components/tab-scroll';
 import { CarePanel } from '@/components/ui/care-panel';
 import { initials, MakeLogo, MarkGlyph } from '@/components/ui/make-logo';
 import { MakeRail } from '@/components/ui/make-rail';
+import { MileageSheet } from '@/components/ui/mileage-sheet';
 import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
 import { Text } from '@/components/ui/text';
@@ -18,7 +19,8 @@ import { useSvgId } from '@/hooks/use-svg-id';
 import { useI18n } from '@/i18n/provider';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
 import { NavCar } from '@/illustrations/vehicle';
-import { ltr, yearSpan } from '@/lib/format';
+import { formatDate, ltr, yearSpan } from '@/lib/format';
+import { oldReading } from '@/lib/widget-faces';
 import { useGarage, type SavedVehicle } from '@/store/garage';
 import { useVehicleCare } from '@/store/vehicle-care';
 
@@ -44,13 +46,14 @@ export default function GarageScreen() {
   const { C } = useTheme();
   const styles = useStyles();
   const router = useRouter();
-  const { t, rtl } = useI18n();
+  const { t, rtl, locale } = useI18n();
   const vehicles = useGarage((s) => s.vehicles);
   const active = useGarage((s) => s.active);
   const hydrated = useGarage((s) => s.hydrated);
   const setActive = useGarage((s) => s.setActive);
   const isFull = useGarage((s) => s.isFull);
   const care = useVehicleCare((s) => (active ? s.byEngine[active.engineId] : undefined));
+  const [asking, setAsking] = useState(false);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   if (!hydrated) return <View style={styles.root} />;
@@ -63,7 +66,7 @@ export default function GarageScreen() {
   return (
     <TabScroll title={t('garage.title')} contentContainerStyle={styles.scroll}>
       <View style={styles.column}>
-        <Hero vehicle={active} mileage={care?.mileageKm} />
+        <Hero vehicle={active} mileage={care?.mileageKm} onMileage={() => setAsking(true)} />
 
         {/* What a customer does next, as the references' three tiles. */}
         <View style={[row, styles.tiles]}>
@@ -87,8 +90,19 @@ export default function GarageScreen() {
         {/* What is left before the oil, the inspection and the insurance — the owner's own numbers. */}
         <Text style={[styles.section, styles.dashboard, { textAlign: rtl ? 'right' : 'left', fontFamily: familyFor('heading', rtl) }]}>{t('car.upkeep')}</Text>
         <CarePanel care={care} onPress={() => router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } })} />
+        {/* The oil is counted from a mileage: once that has aged, say of when, and the way to renew it. */}
+        {care?.mileageAt && oldReading(care) ? (
+          <Pressable accessibilityRole="button" onPress={() => setAsking(true)} style={({ pressed }) => [styles.old, row, pressed && { backgroundColor: C.surfacePressed }]} testID="garage-old-reading">
+            <Text variant="hint" style={[styles.flex, { textAlign: rtl ? 'right' : 'left' }]}>
+              {t('car.oldReading', { date: formatDate(care.mileageAt, locale) })}
+            </Text>
+            <Text variant="hint" tone={C.text} style={{ fontFamily: familyFor('bodySemi', rtl) }}>
+              {t('car.update')}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
-
+      <MileageSheet engineId={active.engineId} visible={asking} onClose={() => setAsking(false)} />
 
       {others.length ? (
         <>
@@ -217,7 +231,7 @@ function EmptyGarage() {
  * far side, the name large, the facts the garage holds as labelled fields,
  * and the gold "Pièces compatibles" with the details beside it.
  */
-function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number }) {
+function Hero({ vehicle, mileage, onMileage }: { vehicle: SavedVehicle; mileage?: number; onMileage: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl, locale } = useI18n();
@@ -267,7 +281,7 @@ function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number })
         <View style={[styles.fields, row]}>
           <Field label={t('picker.stepEngine')} value={ltr(vehicle.engineName)} />
           {years ? <Field label={t('look.fieldYears')} value={`⁦${years}⁩`} /> : null}
-          {km ? <Field label={t('garage.mileage')} value={ltr(km)} /> : null}
+          {km ? <Field label={t('garage.mileage')} value={ltr(km)} onPress={onMileage} /> : null}
         </View>
 
         <View style={[styles.actions, row]}>
@@ -298,18 +312,30 @@ function Hero({ vehicle, mileage }: { vehicle: SavedVehicle; mileage?: number })
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+/** A labelled fact on the card. One that is the owner's to change is a button, with its pencil. */
+function Field({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   const styles = useStyles();
   const { rtl } = useI18n();
-  return (
-    <View style={[styles.field, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+  const { t } = useI18n();
+  const facts = (
+    <>
       <Text style={[styles.fieldLabel, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
         {label}
       </Text>
       <Text style={[styles.fieldValue, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={1}>
         {value}
+        {onPress ? '  ' : ''}
+        {onPress ? <Feather name="edit-2" size={13} color={Brand.white} /> : null}
       </Text>
-    </View>
+    </>
+  );
+  const place = { alignItems: rtl ? ('flex-end' as const) : ('flex-start' as const) };
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value}, ${t('car.update')}`} onPress={onPress} style={({ pressed }) => [styles.field, styles.fieldTap, place, pressed && { opacity: 0.7 }]} testID="garage-mileage">
+      {facts}
+    </Pressable>
+  ) : (
+    <View style={[styles.field, place]}>{facts}</View>
   );
 }
 
@@ -415,6 +441,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   vinLabel: { fontSize: 15, lineHeight: 20, color: C.text },
   // The rail brings its own air above it.
   makes: { marginTop: -Spacing.four },
+  old: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, paddingHorizontal: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.card, ...Elevation.resting },
   centred: { textAlign: 'center' },
   fullNote: { paddingHorizontal: Spacing.three },
 
@@ -436,6 +463,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   name: { fontSize: 30, lineHeight: 35, letterSpacing: -0.4, color: Brand.white, marginTop: Spacing.three },
   fields: { gap: Spacing.four, flexWrap: 'wrap', marginTop: Spacing.two },
   field: { gap: 2 },
+  // 44 to the finger, in the same place to the eye.
+  fieldTap: { minHeight: 48, paddingVertical: 6, marginVertical: -6 },
   fieldLabel: { fontSize: 10, lineHeight: 13, letterSpacing: 1.4, color: C.onDarkMuted, textTransform: 'uppercase' },
   fieldValue: { fontSize: 16, lineHeight: 21, color: Brand.white },
   actions: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three + 2 },

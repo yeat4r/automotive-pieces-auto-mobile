@@ -33,9 +33,14 @@ export async function facesNow(locale?: Locale): Promise<Faces> {
   const { byRef } = useLiveOrders.getState();
   const vehicle = useGarage.getState().active;
   const care = vehicle ? useVehicleCare.getState().byEngine[vehicle.engineId] : undefined;
+  const order = (at: Date) => orderFace({ orders, live: byRef, t, locale: lang, now: at });
+  const car = (at: Date) => carFace({ vehicle, care, t, locale: lang, now: at });
+  const quick = quickFace(t, lang, vehicle !== null);
+  const turns = deliveredUntil(byRef);
   return {
-    order: overDays((at) => orderFace({ orders, live: byRef, t, locale: lang, now: at }), now, DAYS_AHEAD, deliveredUntil(byRef)),
-    car: overDays((at) => carFace({ vehicle, care, t, locale: lang, now: at }), now, DAYS_AHEAD),
-    quick: quickFace(t, lang),
+    order: overDays(order, now, DAYS_AHEAD, turns),
+    car: overDays(car, now, DAYS_AHEAD),
+    quick,
+    board: overDays((at) => ({ order: order(at), car: car(at), quick }), now, DAYS_AHEAD, turns),
   };
 }

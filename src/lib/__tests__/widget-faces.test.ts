@@ -49,9 +49,22 @@ describe('the order widget', () => {
   it('says the state, the promised day and where it is on the road', () => {
     const f = face({ estimate });
     assert.equal(f.status, 'Expédiée');
-    assert.match(f.line, /^Arrivée mer\. 23 déc\.$/);
+    assert.match(f.line, /^Arrivée demain$/);
     assert.deepEqual([f.step, f.steps], [3, 5]);
     assert.equal(f.url, 'automotivepiecesauto://suivi/CMD-2');
+  });
+  it('names a day that is close, and puts it on a calendar page', () => {
+    assert.equal(face({ estimate }, new Date('2026-12-23T08:00:00Z')).line, 'Arrivée aujourd’hui');
+    assert.match(face({ estimate }, new Date('2026-12-21T08:00:00Z')).line, /^Arrivée mer\. 23 déc\.$/);
+    const f = face({ estimate });
+    assert.deepEqual([f.leafTop, f.leafDay.replace(/[\u2066\u2069]/g, ''), f.leafFoot], ['mer.', '23', 'déc.']);
+    const several = face({ estimate: { from: '2026-12-28', to: '2026-12-30', window: null } });
+    assert.deepEqual([several.leafTop, several.leafDay.replace(/[\u2066\u2069]/g, '')], ['', '28–30']);
+    for (const none of [{ estimate, late: true }, { estimate, status: 'DELIVERED' as const }, { estimate: { from: '2026-12-31', to: '2027-01-02', window: null } }]) assert.equal(face(none).leafDay, '');
+  });
+  it('turns to "today" by itself at midnight', () => {
+    const entries = overDays((at) => orderFace({ orders, live: { 'CMD-2': live({ estimate }) }, t, locale: 'fr', now: at }), now, 3);
+    assert.deepEqual(entries.map((e) => e.props.line).slice(0, 2), ['Arrivée demain', 'Arrivée aujourd’hui']);
   });
   it('does not repeat a day that has passed, nor one the shop said it will miss', () => {
     assert.match(face({ estimate }, new Date('2026-12-24T10:00:00Z')).line, /^Passée le/);
@@ -96,6 +109,13 @@ describe('the car widget', () => {
     assert.deepEqual(dials.map((d) => [d.kind, d.amount, d.tone]), [['oil', 3700, 'fine'], ['inspection', 23, 'soon'], ['insurance', 130, 'fine']]);
     assert.ok(Math.abs(dials[0].share - 0.37) < 1e-9);
     assert.equal(mostPressing(dials)?.kind, 'inspection');
+  });
+  it('says what each dial counts to, and when an old mileage was read', () => {
+    const f = carFace({ vehicle, care: { ...care, mileageAt: '2026-10-01T09:00:00Z' }, t, locale: 'fr', now });
+    assert.deepEqual(f.dials.map((d) => d.until.replace(/[\u2066\u2069\u202f]/g, '')), ['146000 km', '14 janv.', '1 mai']);
+    assert.equal(f.reading, 'Relevé le 1 oct.');
+    assert.equal(carFace({ vehicle, care: { ...care, mileageAt: '2026-12-10T09:00:00Z' }, t, locale: 'fr', now }).reading, '');
+    assert.deepEqual(quickFace(t, 'fr', true).actions.map((a) => a.icon), ['photo', 'fits', 'garage', 'orders']);
   });
   it('reads empty and below zero once overdue', () => {
     const f = carFace({ vehicle, care: { inspectionDue: '2026-12-12' }, t, locale: 'fr', now });

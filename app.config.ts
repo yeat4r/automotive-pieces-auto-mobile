@@ -76,11 +76,18 @@ const WIDGETS = [
   { name: 'OrderWidget', label: 'Ma commande', about: 'Où en est votre commande, et quand elle arrive.' },
   { name: 'CarWidget', label: 'Mon véhicule', about: 'Vidange, contrôle technique et assurance, en un coup d’œil.' },
   { name: 'QuickWidget', label: 'Raccourcis', about: 'Rechercher une pièce, envoyer une photo, ouvrir le garage.' },
+  { name: 'BoardWidget', label: 'Tableau de bord', about: 'Votre voiture, votre commande et vos raccourcis, ensemble.' },
 ] as const;
 
 /** iPhone (expo-widgets): an extension of the app, sharing one App Group with it. */
 function iosWidgets(id: string): NonNullable<ExpoConfig['plugins']>[number] {
-  const lock = { OrderWidget: ['accessoryRectangular', 'accessoryInline'], CarWidget: ['accessoryCircular', 'accessoryRectangular'], QuickWidget: [] };
+  const home = ['systemSmall', 'systemMedium'];
+  const families = {
+    OrderWidget: [...home, 'accessoryRectangular', 'accessoryCircular', 'accessoryInline'],
+    CarWidget: [...home, 'accessoryCircular', 'accessoryRectangular'],
+    QuickWidget: home,
+    BoardWidget: ['systemLarge'],
+  };
   return [
     'expo-widgets',
     {
@@ -90,7 +97,7 @@ function iosWidgets(id: string): NonNullable<ExpoConfig['plugins']>[number] {
         name: w.name,
         displayName: w.label,
         description: w.about,
-        supportedFamilies: ['systemSmall', 'systemMedium', ...lock[w.name]],
+        supportedFamilies: families[w.name],
         // The cards run to the edge and keep their own margins.
         contentMarginsDisabled: true,
       })),
@@ -100,7 +107,7 @@ function iosWidgets(id: string): NonNullable<ExpoConfig['plugins']>[number] {
 
 /** Android (react-native-android-widget): one receiver each, with the app's own type. */
 function androidWidgets(): NonNullable<ExpoConfig['plugins']>[number] {
-  const cells = { OrderWidget: [4, 2], CarWidget: [2, 2], QuickWidget: [4, 2] } as const;
+  const cells = { OrderWidget: [4, 2], CarWidget: [2, 2], QuickWidget: [4, 2], BoardWidget: [4, 4] } as const;
   const face = (family: string, weight: string) => `./node_modules/@expo-google-fonts/${family}/${weight}/${family === 'cairo' ? 'Cairo' : 'Montserrat'}_${weight}.ttf`;
   return [
     'react-native-android-widget',
@@ -114,7 +121,7 @@ function androidWidgets(): NonNullable<ExpoConfig['plugins']>[number] {
         label: w.label,
         description: w.about,
         minWidth: `${cells[w.name][0] * 73 - 16}dp`,
-        minHeight: w.name === 'QuickWidget' ? '50dp' : '110dp',
+        minHeight: w.name === 'QuickWidget' ? '50dp' : w.name === 'BoardWidget' ? '250dp' : '110dp',
         targetCellWidth: cells[w.name][0],
         targetCellHeight: cells[w.name][1],
         previewImage: `./assets/widgets/${w.name}.png`,

@@ -82,8 +82,8 @@ committed, and is made afresh each time.
 
 ### Widgets
 
-Three of them, iPhone and Android: *Ma commande*, *Mon véhicule*,
-*Raccourcis*. They are part of the installed app, so they need a new build
+Four of them, iPhone and Android: *Ma commande*, *Mon véhicule*,
+*Raccourcis*, *Tableau de bord*. They are part of the installed app, so they need a new build
 (`eas build`, or `npm run iphone`) and never appear in Expo Go; Compte →
 Widgets shows them there all the same. The simulator has them too:
 `npx expo run:ios`.

@@ -2493,3 +2493,34 @@ in red or in yellow.
 Apple account may install on its own phone, for seven days at a time and
 without push. The command makes `ios/` afresh each time, because Expo asks
 Apple for a new seven days only when the project carries no team yet.
+
+## 44. Widgets that say when, and three shorter ways (December 29, 2026)
+
+The owner asked for better widgets and a better app.
+
+**The day leads.** `lib/widget-faces` says "Arrivée demain" or "aujourd'hui"
+when it is that close, and gives the promised day as a page of a calendar
+(`leafTop`, `leafDay`, `leafFoot`; several days read "8–10"). iOS holds the
+days ahead, so "demain" becomes "aujourd'hui" at midnight with the app closed.
+The same page is on Accueil and on the tracking card (`ui/day-leaf`). A day
+the shop will miss, or one already past, has none.
+
+- **Tableau de bord**, a fourth widget: the large one on an iPhone, 4×4 on
+  Android. The dials with what each counts to, the order while there is one
+  (the search otherwise), the doors. Each part opens its own page.
+- **Lock screen**: the order as a ring, with its day.
+- **Raccourcis** has "Compatibles" once a car is saved. Under 320 wide
+  Android drops the garage door rather than cut its words.
+- **An old mileage says so.** The oil is counted from it, so after 45 days
+  the widget and the garage say when it was read (`oldReading`).
+- **Compte → Widgets** shows them on a wallpaper, in the three sizes.
+
+A widget's list of sizes is in the native project: a new one needs a new
+build. The drawings do not.
+
+**In the app**
+
+- The mileage on the garage card is a button: one field (`ui/mileage-sheet`).
+- "Vus récemment" on Accueil, from two parts up. The phone keeps ids only
+  (`store/recent-parts`); price, stock and verdict are asked for each time.
+- An order on its way shows its road and its day in "Mes commandes".

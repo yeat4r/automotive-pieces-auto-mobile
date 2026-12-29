@@ -73,7 +73,7 @@ const HOME = ['systemSmall', 'systemMedium'];
 const LOCK = ['accessoryRectangular'];
 const WIDGETS = [
   {
-    file: 'src/widgets/ios/order.tsx', name: 'OrderWidgetIOS', families: [...HOME, ...LOCK, 'accessoryInline'],
+    file: 'src/widgets/ios/order.tsx', name: 'OrderWidgetIOS', families: [...HOME, ...LOCK, 'accessoryCircular', 'accessoryInline'],
     faces: (t, locale) => ({
       shipped: orderFace({ orders, live: state({}), t, locale, now }),
       pending: orderFace({ orders, live: state({ status: 'PENDING', estimate: null }), t, locale, now }),
@@ -91,7 +91,21 @@ const WIDGETS = [
       none: carFace({ vehicle: null, t, locale, now }),
     }),
   },
-  { file: 'src/widgets/ios/quick.tsx', name: 'QuickWidgetIOS', families: HOME, faces: (t, locale) => ({ always: quickFace(t, locale) }) },
+  { file: 'src/widgets/ios/quick.tsx', name: 'QuickWidgetIOS', families: HOME, faces: (t, locale) => ({ always: quickFace(t, locale), car: quickFace(t, locale, true) }) },
+  {
+    file: 'src/widgets/ios/board.tsx', name: 'BoardWidgetIOS', families: ['systemLarge'],
+    faces: (t, locale) => {
+      const order = (o) => orderFace({ orders, live: state(o), t, locale, now });
+      const car = (c) => carFace({ vehicle, care: c, t, locale, now });
+      const quick = quickFace(t, locale, true);
+      return {
+        full: { order: order({}), car: car({ ...care, mileageAt: '2026-10-01T09:00:00Z' }), quick },
+        range: { order: order({ estimate: { from: '2026-12-28', to: '2026-12-30', window: null } }), car: car({ ...care, inspectionDue: '2026-12-10' }), quick },
+        still: { order: orderFace({ orders: [], live: {}, t, locale, now }), car: car(care), quick },
+        empty: { order: orderFace({ orders: [], live: {}, t, locale, now }), car: carFace({ vehicle: null, t, locale, now }), quick: quickFace(t, locale) },
+      };
+    },
+  },
 ];
 
 const problems = [];

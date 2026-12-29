@@ -25,17 +25,22 @@ await context.addInitScript(
   [iso(24), iso(210)],
 );
 const page = await context.newPage();
-await page.goto(`${APP}/compte/widgets`, { waitUntil: 'networkidle' });
-await page.getByTestId('widget-OrderWidget').waitFor();
-await page.waitForTimeout(800);
 
-for (const name of ['OrderWidget', 'CarWidget', 'QuickWidget']) {
+for (const [size, name] of [['medium', 'OrderWidget'], ['medium', 'CarWidget'], ['medium', 'QuickWidget'], ['large', 'BoardWidget']]) {
+  // Afresh each time: the last one was left alone on nothing.
+  await page.goto(`${APP}/compte/widgets`, { waitUntil: 'networkidle' });
+  await page.getByTestId(`widget-size-${size}`).click();
+  await page.waitForTimeout(900);
   const card = page.getByTestId(`widget-${name}`);
   // Alone on nothing: the picture's corners are the widget's own.
   await card.evaluate((el) => {
     el.style.boxShadow = 'none';
     el.style.background = 'transparent';
-    for (let at = el.parentElement; at; at = at.parentElement) at.style.background = 'transparent';
+    // Nor the wallpaper, nor its neighbours.
+    for (let at = el; at.parentElement; at = at.parentElement) {
+      for (const other of at.parentElement.children) if (other !== at) other.style.visibility = 'hidden';
+      at.parentElement.style.background = 'transparent';
+    }
   });
   await card.screenshot({ path: `assets/widgets/${name}.png`, omitBackground: true });
 }

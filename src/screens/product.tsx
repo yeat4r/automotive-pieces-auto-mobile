@@ -33,6 +33,7 @@ import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useCheckout } from '@/store/checkout';
 import { delaySpan, deliveryDelay, estimateFor } from '@/lib/checkout';
 import { estimateDays } from '@/lib/estimate-text';
+import { useRecentParts } from '@/store/recent-parts';
 import { useCartCount } from '@/store/cart';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
@@ -90,6 +91,7 @@ export default function ProductScreen() {
     const key = `${viewed.id}|${engineId ?? ''}`;
     if (tracked.current === key) return;
     tracked.current = key;
+    useRecentParts.getState().add(viewed.id);
     const fit = fitState(viewed);
     track('product_viewed', { productId: viewed.id, slug: viewed.slug, brand: viewed.brand, price: viewed.price, family: viewed.familySlug, fit: fit ?? 'none' });
     if (engineId) track('compatibility_checked', { productId: viewed.id, engineId, verdict: viewed.fitment, fit: fit ?? 'none' });

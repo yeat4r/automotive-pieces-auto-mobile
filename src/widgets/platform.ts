@@ -1,9 +1,9 @@
-import type { Entry, CarFace, OrderFace, QuickFace } from '@/lib/widget-faces';
+import type { BoardFace, Entry, CarFace, OrderFace, QuickFace } from '@/lib/widget-faces';
 
-export type WidgetName = 'OrderWidget' | 'CarWidget' | 'QuickWidget';
+export type WidgetName = 'OrderWidget' | 'CarWidget' | 'QuickWidget' | 'BoardWidget';
 
 /** What the widgets show now and over the days ahead, one list each. */
-export type Faces = { order: Entry<OrderFace>[]; car: Entry<CarFace>[]; quick: QuickFace };
+export type Faces = { order: Entry<OrderFace>[]; car: Entry<CarFace>[]; quick: QuickFace; board: Entry<BoardFace>[] };
 
 /** What a phone can do about widgets; each platform's file answers for its own. */
 export type WidgetPlatform = {

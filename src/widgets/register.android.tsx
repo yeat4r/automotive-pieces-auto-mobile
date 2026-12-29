@@ -21,6 +21,6 @@ if (NativeModules.AndroidWidget != null) {
     const { widgetName, width, height } = widgetInfo;
     const draw = async () => renderWidget(drawing(widgetName, await facesNow(), { width, height }));
     await draw();
-    if (widgetName === 'OrderWidget' && widgetAction !== 'WIDGET_RESIZED' && (await refreshLiveOrders({ limit: 3 })).length) await draw();
+    if ((widgetName === 'OrderWidget' || widgetName === 'BoardWidget') && widgetAction !== 'WIDGET_RESIZED' && (await refreshLiveOrders({ limit: 3 })).length) await draw();
   });
 }

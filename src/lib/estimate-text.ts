@@ -54,6 +54,28 @@ export function estimateShort(e: DeliveryEstimate, locale: Locale): string {
   }
 }
 
+/** A calendar day in few letters, with no weekday: "14 janv.". */
+export function dayMonth(iso: string, locale: Locale): string {
+  try {
+    return new Intl.DateTimeFormat(TAG[locale], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+/** The promised day as a page of a calendar: "mer." over "30" over "déc.". Several days give "8–10" with no weekday; two months, nothing. */
+export type Leaf = { top: string; day: string; foot: string };
+export function estimateLeaf(e: DeliveryEstimate, locale: Locale): Leaf | null {
+  if (e.from.slice(0, 7) !== e.to.slice(0, 7)) return null;
+  const at = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(TAG[locale], { ...o, timeZone: 'UTC' }).format(new Date(`${e.to}T00:00:00Z`));
+  try {
+    const [from, to] = [Number(e.from.slice(8)), Number(e.to.slice(8))];
+    return { top: from === to ? at({ weekday: 'short' }) : '', day: from === to ? String(to) : `${from}–${to}`, foot: at({ month: 'short' }) };
+  } catch {
+    return null;
+  }
+}
+
 /** The courier's hours, "10 h–18 h", or null when the shop gave none. */
 export function estimateHours(e: DeliveryEstimate, locale: Locale): string | null {
   return e.window ? `${clockText(e.window.start, locale)}–${clockText(e.window.end, locale)}` : null;

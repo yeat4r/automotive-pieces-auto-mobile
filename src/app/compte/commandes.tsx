@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OrderRoad } from '@/components/ui/order-road';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -16,10 +17,14 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { NoOrdersArt } from '@/illustrations/empty-art';
+import { FINAL } from '@/lib/active-order';
 import { formatDate, formatDT } from '@/lib/format';
+import { liveFrom } from '@/lib/live-order';
+import { orderFace } from '@/lib/widget-faces';
 import { useI18n } from '@/i18n/provider';
 import { useAccount } from '@/store/account';
 import { noteOrder } from '@/services/live-orders';
+import { useLiveOrders } from '@/store/live-orders';
 import { useOrders, type PlacedOrder } from '@/store/orders';
 
 /**
@@ -111,6 +116,10 @@ function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; de
   const families = detail ? detail.items.slice(0, 3).map((i) => i.familySlug) : (order.lead?.families ?? []);
   const lines = detail?.items.length ?? null;
   const more = lines !== null ? lines - 1 : 0;
+  // The same words as the widget and Accueil (lib/widget-faces), for this order alone.
+  const known = useLiveOrders((s) => s.byRef[order.ref]);
+  const face = detail && !FINAL.includes(detail.status) ? orderFace({ orders: [order], live: { [order.ref]: known?.status === detail.status ? known : liveFrom(detail) }, t, locale }) : null;
+  const moving = face?.on ? face : null;
 
   return (
     <PressScale accessibilityRole="button" accessibilityLabel={[name, order.ref].filter(Boolean).join(', ')} onPress={onPress} style={styles.card} scaleTo={0.98}>
@@ -131,10 +140,22 @@ function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; de
               {t('orders.more', { n: more })}
             </Text>
           ) : null}
-          {detail ? <StatusPill status={detail.status} method={detail.deliveryMethod} /> : null}
+          {detail && !moving ? <StatusPill status={detail.status} method={detail.deliveryMethod} /> : null}
         </View>
         <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
       </View>
+      {/* Still on its way: where, and for when, without opening it. */}
+      {moving ? (
+        <View style={styles.way}>
+          <View style={[row, styles.wayHead]}>
+            <Text style={[styles.wayState, { fontFamily: familyFor('bodySemi', rtl) }]}>{moving.status}</Text>
+            <Text style={[styles.flex, styles.wayWhen, { textAlign: rtl ? 'left' : 'right' }, moving.late && { color: C.danger }]} variant="hint" numberOfLines={1}>
+              {moving.line}
+            </Text>
+          </View>
+          <OrderRoad step={moving.step} steps={moving.steps} icon={detail?.deliveryMethod === 'PICKUP' ? 'package' : 'truck'} />
+        </View>
+      ) : null}
       <View style={[row, styles.foot]}>
         <View style={styles.flex}>
           <Text variant="hint" style={align}>
@@ -199,6 +220,10 @@ const useStyles = themed(({ C, Elevation }) => ({
     ...Elevation.resting,
   },
   top: { alignItems: 'center', gap: Spacing.three },
+  way: { gap: 2 },
+  wayHead: { alignItems: 'baseline', gap: Spacing.two },
+  wayState: { fontSize: 15, lineHeight: 20, color: C.text },
+  wayWhen: { color: C.textMuted },
   name: { fontSize: 16, lineHeight: 21, color: C.text },
   nameSkeleton: { height: 18, width: '80%', borderRadius: 6 },
   foot: { alignItems: 'flex-end', gap: Spacing.three, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },

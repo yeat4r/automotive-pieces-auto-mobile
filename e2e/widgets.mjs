@@ -70,6 +70,36 @@ try {
   const car = (await inside('widget-CarWidget')).replace(/\s+/g, ' ');
   check(car.includes('BMW Série 1 (E87)') && car.includes('3 700') && !car.includes('Assurance'), 'widget: the car, with the one dial its owner filled', car);
 
+  // The mileage alone, from the garage.
+  await go('/garage');
+  await page.getByTestId('garage-mileage').click();
+  await page.waitForTimeout(1200);
+  await page.getByLabel('Ce que dit le compteur (km)').fill('143000');
+  await tap(page, 'Enregistrer');
+  await page.waitForTimeout(1500);
+  check((await inside('garage-hero')).replace(/\s/g, ' ').includes('143 000'), 'garage: the mileage is renewed in one field', await inside('garage-hero'));
+  check((await inside('dial-oil')).replace(/\s/g, ' ').includes('3 000'), 'garage: and the oil counts from it', await inside('dial-oil'));
+  await page.evaluate(() => {
+    const care = JSON.parse(localStorage.getItem('apa-vehicle-care'));
+    for (const c of Object.values(care.state.byEngine)) c.mileageAt = new Date(Date.now() - 60 * 864e5).toISOString();
+    localStorage.setItem('apa-vehicle-care', JSON.stringify(care));
+  });
+  await go('/garage');
+  check((await inside('garage-old-reading')).includes('Mettre à jour'), 'garage: an old mileage says of when, and offers to renew it');
+
+  // Parts looked at come back on Accueil, newest first.
+  const [one, two] = (await json('/api/v1/catalogue/products?inStock=1')).data.products;
+  await go(`/produit/${one.slug}`);
+  await go('/');
+  check((await page.getByTestId('home-recent').count()) === 0, 'home: one part seen is nothing to go back to');
+  await go(`/produit/${two.slug}`);
+  await go('/');
+  const seen = await inside('home-recent');
+  check(seen.indexOf(two.name) >= 0 && seen.indexOf(two.name) < seen.indexOf(one.name), 'home: the parts seen, the last one first', seen);
+  await page.getByLabel('Effacer les pièces vues récemment').click();
+  await page.waitForTimeout(600);
+  check((await page.getByTestId('home-recent').count()) === 0, 'home: and gone when asked');
+
   // The order.
   await go(`/suivi/${ref}`);
   check((await inside('track-hero')).includes('En attente'), 'tracking: the state leads the card');
@@ -83,6 +113,14 @@ try {
   await go('/compte/widgets');
   const order = await inside('widget-OrderWidget');
   check(order.includes('Expédiée') && order.includes(ref), 'widget: the order moved, and the widget with it', order);
+  await page.getByTestId('widget-size-large').click();
+  await page.waitForTimeout(1300);
+  const board = (await inside('widget-BoardWidget')).replace(/\s+/g, ' ');
+  check(board.includes('Expédiée') && board.includes('BMW Série 1 (E87)') && board.includes('Compatibles'), 'widget: the dashboard has the car, the order and the doors', board);
+  await go(`/suivi/${ref}`);
+  const promised = (await page.getByTestId('day-leaf').count()) > 0;
+  check(promised === (await inside('track-hero')).includes('Arrivée estimée le'), 'tracking: a promised day is on its calendar page');
+  await go('/compte/widgets');
   const everything = `${order} ${await kept()}`;
   check(!/Client|22334455|Marseille|DT/.test(everything) && !everything.includes(part.name), 'widget: no name, number, address, price or part, on it or kept for it');
 

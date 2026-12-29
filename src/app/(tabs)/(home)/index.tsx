@@ -37,6 +37,7 @@ import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useSvgId } from '@/hooks/use-svg-id';
+import { RecentParts } from '@/components/ui/recent-parts';
 import { Rail } from '@/components/ui/rail';
 
 const LOGO = require('@/assets/images/logo-lockup.png');
@@ -292,6 +293,9 @@ export default function HomeScreen() {
                   </PressScale>
                 ))}
           </Rail>
+          {/* The way back to a part looked at before. */}
+          <RecentParts />
+
           {/* The car makes, each a door into the picker at that make. */}
           <MakeRail />
 
