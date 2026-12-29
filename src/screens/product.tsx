@@ -1,22 +1,26 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, ZoomIn, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { productApi, type ProductDetail } from '@/api/product';
+import type { Product } from '@/api/catalogue';
+import { productApi, type Compared, type ProductDetail } from '@/api/product';
 import type { ShopSettings } from '@/api/shop';
 import { Accordion } from '@/components/ui/accordion';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
+import { Compare } from '@/components/ui/compare';
+import { PartImage } from '@/components/ui/part-image';
+import { Price } from '@/components/ui/price';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Brand, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
@@ -56,7 +60,12 @@ const SYSTEM_GLASS = SYSTEM_TAB_BAR;
  * paragraph of prose: the part, who made it, what it is, whether it fits
  * THEIR car, what it costs, whether the shop has it. Then the button, pinned
  * under the thumb. Everything else is real and is one tap away in a section
- * that says, closed, what it holds.
+ * that says, closed, what it holds; then the others of its kind, side by side
+ * (ui/compare).
+ *
+ * It opens on what the list that was tapped already said — the picture, the
+ * name, the price, the verdict — and the shop's own answer takes its place a
+ * moment later (api/product `glimpse`). There is no empty page to wait on.
  *
  * What is not here, because the shop has no data for it: a star rating, a
  * review count, a delivery date, a "best-seller" ribbon. The reference
@@ -81,6 +90,15 @@ export default function ProductScreen() {
   const product = useResource(load);
   const settings = useShopSettings();
   const viewed = product.status === 'loaded' ? product.data : null;
+  // Another car chosen here: the part is the same one, and only the verdict is asked again.
+  const [kept, setKept] = useState<{ slug: string; engineId: string | undefined; detail: ProductDetail } | null>(null);
+  if (viewed && kept?.detail !== viewed) setKept({ slug, engineId, detail: viewed });
+  const before = kept?.slug === slug ? kept : null;
+  const opening = useMemo(() => {
+    const glimpse = productApi.glimpse(slug, engineId);
+    return glimpse ? asDetail(glimpse) : null;
+  }, [slug, engineId]);
+  const shown = viewed ?? (product.status === 'loading' ? (before?.detail ?? opening) : null);
   // Once per opening of the page, when it first renders — not again on
   // every refetch (pull to refresh, a language switch, the refresh after an
   // add), which stamped a second "viewed" after the add and turned the
@@ -107,13 +125,13 @@ export default function ProductScreen() {
           headerStyle: { backgroundColor: 'transparent' },
           headerTitleAlign: 'center',
           headerBackground: () => <ProductVeil y={y} />,
-          headerTitle: () => (product.status === 'loaded' ? <ProductHeading product={product.data} y={y} /> : null),
-          headerRight: SYSTEM_GLASS ? undefined : () => (product.status === 'loaded' ? <DrawnIsland product={product.data} /> : null),
+          headerTitle: () => (shown ? <ProductHeading product={shown} y={y} /> : null),
+          headerRight: SYSTEM_GLASS ? undefined : () => (shown ? <DrawnIsland product={shown} /> : null),
         }}
       />
-      {SYSTEM_GLASS && product.status === 'loaded' ? <SystemIsland product={product.data} /> : null}
-      {product.status === 'loading' ? (
-        <ProductSkeleton y={y} />
+      {SYSTEM_GLASS && shown ? <SystemIsland product={shown} /> : null}
+      {shown ? (
+        <ProductBody product={shown} pending={!viewed && !before} checking={!viewed && before !== null && before.engineId !== engineId} settings={settings.status === 'loaded' ? settings.data : null} y={y} />
       ) : product.status === 'failed' ? (
         <BelowHeader>
           {product.failure.kind === 'notFound' ? (
@@ -123,11 +141,30 @@ export default function ProductScreen() {
           )}
         </BelowHeader>
       ) : (
-        <ProductBody product={product.data} settings={settings.status === 'loaded' ? settings.data : null} y={y} />
+        <ProductSkeleton y={y} />
       )}
     </>
   );
 }
+
+/** What a list says of a part, as its page takes it. What a list does not say is empty until the shop answers (`pending`). */
+const asDetail = (part: Product): ProductDetail => ({
+  ...part,
+  description: '',
+  gallery: part.imageUrl ? [part.imageUrl] : [],
+  category: { name: '', slug: part.categorySlug },
+  family: { name: '', slug: part.familySlug },
+  axle: null,
+  side: null,
+  specs: [],
+  oeGroups: [],
+  aftermarketRefs: [],
+  packContents: [],
+  boughtTogether: [],
+  compatibility: { total: 0, vehicles: [] },
+  manufacturer: null,
+  leadTime: null,
+});
 
 /** What the page says when there is no part to show: under the header, which it otherwise runs beneath. */
 function BelowHeader({ children }: { children: React.ReactNode }) {
@@ -136,7 +173,21 @@ function BelowHeader({ children }: { children: React.ReactNode }) {
   return <View style={[styles.root, { paddingTop: top }]}>{children}</View>;
 }
 
-function ProductBody({ product, settings, y }: { product: ProductDetail; settings: ShopSettings | null; y: SharedValue<number> }) {
+function ProductBody({
+  product,
+  pending,
+  checking,
+  settings,
+  y,
+}: {
+  product: ProductDetail;
+  /** Only what a list says of it is known yet. */
+  pending: boolean;
+  /** The verdict is being asked for another car. */
+  checking: boolean;
+  settings: ShopSettings | null;
+  y: SharedValue<number>;
+}) {
   const { C } = useTheme();
   const styles = useStyles();
   // One delivery promise across the app: the delay the checkout will show,
@@ -216,13 +267,30 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
   const barWidth = useWindowDimensions().width;
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
+  // Pressed while the verdict is on its way: it is answered with it, a moment later.
+  const [wanted, setWanted] = useState(false);
   const add = () => {
+    if (checking) return setWanted(true);
+    setWanted(false);
     if (product.fitment === 'DOES_NOT_FIT') {
       setConfirming(true);
       return;
     }
     commit();
   };
+  useEffect(() => {
+    // Once, when the answer it was waiting for is there.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (wanted && !checking) add();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, checking]);
+
+  // The others of its kind: the one that fits when this one does not, and the table to weigh them on.
+  const engineId = active?.engineId;
+  const loadOthers = useCallback((signal: AbortSignal): Promise<Compared[]> => (pending ? Promise.resolve([]) : productApi.compare(product.slug, engineId, signal)), [pending, product.slug, engineId]);
+  const others = useResource(loadOthers);
+  const parts = others.status === 'loaded' ? others.data : [];
+  const instead = product.fitment === 'DOES_NOT_FIT' ? parts.slice(1).find((p) => p.fitment === 'FITS') : undefined;
 
   const position = [
     product.axle ? t(`axle.${product.axle}`) : null,
@@ -267,6 +335,9 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
           : product.fitment === 'UNKNOWN'
             ? { icon: 'search' as const, fg: C.textMuted, titleTone: C.text, bg: C.card, text: t('fit.unknown'), why: `${t('look.unknownWhy', { car: carName })} ${t('product.unknownNote')}` }
             : { icon: 'info' as const, fg: C.text, titleTone: C.text, bg: C.card, text: t('look.chooseToCheck'), why: null };
+
+  // Why, once the shop has said it: a list knows the verdict and not its reasons.
+  const why = pending ? null : fit.why;
 
   const refCount = product.oeGroups.reduce((n, g) => n + g.refs.length, 0) + product.aftermarketRefs.length;
 
@@ -356,98 +427,70 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
 
             {/* The verdict against their car, on one line. Why — the shop's
                 own reasons — opens under it from the (i), so the price and the
-                button stay the loudest things here. */}
-            <View style={[styles.fitBlock, { backgroundColor: fit.bg }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={fit.why ? { expanded: whyOpen } : undefined}
-                accessibilityHint={fit.why ? t('product.fitWhy') : undefined}
-                disabled={!fit.why}
-                onPress={() => setWhyOpen((v) => !v)}
-                testID="fit-info"
-                style={[row, styles.fitHead]}
-              >
-                <Feather name={fit.icon} size={20} color={fit.fg} />
-                <Text style={[styles.fitTitle, styles.flex, { fontFamily: familyFor('bodySemi', rtl), color: fit.titleTone, textAlign: rtl ? 'right' : 'left' }]}>{fit.text}</Text>
-                {fit.why ? <Feather name={whyOpen ? 'x' : 'info'} size={20} color={C.textMuted} /> : null}
-              </Pressable>
-              {whyOpen && fit.why ? (
-                <Text variant="hint" tone={C.textMuted} style={[styles.fitWhy, { textAlign: rtl ? 'right' : 'left' }]}>
-                  {fit.why}
-                </Text>
-              ) : null}
-              {product.fitment === null ? (
-                <Button label={t('look.changeVehicle')} icon="plus" variant="secondary" onPress={() => router.push('/garage/ajouter')} style={styles.fitButton} />
-              ) : null}
-              {product.fitment === null && product.compatibility.total > 0 ? (
+                button stay the loudest things here. Under it, what can be done
+                about it: one press each. */}
+            {checking ? (
+              <Skeleton style={{ height: 52, marginTop: 12, borderRadius: Radius.tile }} />
+            ) : (
+              <View style={[styles.fitBlock, { backgroundColor: fit.bg }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={why ? { expanded: whyOpen } : undefined}
+                  accessibilityHint={why ? t('product.fitWhy') : undefined}
+                  disabled={!why}
+                  onPress={() => setWhyOpen((v) => !v)}
+                  testID="fit-info"
+                  style={[row, styles.fitHead]}
+                >
+                  <Feather name={fit.icon} size={20} color={fit.fg} />
+                  <Text style={[styles.fitTitle, styles.flex, { fontFamily: familyFor('bodySemi', rtl), color: fit.titleTone, textAlign: rtl ? 'right' : 'left' }]}>{fit.text}</Text>
+                  {why ? <Feather name={whyOpen ? 'x' : 'info'} size={20} color={C.textMuted} /> : null}
+                </Pressable>
+                {whyOpen && why ? (
+                  <Text variant="hint" tone={C.textMuted} style={[styles.fitWhy, { textAlign: rtl ? 'right' : 'left' }]}>
+                    {why}
+                  </Text>
+                ) : null}
+                {instead ? <Instead part={instead} car={carName} /> : null}
+                {product.fitment === null ? (
+                  <Button label={t('look.changeVehicle')} icon="plus" variant="secondary" onPress={() => router.push('/garage/ajouter')} style={styles.fitButton} />
+                ) : null}
                 <View style={[row, styles.fitActions]}>
-                  <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} />
-                </View>
-              ) : null}
-              {product.fitment !== null ? (
-                <View style={[row, styles.fitActions]}>
-                  {product.compatibility.total > 0 ? <FitsToggle open={fitsOpen} onPress={() => setFitsOpen((v) => !v)} /> : null}
-                  {product.fitment === 'FITS' ? (
-                    // The shop's own guarantee for a part it confirmed (/garanties).
-                    <Pressable accessibilityRole="link" onPress={() => router.push('/garanties')} style={styles.fitLink}>
-                      <Text variant="hint" tone={C.text} style={styles.underline}>
-                        {t('look.ourGuarantees')}
-                      </Text>
-                    </Pressable>
+                  {product.fitment === 'DOES_NOT_FIT' && active ? (
+                    // The way out of a part that does not fit is the parts of
+                    // the same kind that do — for this car, compatible first.
+                    <FitAction icon="grid" label={t('look.seeFitsMine', { make: active.makeName })} on={fit.bg} onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => router.push({ pathname: '/demande', params: { sku: product.sku } })}
-                      style={styles.fitLink}
-                    >
-                      <Text variant="hint" tone={C.text} style={styles.underline}>
-                        {t('expert.askShop')}
-                      </Text>
-                    </Pressable>
+                    <FitAction icon="message-circle" label={t('expert.askShop')} on={fit.bg} onPress={() => router.push({ pathname: '/demande', params: { sku: product.sku } })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' && settings?.contact.whatsapp ? (
-                    // A link with the green mark, not a green button: the
+                    // A quiet one with the green mark, not a green button: the
                     // question is a side door, the basket is the way on.
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel={t('help.whatsapp')}
+                    <FitAction
+                      icon="whatsapp"
+                      label="WhatsApp"
+                      spoken={t('help.whatsapp')}
+                      on={fit.bg}
                       onPress={() => {
                         track('whatsapp_opened', { from: 'to_check', sku: product.sku });
                         track('fitment_question_sent', { productId: product.id, sku: product.sku, channel: 'whatsapp' });
                         const text = t('product.whatsappCheck', { name: product.name, sku: product.sku, car: vehicleLabel(active) ?? '' });
                         void Linking.openURL(whatsappUrl(settings.contact.whatsapp!, text)).catch(() => undefined);
                       }}
-                      style={[row, styles.fitLink, styles.waLink]}
-                    >
-                      <FontAwesome name="whatsapp" size={16} color={C.success} />
-                      <Text variant="hint" tone={C.success} style={styles.underline}>
-                        WhatsApp
-                      </Text>
-                    </Pressable>
+                    />
                   ) : null}
-                  {product.fitment === 'DOES_NOT_FIT' && active ? (
-                    // The way out of a part that does not fit is the parts of
-                    // the same kind that do — for this car, compatible first.
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })}
-                      style={styles.fitLink}
-                    >
-                      <Text variant="hint" tone={C.text} style={styles.underline}>
-                        {t('look.seeFitsMine', { make: active.makeName })}
-                      </Text>
-                    </Pressable>
+                  {product.compatibility.total > 0 ? (
+                    <FitAction label={t('look.seeFits')} expanded={fitsOpen} on={fit.bg} onPress={() => setFitsOpen((v) => !v)} testID="fit-vehicles-toggle" />
                   ) : null}
                 </View>
-              ) : null}
-              {fitsOpen && product.compatibility.total > 0 ? (
-                <View style={styles.fitList} testID="fit-vehicles">
-                  <Compatibility product={product} activeEngineId={active?.engineId} />
-                </View>
-              ) : null}
-            </View>
-
+                {fitsOpen && product.compatibility.total > 0 ? (
+                  <View style={styles.fitList} testID="fit-vehicles">
+                    <Compatibility product={product} activeEngineId={active?.engineId} />
+                  </View>
+                ) : null}
+              </View>
+            )}
 
               {/* Three facts, each the shop's own: its delay, its warranty, its
                 return window. */}
@@ -468,7 +511,15 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
               </Pressable>
             ) : null}
 
+            {pending ? (
+              <View style={[styles.sections, styles.sectionsWaiting]}>
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} style={{ height: 16, width: `${[44, 58, 36][i]}%`, borderRadius: 8 }} />
+                ))}
+              </View>
+            ) : (
             <View style={styles.sections}>
+              <View style={styles.sectionsIn}>
               {product.description ? (
                 <Accordion title={t('product.description')}>
                   <Text variant="body" selectable>
@@ -548,7 +599,16 @@ function ProductBody({ product, settings, y }: { product: ProductDetail; setting
                     ))}
                 </Accordion>
               ) : null}
+              </View>
             </View>
+            )}
+
+            {parts.length > 1 ? (
+              <View style={styles.together}>
+                <Text style={[styles.togetherTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('compare.title')}</Text>
+                <Compare parts={parts} />
+              </View>
+            ) : null}
 
             {product.boughtTogether.length > 0 ? (
               <View style={styles.together}>
@@ -652,16 +712,76 @@ function Compatibility({ product, activeEngineId }: { product: ProductDetail; ac
   );
 }
 
-/** "Voir les véhicules compatibles" ⇄ "Masquer", inside the verdict. */
-function FitsToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
+/** Something to do about the verdict: a small pill on its panel, as tall as a finger all the same. */
+function FitAction({
+  icon,
+  label,
+  spoken,
+  on,
+  expanded,
+  onPress,
+  testID,
+}: {
+  icon?: React.ComponentProps<typeof Feather>['name'] | 'whatsapp';
+  label: string;
+  spoken?: string;
+  /** The panel's own colour: the pill is a step away from it. */
+  on: string;
+  /** It opens something under it: whether it has. */
+  expanded?: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
   const { C } = useTheme();
   const styles = useStyles();
-  const { t } = useI18n();
+  const { rtl } = useI18n();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress} style={styles.fitLink} testID="fit-vehicles-toggle">
-      <Text variant="hint" tone={C.text} style={styles.underline}>
-        {open ? t('look.fitsHide') : t('look.seeFits')}
-      </Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} accessibilityState={expanded === undefined ? undefined : { expanded }} aria-expanded={expanded} onPress={onPress} style={styles.fitAction} testID={testID}>
+      {({ pressed }) => (
+        <View style={[styles.fitPill, { flexDirection: rtl ? 'row-reverse' : 'row', backgroundColor: pressed ? C.surfacePressed : on === C.card ? C.surface : C.raised }]}>
+          {icon === 'whatsapp' ? <FontAwesome name="whatsapp" size={16} color={C.success} /> : icon ? <Feather name={icon} size={14} color={C.textMuted} /> : null}
+          <Text style={[styles.fitPillText, { fontFamily: familyFor('bodyMedium', rtl) }]}>{label}</Text>
+          {expanded === undefined ? null : <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={C.textMuted} />}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** This one does not fit their car and that one does: the answer, where the question is. */
+function Instead({ part, car }: { part: Compared; car: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
+  const { t, rtl } = useI18n();
+  const router = useRouter();
+  const engineId = useGarage((s) => s.active?.engineId);
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('compare.fitsInstead', { car })} : ${part.name}, ${formatDT(part.price)}`}
+      onPressIn={() => productApi.prefetch(part, engineId)}
+      onPress={() => {
+        track('compare_used', { action: 'open', productId: part.id });
+        router.push({ pathname: '/produit/[slug]', params: { slug: part.slug } });
+      }}
+      style={({ pressed }) => [styles.instead, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && { backgroundColor: C.surfacePressed }]}
+      testID="fit-instead"
+    >
+      <View style={[styles.insteadArt, part.imageUrl ? styles.photo : null]}>
+        <PartImage slug={part.familySlug} imageUrl={part.imageUrl} size={part.imageUrl ? 48 : 42} />
+      </View>
+      <View style={styles.flex}>
+        <View style={[styles.insteadFit, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <Feather name="check-circle" size={13} color={C.success} />
+          <Text variant="hint" tone={C.success} style={styles.shrink}>
+            {t('compare.fitsInstead', { car })}
+          </Text>
+        </View>
+        <Text style={[styles.insteadName, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{part.name}</Text>
+        <Price value={part.price} compareAt={part.compareAtPrice} />
+      </View>
+      <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
     </Pressable>
   );
 }
@@ -989,7 +1109,7 @@ function ProductSkeleton({ y }: { y: SharedValue<number> }) {
 /** The purchase bar's height above the safe area, for the scroll padding under it. */
 const BAR_HEIGHT = 76;
 
-const useStyles = themed(({ C, dark, shadow }) => ({
+const useStyles = themed(({ C, dark, shadow, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   // The page, over the part: the corner of a sheet of paper, as on Accueil and on a family's page.
   sheet: { marginTop: -OVERLAP, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, backgroundColor: C.background, ...(dark ? {} : shadow(-6, 18, 0.05)) },
@@ -1001,7 +1121,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   },
   flex: { flex: 1 },
   identity: {
-    paddingTop: Spacing.four,
+    paddingTop: 20,
     gap: Spacing.one,
   },
   name: { fontSize: 21, lineHeight: 27, color: C.text },
@@ -1018,7 +1138,7 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   note: { paddingTop: Spacing.two },
   // Wraps as a row, never inside the price: "89,000 DT" stays on one line and
   // the saving moves under it when the three do not fit.
-  priceRow: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.two, rowGap: Spacing.one, paddingTop: Spacing.three },
+  priceRow: { alignItems: 'baseline', flexWrap: 'wrap', columnGap: Spacing.two, rowGap: 2, paddingTop: 10 },
   price: { fontSize: 30, lineHeight: 37, letterSpacing: -0.5, color: C.text, flexShrink: 0 },
   struck: { textDecorationLine: 'line-through' },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -1056,11 +1176,10 @@ const useStyles = themed(({ C, dark, shadow }) => ({
     gap: Spacing.two,
     paddingTop: Spacing.one,
   },
-  sections: {
-    marginTop: Spacing.three,
-    borderBottomWidth: Border.hairline,
-    borderBottomColor: C.border,
-  },
+  // On one card, as every list of rows is; the first section's own line goes under its edge.
+  sectionsIn: { marginTop: -1 },
+  sections: { marginTop: Spacing.three, paddingHorizontal: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
+  sectionsWaiting: { gap: Spacing.four, paddingVertical: Spacing.three },
   kv: {
     gap: Spacing.three,
     paddingVertical: Spacing.one,
@@ -1182,17 +1301,22 @@ const useStyles = themed(({ C, dark, shadow }) => ({
   viewCart: { paddingHorizontal: Spacing.three },
   // Every line a full 44 high for the thumb; the block's own padding is
   // small so it still reads as one compact line.
-  fitBlock: { marginTop: Spacing.three, borderRadius: Radius.tile, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
+  fitBlock: { marginTop: 12, borderRadius: Radius.tile, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
   fitHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
   // "Compatible avec votre BMW Série 1" on one line of a 390 pt phone.
   fitTitle: { fontSize: 14.5, lineHeight: 20 },
   fitWhy: { paddingBottom: Spacing.two },
   fitButton: { marginBottom: Spacing.two },
-  // Small links on one line where they fit.
-  fitActions: { flexWrap: 'wrap', columnGap: Spacing.three, rowGap: 0 },
-  fitLink: { minHeight: Tap.min, justifyContent: 'center' },
-  waLink: { alignItems: 'center', gap: 6 },
-  underline: { textDecorationLine: 'underline' },
+  // As many to a line as fit. Each is a finger tall; what is seen of it is less.
+  fitActions: { flexWrap: 'wrap', columnGap: Spacing.two, rowGap: 0 },
+  fitAction: { minHeight: Tap.min, justifyContent: 'center' },
+  fitPill: { alignItems: 'center', gap: 6, minHeight: 34, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17 },
+  fitPillText: { fontSize: 13, lineHeight: 18, color: C.text },
+  instead: { alignItems: 'center', gap: 12, marginVertical: Spacing.one, padding: 10, borderRadius: 14, backgroundColor: C.raised },
+  photo: plate(C),
+  insteadArt: { width: 56, height: 56, borderRadius: 12, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  insteadFit: { alignItems: 'center', gap: 5 },
+  insteadName: { fontSize: 14, lineHeight: 19, color: C.text },
   sheetBody: {
     gap: Spacing.three,
     paddingBottom: Spacing.two,

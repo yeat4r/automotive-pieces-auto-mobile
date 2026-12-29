@@ -84,7 +84,7 @@ export function ProductCard({ product }: { product: Product }) {
           accessibilityLabel={[product.brand, product.name, formatDT(product.price), stockLine]
             .filter(Boolean)
             .join(', ')}
-          onPressIn={() => productApi.prefetch(product.slug, engineId)}
+          onPressIn={() => productApi.prefetch(product, engineId)}
           style={[styles.pressable, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
           pressedStyle={styles.pressed}
           scaleTo={0.985}

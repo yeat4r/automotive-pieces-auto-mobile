@@ -19,7 +19,7 @@ import { Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
@@ -570,8 +570,7 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // A photograph shot on white fills the tile with it by night, so it has no edge.
-  artPhoto: dark ? { backgroundColor: C.plate, backgroundImage: 'none' } : {},
+  artPhoto: plate(C),
   photo: { width: '80%', height: '80%' },
   lineText: { flex: 1, minWidth: 0, gap: 4 },
   lineFoot: { alignItems: 'center', gap: Spacing.two },

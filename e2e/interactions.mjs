@@ -69,7 +69,7 @@ try {
     const r = list?.getBoundingClientRect();
     return list ? { text: list.textContent ?? '', top: r.top, inView: r.top >= 0 && r.top < window.innerHeight } : null;
   });
-  check(Boolean(fitsInVerdict?.text.includes('BMW Série 1')) && fitsInVerdict.inView, 'product: "Voir les véhicules compatibles" opens the list in the verdict, in view', fitsInVerdict && { top: fitsInVerdict.top });
+  check(Boolean(fitsInVerdict?.text.includes('BMW Série 1')) && fitsInVerdict.inView, 'product: "Véhicules compatibles" opens the list in the verdict, in view', fitsInVerdict && { top: fitsInVerdict.top });
   await page.getByTestId('fit-vehicles-toggle').click();
   // The basket is up top, in the island beside the camera; "Ajouter au
   // panier" never turns into something else (the owner, October 2026).
@@ -143,7 +143,7 @@ try {
     await page.waitForTimeout(700);
     const counted = await page.getByTestId('product-cart-button').getAttribute('aria-label');
     check((await badge(page)) === before + 1 || /Voir le panier \(\d+\)/.test(counted ?? ''), 'misfit: added after the confirmation', { before, after: await badge(page), counted });
-    check(await says(page, 'Voir les pièces qui vont sur ma BMW'), 'misfit: a way to the parts that do fit');
+    check(await says(page, 'Pièces pour ma BMW'), 'misfit: a way to the parts that do fit');
     await page.evaluate((v) => (v ? localStorage.setItem('apa-vehicle', v) : localStorage.removeItem('apa-vehicle')), saved);
     await go('/', 1500);
   } else check(false, 'misfit: an incompatible part exists in the data');
@@ -168,19 +168,22 @@ try {
 
   // ---- search: what fits first, and only what fits
   await go('/recherche?q=filtre', 3500);
-  const verdicts = await page.evaluate(() =>
-    [...document.querySelectorAll('[aria-label*="\u00a0DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => {
-      const t = e.textContent ?? '';
-      return t.includes('Compatible avec') ? 'F' : t.includes('Ne correspond pas') ? 'N' : 'U';
-    }),
-  );
+  // What each row says of itself: its label, verdict included.
+  const readVerdicts = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="result-row"] [aria-label*="\u00a0DT"][role="button"]')].map((e) => {
+        const t = e.getAttribute('aria-label') ?? '';
+        return t.includes(', Compatible') ? 'F' : t.includes(', Incompatible') ? 'N' : 'U';
+      }),
+    );
+  const verdicts = await readVerdicts();
   const firstNot = verdicts.indexOf('N');
   const lastFit = verdicts.lastIndexOf('F');
   check(verdicts.includes('F') && (firstNot === -1 || lastFit < firstNot), 'search: parts that fit come before parts that do not', verdicts.join(''));
-  await page.getByRole('switch').first().click();
+  await page.getByRole('switch', { name: /^Compatibles/ }).click();
   await page.waitForTimeout(700);
-  const onlyFits = await page.evaluate(() => [...document.querySelectorAll('[aria-label*="\u00a0DT"]')].filter((e) => !/^[\u2066\d\s,]+DT/.test(e.getAttribute('aria-label') ?? '')).map((e) => (e.textContent ?? '').includes('Compatible avec')));
-  check(onlyFits.length > 0 && onlyFits.every(Boolean), 'search: the switch keeps only confirmed parts', onlyFits.length);
+  const onlyFits = await readVerdicts();
+  check(onlyFits.length > 0 && onlyFits.every((v) => v === 'F'), 'search: "Compatibles" keeps only confirmed parts', onlyFits.length);
 
   // ---- family: compatible first, quick add
   await go('/famille/filtres', 3500);

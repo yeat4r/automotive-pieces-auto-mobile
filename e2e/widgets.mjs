@@ -87,18 +87,21 @@ try {
   await go('/garage');
   check((await inside('garage-old-reading')).includes('Mettre à jour'), 'garage: an old mileage says of when, and offers to renew it');
 
-  // Parts looked at come back on Accueil, newest first.
+  // Parts looked at come back where one goes to find a part, newest first — and not on Accueil, which shows none.
+  const recent = page.getByTestId('recent-parts');
   const [one, two] = (await json('/api/v1/catalogue/products?inStock=1')).data.products;
   await go(`/produit/${one.slug}`);
-  await go('/');
-  check((await page.getByTestId('home-recent').count()) === 0, 'home: one part seen is nothing to go back to');
+  await go('/recherche');
+  check((await recent.count()) === 0, 'search: one part seen is nothing to go back to');
   await go(`/produit/${two.slug}`);
   await go('/');
-  const seen = await inside('home-recent');
-  check(seen.indexOf(two.name) >= 0 && seen.indexOf(two.name) < seen.indexOf(one.name), 'home: the parts seen, the last one first', seen);
+  check((await recent.count()) === 0, 'home: no part is shown there');
+  await go('/recherche');
+  const seen = await inside('recent-parts');
+  check(seen.indexOf(two.name) >= 0 && seen.indexOf(two.name) < seen.indexOf(one.name), 'search: the parts seen, the last one first', seen);
   await page.getByLabel('Effacer les pièces vues récemment').click();
   await page.waitForTimeout(600);
-  check((await page.getByTestId('home-recent').count()) === 0, 'home: and gone when asked');
+  check((await recent.count()) === 0, 'search: and gone when asked');
 
   // The order.
   await go(`/suivi/${ref}`);

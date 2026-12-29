@@ -307,7 +307,7 @@ export function SearchNone({ query, didYouMean, families, onSearch }: { query: s
       ) : null}
       <EmptyState compact art={<Image source={RENDERS.magnifier} style={{ width: 80, height: 80 }} contentFit="contain" />} title={t('search.none', { q: query })} body={t('search.noneWhy')}>
         <Button label={t('search.askShop')} icon="message-circle" onPress={() => router.push({ pathname: '/demande', params: { q: query } })} />
-        <Button label={t('search.sendPhoto')} icon="camera" variant="secondary" onPress={() => router.push({ pathname: '/demande', params: { photo: '1', q: query } })} />
+        <Button label={t('search.sendPhotoShort')} accessibilityLabel={t('search.sendPhoto')} icon="camera" variant="secondary" onPress={() => router.push({ pathname: '/demande', params: { photo: '1', q: query } })} />
         {whatsapp ? (
           <Button
             label={t('help.whatsapp')}

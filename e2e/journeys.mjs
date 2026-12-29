@@ -95,7 +95,7 @@ await journey('2 brake pads', async ({ page }) => {
   await page.waitForTimeout(2200);
   const text = await bodyText(page);
   check(/Kit de plaquettes/i.test(text), '2 brake pads: parts found as typed');
-  check(text.includes('Freinage'), '2 brake pads: the family is offered too');
+  check((await page.getByTestId('search-pills').getByRole('button', { name: 'Kit de plaquettes de frein' }).count()) === 1, '2 brake pads: their family is offered too');
 });
 
 // 3 — has a reference: the exact part comes first and says so.
@@ -126,9 +126,9 @@ await journey('5 saved car', async ({ page }) => {
   await addBmw(page);
   await page.goto(`${APP_URL}/recherche?q=filtre`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);
-  const text = await bodyText(page);
-  check(text.includes('BMW Série 1 (E87) · 116i'), '5 saved car: the vehicle bar names the car');
-  check(/Compatible avec votre véhicule|Compatibilité à vérifier|Ne correspond pas/.test(text), '5 saved car: results carry a verdict');
+  check(((await page.getByTestId('search-car').textContent()) ?? '').replace(/\u00a0/g, ' ').includes('BMW Série 1'), '5 saved car: the line over the results names the car');
+  const rows = await page.getByTestId('result-row').allTextContents();
+  check(rows.length > 0 && rows.every((r) => /Compatible|Probable|À vérifier|Incompatible/.test(r)), '5 saved car: every result carries a verdict', rows.length);
 });
 
 // 6 — two cars: the picker offers the saved ones and switching is one tap.

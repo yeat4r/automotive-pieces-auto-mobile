@@ -4,7 +4,7 @@ import { Text as Letters, View } from 'react-native';
 
 import { productApi } from '@/api/product';
 import type { SearchResult } from '@/api/search';
-import { Border, familyFor, Radius, studio, Tap, type ThemeColor } from '@/constants/theme';
+import { Border, familyFor, plate, Radius, studio, Tap, type ThemeColor } from '@/constants/theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
@@ -66,12 +66,12 @@ export const ResultRow = memo(function ResultRow({ product, query, first, last, 
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={[said, maker, product.name, state ? t(FIT_LOOK[state].short) : null, t(stock.key), formatDT(product.price)].filter(Boolean).join(', ')}
-          onPressIn={() => productApi.prefetch(product.slug, engineId)}
+          onPressIn={() => productApi.prefetch(product, engineId)}
           style={[styles.row, row, quickAdd && (rtl ? styles.roomLeft : styles.roomRight), first && styles.first, last && styles.last]}
           pressedStyle={styles.pressed}
           scaleTo={0.985}
         >
-          <ZoomFrom style={styles.art}>
+          <ZoomFrom style={[styles.art, product.imageUrl ? styles.photo : null]}>
             <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={product.imageUrl ? 52 : 46} />
           </ZoomFrom>
           <View style={styles.words}>
@@ -85,8 +85,8 @@ export const ResultRow = memo(function ResultRow({ product, query, first, last, 
                 {maker}
               </Text>
             ) : null}
-            {/* Three lines: what tells two parts apart — "avant", "arrière", the reference — is at the end of the name. */}
-            <Text style={[styles.name, align, { fontFamily: familyFor('body', rtl) }]} numberOfLines={3}>
+            {/* Never cut short: what tells two parts apart — "avant", "10W40", the reference — is at the end of the name. */}
+            <Text style={[styles.name, align, { fontFamily: familyFor('body', rtl) }]} numberOfLines={5}>
               {matched(product.name, query).map((piece, i) =>
                 piece.on ? (
                   <Letters key={i} style={{ fontFamily: familyFor('headingStrong', rtl) }}>
@@ -144,6 +144,7 @@ const useStyles = themed(({ C }) => ({
   // The "+" stands at the foot of the row, clear of the words.
   roomRight: { paddingRight: Tap.min + EDGE + 6 },
   roomLeft: { paddingLeft: Tap.min + EDGE + 6 },
+  photo: plate(C),
   art: { width: ART, height: ART, borderRadius: 14, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   words: { flex: 1, gap: 3 },
   name: { fontSize: 15, lineHeight: 20, color: C.text },

@@ -26,6 +26,13 @@ export const studio = (C: Palette): ViewStyle => ({
   backgroundImage: `radial-gradient(circle at 50% 36%, ${C.stageLight} 0%, ${C.stage} 74%)`,
 });
 
+/**
+ * And in place of it for a photograph the shop uploaded: shot on white, it
+ * gets white to the tile's edge, by day and by night, and has no edge of its
+ * own. Goes after `studio` in the tile's styles.
+ */
+export const plate = (C: Palette): ViewStyle => ({ backgroundColor: C.plate, backgroundImage: 'none' });
+
 /** The same in a round disc (Accueil's families, the catalogue's). */
 export const studioDisc = (C: Palette): ViewStyle => ({
   backgroundColor: C.disc,

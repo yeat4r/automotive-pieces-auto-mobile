@@ -47,7 +47,7 @@ export const jobs = {
     'compare.price': 'Prix',
     'compare.cheapest': 'Le moins cher',
     'compare.position': 'Position',
-    'compare.fitsInstead': 'Celle-ci va sur votre {car}',
+    'compare.fitsInstead': 'Va sur votre {car}',
     'compare.add': 'Ajouter {name}',
   },
   en: {
@@ -97,7 +97,7 @@ export const jobs = {
     'compare.price': 'Price',
     'compare.cheapest': 'Cheapest',
     'compare.position': 'Position',
-    'compare.fitsInstead': 'This one fits your {car}',
+    'compare.fitsInstead': 'Fits your {car}',
     'compare.add': 'Add {name}',
   },
   ar: {
@@ -147,7 +147,7 @@ export const jobs = {
     'compare.price': 'السعر',
     'compare.cheapest': 'الأرخص',
     'compare.position': 'الموضع',
-    'compare.fitsInstead': 'هذه تناسب سيارتك {car}',
+    'compare.fitsInstead': 'تناسب سيارتك {car}',
     'compare.add': 'أضف {name}',
   },
 } as const;

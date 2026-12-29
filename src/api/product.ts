@@ -42,6 +42,13 @@ export type ProductDetail = Product & {
   leadTime: string | null;
 };
 
+/** A part beside others of its kind (components/ui/compare): with what tells them apart. */
+export type Compared = Product & Pick<ProductDetail, 'axle' | 'side' | 'specs'>;
+
+/** The parts as the lists showed them, by the page they open (see `glimpse`). */
+const seen = new Map<string, { product: Product; engineId: string | undefined }>();
+const SEEN_MAX = 60;
+
 const PREFETCH_MS = 5_000;
 const prefetched = new Map<string, { promise: Promise<ProductDetail>; at: number }>();
 
@@ -78,8 +85,27 @@ export const productApi = {
     return loadProduct(slug, engineId, signal);
   },
 
-  /** Start loading a product page on press-in (see bySlug). Errors are left to the page. */
-  prefetch: (slug: string, engineId: string | undefined) => {
+  /** This part and up to three others of its kind: the first is this one (the website's compareProducts). */
+  compare: (slug: string, engineId: string | undefined, signal?: AbortSignal) =>
+    get<{ products: Compared[] }>(`/api/v1/products/${encodeURIComponent(slug)}/compare${engineId ? `?engine=${encodeURIComponent(engineId)}` : ''}`, { signal }).then((r) => r.products),
+
+  /**
+   * The part as the list that was tapped showed it, for the page to open on:
+   * its picture, name, price and verdict are there from the first frame, and
+   * the shop's answer replaces them when it comes. Only for the car the list
+   * was judged against. The basket is priced by the shop, never from this.
+   */
+  glimpse: (slug: string, engineId: string | undefined): Product | null => {
+    const was = seen.get(slug);
+    return was && was.engineId === engineId ? was.product : null;
+  },
+
+  /** Start loading a product page on press-in (see bySlug), and keep what the list says of it. Errors are left to the page. */
+  prefetch: (product: Product, engineId: string | undefined) => {
+    const { slug } = product;
+    seen.delete(slug);
+    seen.set(slug, { product, engineId });
+    if (seen.size > SEEN_MAX) seen.delete(seen.keys().next().value!);
     const key = `${slug}|${engineId ?? ''}`;
     const early = prefetched.get(key);
     if (early && Date.now() - early.at < PREFETCH_MS) return;

@@ -1,17 +1,19 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { GestureDetector, GestureHandlerRootView, usePinchGesture } from 'react-native-gesture-handler';
+import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ProductDetail } from '@/api/product';
 import { PartImage } from '@/components/ui/part-image';
+import { PhotoViewer } from '@/components/ui/photo-viewer';
 import { Text } from '@/components/ui/text';
 import { Veil } from '@/components/ui/veil';
 import { ZOOMS, ZoomTo } from '@/components/ui/zoom';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
@@ -19,17 +21,24 @@ import { Spring } from '@/lib/motion';
 
 /** The header the page runs under, below the clock: UIKit's bar, Material's, and the browser's. */
 const HEADER = Platform.select({ ios: 44, android: 56, default: 64 });
-/** The car's line, the part's own room, and what the sheet takes of it. */
-const CAR = 68;
-const ROOM = 236;
+/**
+ * The car's line, the part's own room, and what the sheet takes of it. The
+ * room is what leaves the verdict against their car whole above the purchase
+ * bar when the page opens, on an iPhone of 844: it is the one answer the
+ * page cannot be bought from without.
+ */
+const CAR = 64;
+const ROOM = { tall: 196, short: 156 };
 export const OVERLAP = Radius.sheet;
 
 export function useStage() {
   const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
+  const room = screen.height < 740 ? ROOM.short : ROOM.tall;
   const top = insets.top + HEADER;
-  const height = top + CAR + ROOM + OVERLAP;
+  const height = top + CAR + room + OVERLAP;
   // The page has moved this far when its sheet meets the header.
-  return { top, height, met: height - OVERLAP - top };
+  return { top, room, height, met: height - OVERLAP - top };
 }
 
 /**
@@ -50,7 +59,7 @@ export function useStage() {
 export function ProductStage({ product, y, children }: { product: ProductDetail | null; y: SharedValue<number>; children: ReactNode }) {
   const { dark } = useTheme();
   const styles = useStyles();
-  const { top, height } = useStage();
+  const { top, room, height } = useStage();
   const photos = Boolean(product?.gallery.length);
 
   // Where the system brings the part here itself, it is already in its place.
@@ -62,10 +71,10 @@ export function ProductStage({ product, y, children }: { product: ProductDetail 
   const part = useAnimatedStyle(() => {
     const p = y.get();
     return {
-      opacity: Math.min(1, come.get() * 1.6) * interpolate(p, [ROOM * 0.35, ROOM * 1.15], [1, 0], Extrapolation.CLAMP),
+      opacity: Math.min(1, come.get() * 1.6) * interpolate(p, [room * 0.35, room * 1.15], [1, 0], Extrapolation.CLAMP),
       transform: [
         { translateY: p > 0 ? p * 0.42 : p * 0.5 },
-        { scale: (0.9 + come.get() * 0.1) * interpolate(p, [-240, 0, ROOM], [1.3, 1, 0.82], Extrapolation.CLAMP) },
+        { scale: (0.9 + come.get() * 0.1) * interpolate(p, [-240, 0, room], [1.3, 1, 0.82], Extrapolation.CLAMP) },
       ],
     };
   });
@@ -75,7 +84,7 @@ export function ProductStage({ product, y, children }: { product: ProductDetail 
       <Animated.View style={[styles.light, photos && !dark && styles.white, back]} pointerEvents="none" />
       <View style={[styles.column, { paddingTop: top + Spacing.one }]}>
         <View style={{ height: CAR - Spacing.one }}>{children}</View>
-        <Animated.View style={[styles.room, part]}>
+        <Animated.View style={[{ height: room }, part]}>
           <ZoomTo style={styles.target}>{product ? <Gallery product={product} /> : null}</ZoomTo>
         </Animated.View>
       </View>
@@ -121,39 +130,70 @@ export function ProductHeading({ product, y }: { product: ProductDetail; y: Shar
  * as a photo of this part.
  */
 function Gallery({ product }: { product: ProductDetail }) {
+  const { C } = useTheme();
   const styles = useStyles();
-  const { t } = useI18n();
+  const { t, rtl } = useI18n();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
-  const [zoomed, setZoomed] = useState<string | null>(null);
+  // The photo the whole screen is given to, and which one it opens on.
+  const [full, setFull] = useState<number | null>(null);
+  const strip = useRef<ScrollViewInstance>(null);
   const slide = Math.min(width, MaxContentWidth) - Spacing.three * 2;
+  const tall = useStage().room - Spacing.three;
+  // Two fingers on the photo mean closer: it is given the screen to be close in.
+  const open = () => setFull(index);
+  const pinch = usePinchGesture({
+    enabled: product.gallery.length > 0,
+    onActivate: () => {
+      runOnJS(open)();
+    },
+  });
 
   if (product.gallery.length === 0) {
     return (
-      <View style={styles.drawing} accessible accessibilityRole="image" accessibilityLabel={t('product.illustration', { family: product.family.name })}>
-        <PartImage slug={product.familySlug} size={ROOM - Spacing.two} tagIllustration />
+      <View style={styles.drawing} accessible accessibilityRole="image" accessibilityLabel={t('product.illustration', { family: product.family.name || product.name })}>
+        <PartImage slug={product.familySlug} size={tall + Spacing.two} tagIllustration />
       </View>
     );
   }
 
   return (
     <View>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / slide))}
-        // A ScrollView's own style must not carry alignItems/justifyContent —
-        // React Native throws on it (that crashed every product with photos).
-        style={[styles.photos, { width: slide }]}
+      <GestureHandlerRootView style={styles.plain}>
+        <GestureDetector gesture={pinch}>
+          <View style={{ width: slide }}>
+            <ScrollView
+              ref={strip}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / slide))}
+              // A ScrollView's own style must not carry alignItems/justifyContent —
+              // React Native throws on it (that crashed every product with photos).
+              style={[styles.photos, { width: slide, height: tall }]}
+            >
+              {product.gallery.map((src, i) => (
+                // Tap for the photo full screen — a part is chosen by its details.
+                <Pressable key={src} accessibilityRole="imagebutton" accessibilityLabel={product.name} onPress={() => setFull(i)}>
+                  <Image source={{ uri: `${API_BASE_URL}${src}` }} style={{ width: slide, height: tall }} contentFit="contain" transition={150} />
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
+      {/* That it can be made larger is said by a mark on it, not left to be found. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('product.zoomOpen')}
+        onPress={open}
+        style={({ pressed }) => [styles.larger, { top: tall - Tap.min }, rtl ? { left: 0 } : { right: 0 }, pressed && { opacity: 0.6 }]}
+        testID="photo-open"
       >
-        {product.gallery.map((src) => (
-          // Tap for the photo full screen — a part is chosen by its details.
-          <Pressable key={src} accessibilityRole="imagebutton" accessibilityLabel={product.name} onPress={() => setZoomed(src)}>
-            <Image source={{ uri: `${API_BASE_URL}${src}` }} style={{ width: slide, height: ROOM - Spacing.three }} contentFit="contain" transition={150} />
-          </Pressable>
-        ))}
-      </ScrollView>
+        <View style={styles.largerDisc}>
+          <Feather name="maximize-2" size={16} color={C.text} />
+        </View>
+      </Pressable>
       {product.gallery.length > 1 ? (
         <View style={styles.dots} accessible accessibilityLabel={`${index + 1} / ${product.gallery.length}`}>
           {product.gallery.map((src, i) => (
@@ -161,23 +201,19 @@ function Gallery({ product }: { product: ProductDetail }) {
           ))}
         </View>
       ) : null}
-      <Modal visible={zoomed !== null} transparent animationType="fade" onRequestClose={() => setZoomed(null)}>
-        <View style={styles.zoom}>
-          <ScrollView
-            maximumZoomScale={4}
-            minimumZoomScale={1}
-            centerContent
-            contentContainerStyle={styles.zoomContent}
-            showsHorizontalScrollIndicator={false}
-            showsVerticalScrollIndicator={false}
-          >
-            {zoomed ? <Image source={{ uri: `${API_BASE_URL}${zoomed}` }} style={{ width, height: width }} contentFit="contain" /> : null}
-          </ScrollView>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('product.zoomClose')} onPress={() => setZoomed(null)} hitSlop={12} style={styles.zoomClose}>
-            <Feather name="x" size={26} color={Brand.white} />
-          </Pressable>
-        </View>
-      </Modal>
+      {full !== null ? (
+        <PhotoViewer
+          photos={product.gallery.map((src) => `${API_BASE_URL}${src}`)}
+          start={full}
+          label={product.name}
+          onClose={(at) => {
+            // The page is left on the photo that was being looked at.
+            setFull(null);
+            setIndex(at);
+            strip.current?.scrollTo({ x: at * slide, animated: false });
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -195,17 +231,17 @@ const useStyles = themed(({ C }) => ({
   } as object,
   white: { backgroundColor: C.plate, backgroundImage: 'none' } as object,
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
-  room: { height: ROOM },
   target: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   drawing: { alignItems: 'center', justifyContent: 'center' },
-  photos: { height: ROOM - Spacing.three, borderRadius: Radius.card, backgroundColor: C.plate, overflow: 'hidden' },
+  photos: { borderRadius: Radius.card, backgroundColor: C.plate, overflow: 'hidden' },
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, paddingTop: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.switchOff },
   dotOn: { width: 18, backgroundColor: C.ink },
   heading: { alignItems: 'center', maxWidth: 190 },
   headingName: { fontSize: 12, lineHeight: 15, color: C.textMuted },
   headingPrice: { fontSize: 15, lineHeight: 20, color: C.text },
-  zoom: { flex: 1, backgroundColor: 'rgba(0,0,0,0.96)' },
-  zoomContent: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  zoomClose: { position: 'absolute', top: 48, right: 20, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  // Only the photos: a root of its own as large as the page would take every touch on it.
+  plain: { flexGrow: 0, flexShrink: 0 },
+  larger: { position: 'absolute', width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center' },
+  largerDisc: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.stageCard },
 }));

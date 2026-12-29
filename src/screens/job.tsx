@@ -19,7 +19,7 @@ import { StageDock, StageHead } from '@/components/ui/stage-head';
 import { Empty, Failed } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
-import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, Tap } from '@/constants/theme';
+import { Border, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, Tap } from '@/constants/theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
@@ -266,11 +266,11 @@ function Kind({ pick, car, inBasket, onTick, onOpen, onChoose, onAsk }: { pick: 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[product.brand, product.name, formatDT(product.price)].filter(Boolean).join(', ')}
-          onPressIn={() => productApi.prefetch(product.slug, engineId)}
+          onPressIn={() => productApi.prefetch(product, engineId)}
           onPress={() => onOpen(product)}
           style={({ pressed }) => [row, styles.part, pressed && { opacity: 0.7 }]}
         >
-          <View style={styles.thumb}>
+          <View style={[styles.thumb, product.imageUrl ? styles.photo : null]}>
             <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={product.imageUrl ? 60 : 52} />
           </View>
           <View style={styles.flex}>
@@ -365,7 +365,7 @@ function Choices({ pick, onClose, onChoose, onAll }: { pick: Pick | null; onClos
                 onPress={() => onChoose(product)}
                 style={({ pressed }) => [row, styles.choice, i > 0 && styles.rule, pressed && { backgroundColor: C.surface }]}
               >
-                <View style={styles.choiceThumb}>
+                <View style={[styles.choiceThumb, product.imageUrl ? styles.photo : null]}>
                   <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={42} />
                 </View>
                 <View style={styles.flex}>
@@ -435,6 +435,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   kind: { padding: Spacing.three, gap: 6 },
   top: { alignItems: 'flex-start', gap: Spacing.two },
   part: { flex: 1, minWidth: 0, gap: 12 },
+  photo: plate(C),
   thumb: { width: THUMB, height: THUMB, borderRadius: 14, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   thumbNone: { opacity: 0.5 },
   kindNone: { gap: 12 },
