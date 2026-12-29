@@ -158,6 +158,9 @@ npx expo start --web          # leave running in one terminal, with the website 
 npm run e2e                   # layout + journeys; or e2e:layout / e2e:journeys alone
 npm run e2e:staff             # the shop's own screens (/gestion), signed in as the seed admin
 npm run e2e:theme             # day and night: every word and icon readable, in every sheet
+npm run e2e:shopping          # jobs, search, a part's page, comparing, photos, the basket
+npm run e2e:text              # every shopper screen with the phone's text made larger
+npm run e2e:measure           # what a customer waits for and sees: numbers, no verdict
 
 npm ci --prefix tests/iphone  # once: its tools are a package of their own
 npm run test:iphone           # every page on an iPhone, iOS 26 and iOS 18; needs nothing running

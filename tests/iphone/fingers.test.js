@@ -4,6 +4,7 @@ import { act, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { complaints, measured, open, settle, tap, who, words } from './phone';
+import { useCart } from '../../src/store/cart';
 
 const nothingWrong = () => {
   expect(words()).not.toContain('Un problème est survenu');
@@ -25,6 +26,28 @@ test('a card opens its part, the part goes in the basket, the basket leads to th
   await tap(/^Commander/);
   expect(words()).toContain('Mode de livraison');
   expect(words()).toContain('Récapitulatif');
+  nothingWrong();
+});
+
+test('a job puts what is ticked in the basket, and a line taken out comes back', async () => {
+  // The app is the same one from test to test: its basket is emptied, as its storage is.
+  useCart.getState().clear();
+  await open('/travaux/vidange');
+  const ticked = screen.getAllByRole('checkbox', { checked: true }).length;
+  expect(ticked).toBeGreaterThan(0);
+  await tap(/^Ajouter au panier$/);
+  const inBasket = async () => JSON.parse(await AsyncStorage.getItem('apa-cart')).state.items.map((item) => item.sku);
+  const put = await inBasket();
+  expect(put).toHaveLength(ticked);
+
+  await act(async () => router.navigate('/panier'));
+  await settle();
+  // The bin at the end of a quantity of one: what a push of the finger does too.
+  await tap(/^Retirer$/, { which: 0 });
+  await settle();
+  expect(await inBasket()).toEqual(put.slice(1));
+  await tap(/^Annuler$/);
+  expect(await inBasket()).toEqual(put);
   nothingWrong();
 });
 

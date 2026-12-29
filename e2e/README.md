@@ -63,6 +63,24 @@ A missing precondition is a failure, not a skip. A check that cannot find what
 it measures says so and the run goes red; one that passed quietly because it
 measured nothing would be worse than having no check at all.
 
+## Finding, weighing, changing one's mind (`e2e/shopping.mjs`)
+
+The ways in (a job, a search, a search inside a family), the page that opens
+on what the list said while the shop is made to take two and a half seconds,
+the part that fits when this one does not, the comparison, a photo under two
+real touch points, a line of the basket pushed aside and taken back, and a
+list shown from memory while the shop is slow and has renamed a part. In
+Arabic, the header turned as the page is, and an address that is gone. `ONLY=`
+runs one of `jobs`, `searches`, `parts`, `photos`, `basket`, `arabic`.
+
+## Larger text (`e2e/big-text.mjs`)
+
+Opens every shopper screen as it is, then at 135 % and 180 %, and says only
+what the larger text did: a text cut that was whole, one out of the box that
+clips it, one over another. The app reads the browser's own text size as a
+phone's (`src/lib/text-size`). `SCALES=`, `LOCALES=`, `WIDTH=`, `ONLY=`, and
+`SHOTS=folder` for the pictures.
+
 ## The staff screens (`e2e/staff.mjs`)
 
 Signs in through "Espace boutique" with a wrong password first (the refusal

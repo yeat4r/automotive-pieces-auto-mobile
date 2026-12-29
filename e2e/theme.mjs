@@ -74,7 +74,7 @@ async function readable(theme) {
     return list.data.products[0].slug;
   });
   const engine = await page.evaluate(() => JSON.parse(localStorage.getItem('apa-vehicle')).state.active.engineId);
-  const routes = ['/', '/catalogue', '/garage', '/panier', '/compte', '/famille/filtres', `/produit/${first}`, '/pieces-compatibles', '/recherche', '/recherche?q=filtre', '/marque/bosch', `/garage/vehicule/${engine}`, '/garage/vehicules', '/aide', '/garage/ajouter', '/garage/ajouter/renault?makeName=Renault', '/garage/vin', '/compte/connexion', '/compte/apparence', '/garanties', '/demande', '/trouver', '/compte/retrouver', '/compte/widgets'];
+  const routes = ['/', '/catalogue', '/garage', '/panier', '/compte', '/famille/filtres', `/produit/${first}`, '/pieces-compatibles', '/recherche', '/recherche?q=filtre', '/recherche?q=vidange', '/recherche?q=xkqzw', '/recherche?family=freinage&familyName=Freinage&q=filtre', '/travaux/vidange', '/marque/bosch', `/garage/vehicule/${engine}`, '/garage/vehicules', '/aide', '/garage/ajouter', '/garage/ajouter/renault?makeName=Renault', '/garage/vin', '/compte/connexion', '/compte/apparence', '/garanties', '/demande', '/trouver', '/compte/retrouver', '/compte/widgets'];
   let measured = 0;
   const poor = [];
   const LANES = 3;

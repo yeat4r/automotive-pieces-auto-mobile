@@ -19,7 +19,8 @@ const misfit = all.find((p) => p.fitment === 'DOES_NOT_FIT')?.slug ?? fits;
 
 const ALL_ROUTES = [
   '/', '/catalogue', '/garage', '/panier', '/compte',
-  '/recherche', '/recherche?q=filtre', '/recherche?mode=reference',
+  '/recherche', '/recherche?q=filtre', '/recherche?q=vidange', '/recherche?q=xkqzw', '/recherche?mode=reference',
+  '/recherche?family=freinage&familyName=Freinage', '/recherche?family=freinage&familyName=Freinage&q=filtre', '/travaux/vidange',
   '/famille/freinage', '/famille/filtres', '/marque/bosch',
   `/produit/${fits}`, `/produit/${misfit}`, '/pieces-compatibles',
   '/garage/ajouter', '/garage/ajouter/bmw', '/garage/vin', '/garage/vehicules', `/garage/vehicule/${engine}`, '/trouver',

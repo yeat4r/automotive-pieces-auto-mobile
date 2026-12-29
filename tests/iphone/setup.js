@@ -38,6 +38,8 @@ jest.mock('expo-notifications', () => mockNotifications);
 
 const { Platform } = require('react-native');
 Object.defineProperty(Platform, 'Version', { configurable: true, get: () => global.IPHONE });
+// Liquid glass is asked of the phone, not of the number: jest-expo has it answer yes to both, and iOS 18 was tested with the bar of iOS 26.
+jest.mock('expo-glass-effect', () => ({ ...jest.requireActual('expo-glass-effect'), isLiquidGlassAvailable: () => parseInt(global.IPHONE, 10) >= 26 }));
 // The new architecture, as on every iPhone since Expo SDK 55: with it the system's own views are asked for (expo-router's zoom).
 global.RN$Bridgeless = true;
 global.RN$registerCallableModule = () => {};

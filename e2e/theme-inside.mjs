@@ -51,6 +51,20 @@ const press = (p, name) => p.getByRole('button', { name }).last().click();
 const word = (p, text) => p.getByText(text).last().click();
 /** What opens over a screen: where, then how. Each is read as it stands open. */
 const OVER = {
+  'other choices for a job': ['/travaux/vidange', (p) => p.locator('[data-testid^="others-"]').first().click()],
+  'parts side by side': [`/produit/${parts[0].slug}`, (p) => p.getByTestId('compare').last().scrollIntoViewIfNeeded()],
+  'a line pushed aside': [
+    '/panier',
+    async (p) => {
+      const box = await p.getByRole('button', { name: 'Un de plus' }).last().boundingBox();
+      const y = box.y - 34;
+      await p.mouse.move(300, y);
+      await p.mouse.down();
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(300 - i * 14, y); await p.waitForTimeout(16); }
+      await p.waitForTimeout(120);
+      await p.mouse.up();
+    },
+  ],
   'sort sheet': ['/famille/filtres?familyName=Filtres', (p) => press(p, /Trier/)],
   'language sheet': ['/compte', (p) => press(p, /^Langue/)],
   'car sheet': [`/produit/${parts[0].slug}`, (p) => word(p, 'Changer')],

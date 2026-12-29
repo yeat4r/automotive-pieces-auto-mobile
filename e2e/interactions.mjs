@@ -56,7 +56,7 @@ try {
 
   // ---- a family says which car it is for
   await go('/famille/filtres', 2500);
-  check((await page.getByTestId('family-car').textContent())?.includes('Pour votre BMW Série 1'), 'family: the car being shopped for, with its mark');
+  check((await page.getByTestId('family-car').textContent())?.replace(/\u00a0/g, ' ').includes('Pour votre BMW Série 1'), 'family: the car being shopped for, with its mark');
 
   // ---- product: the pinned bar
   await go(`/produit/${fitting[0].slug}`);

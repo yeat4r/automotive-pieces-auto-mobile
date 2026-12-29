@@ -13,11 +13,12 @@ const app = getMockContext('./src/app');
 export const settle = (ms = process.env.RECORD === '1' ? 900 : 450) => act(async () => void (await new Promise((done) => setTimeout(done, ms))));
 
 /** The app opened at a page, on a phone that knows this much. */
-export async function open(page, { welcomed = true, signedIn = true, car = true } = {}) {
+export async function open(page, { welcomed = true, signedIn = true, car = true, locale = null } = {}) {
   complaints.length = 0;
   keychain.clear();
   await AsyncStorage.clear();
   if (welcomed) await AsyncStorage.setItem('apa-onboarding', JSON.stringify({ state: { done: true }, version: 0 }));
+  if (locale) await AsyncStorage.setItem('apa-locale', locale);
   if (car) await AsyncStorage.setItem('apa-vehicle', JSON.stringify({ state: { vehicles: [who.car], active: who.car }, version: 0 }));
   if (signedIn) keychain.set('apa-account.session', 'customer').set('apa-staff.session', 'staff');
   await render(<ExpoRoot context={app} location={page} />);
@@ -31,6 +32,20 @@ export function words() {
   walk(screen.toJSON());
   // No-break spaces and the marks that keep a price left to right are not words.
   return found.join('|').replace(/\u00a0/g, ' ').replace(/[\u2066-\u2069]/g, '');
+}
+
+/** The pieces the phone draws itself (a header, the tab bar), by the name react-native-screens gives them. */
+export function pieces(named) {
+  const found = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) node.forEach(walk);
+    else if (node && typeof node === 'object') {
+      if (named.test(node.type)) found.push(node);
+      walk(node.children);
+    }
+  };
+  walk(screen.toJSON());
+  return found;
 }
 
 /** Tap what has that name: the topmost of them, or the one asked for. */

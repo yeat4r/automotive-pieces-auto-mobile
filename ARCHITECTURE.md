@@ -254,10 +254,8 @@ gauche, redémarrez l'app" under a screen that was in English. And on the web
 there is nothing to restart anyway: the browser re-lays-out the moment
 `direction` changes. It is a native-only question now.
 
-**Known gap.** The stack header's back arrow does not mirror under RTL on the
-web build, because react-navigation reads the same native flag that is always
-false there. On a real device with the flag set it mirrors. Not worked around,
-because the workaround would be a hand-drawn header.
+The header is not made of our rows. It is told the direction apart (§45,
+"Arabic, the header too").
 
 ---
 
@@ -2203,7 +2201,8 @@ system also mirrored the app (`forceRTL`, and `dir="rtl"` on the web), which
 stood every row the French way round again. The system's half is off
 (expo-localization in app.json, `I18nManager` in i18n/provider, `direction`
 on the web's body). A language switch needs no restart any more. The system
-headers and iOS 26's own tab bar therefore stay left-to-right in Arabic.
+headers and iOS 26's own tab bar stayed left-to-right in Arabic for a week
+(turned since: §45).
 
 **One live state per order.** `store/live-orders` keeps what the shop last
 said of each order; every screen that reads one tells it (`noteOrder`), the
@@ -2473,7 +2472,8 @@ refuses a list there.
 
 `npm run test:iphone` opens all 43 pages, and does the first tap, the
 purchase and a sheet, in Node, with iOS's own files and branches: once as
-iOS 26 (the system's tab bar and glass) and once as iOS 18 (ours). A page
+iOS 26 (the system's tab bar and glass) and once as iOS 18 (ours; until
+December 29 it was given the glass of iOS 26 too, and tested nothing more). A page
 passes when it shows the shop's answer and the app has complained of nothing,
 in red or in yellow.
 
@@ -2521,6 +2521,142 @@ build. The drawings do not.
 **In the app**
 
 - The mileage on the garage card is a button: one field (`ui/mileage-sheet`).
-- "Vus récemment" on Accueil, from two parts up. The phone keeps ids only
+- "Vus récemment", from two parts up. The phone keeps ids only
   (`store/recent-parts`); price, stock and verdict are asked for each time.
+  It was put on Accueil, which shows no parts (September 28): it is in the
+  search and in the empty basket since §45.
 - An order on its way shows its road and its day in "Mes commandes".
+
+## 45. Better than the apps it is compared with (December 29, 2026)
+
+The owner: "make the UI and UX better, search what's better, and beat apps".
+So first what the good ones are measured on, then what this app did badly.
+
+**What the research says.** Read through a search engine's excerpts, because
+the pages themselves refuse this machine: directions, not figures to quote.
+
+- Baymard, mobile apps 2026: few are even decent; most do not let a photo be
+  pinched; many suggest the same thing over and over
+  (baymard.com/research-articles/mobile-app-ux-trends).
+- Baymard, auto parts 2026: a car finder is common, comparing two parts is
+  not (baymard.com/blog/automotive-parts-ux-benchmark-2026).
+- NN/g: compare five at most, two at a time on a phone, headers in view,
+  differences shown (nngroup.com/articles/comparison-tables).
+- Reviews of the largest parts app complain above all that its garage says
+  yes to parts that do not fit. Here a "yes" is only ever the shop's.
+
+**Measured** (`npm run e2e:measure`, 390×844, 120 ms from the shop):
+
+| | before | after |
+| --- | --- | --- |
+| Parts whole on the first screen of a search | 1 | 5 |
+| From the tap on a part to its price on its page | 220 ms | 125 ms, and no longer than that on a slow shop |
+
+### Jobs: "Que voulez-vous faire ?"
+
+Somebody changing their oil needs three parts from two families. The website
+says which kinds of part a job takes (`lib/jobs` there, `/api/v1/catalogue/jobs`);
+the app says it in words and pictures (`lib/jobs` here). Accueil has a rail of
+them — ways in, no part and no price. A job's page (`screens/job`) is a list:
+for each kind the best the shop has **for this car**, the others in a sheet,
+one button for what is ticked.
+
+Ticked as it opens: only what the shop confirmed for the car and is not in
+the basket. "À vérifier" is on the list, for the customer to tick. One button
+that puts four parts in a basket must not put a guess among them.
+
+A job the app has no words for is left out. A job without two kinds of part on
+sale does not exist.
+
+### The search
+
+- **Parts first.** Rows on one card (`ui/result-row`), straight under the
+  field. The scope chips, the big switch and the suggestions card that stood
+  before them are one row of pills: "Compatibles" (only when it would leave
+  something out), families, makers.
+- The words typed are bold in each name (`lib/words` `matched`).
+- "vidange", "freins"… show the job as a card over the results.
+- **Close is not found.** What the shop's ranking calls fuzzy stands apart
+  under "Résultats approchants", after everything that was typed, even when
+  it fits the car.
+- **Inside a family**, from the glass on its page: `family=` on the shop's
+  search. Its pill takes it off. Nothing there: the whole shop's, said to be
+  the whole shop's.
+- Nothing at all: the shop, a photo, and six families to try.
+
+### A part's page
+
+- **It opens on what the list said** (`productApi.glimpse`): picture, name,
+  price, verdict, from the first frame, for the same car only. The shop's
+  answer replaces them. The basket is still priced by the shop. On an iPhone
+  the picture that grows into the page now has a picture to grow into.
+- Another car chosen on the page asks for the verdict only; the add button
+  pressed meanwhile waits for it.
+- **The verdict is whole above the purchase bar** as the page opens. On an
+  iPhone it was under it: the stage gave up 40 points (`product-stage` ROOM).
+- What can be done about the verdict is pills. A part that does not fit shows
+  the one that does (`fit-instead`).
+- **Photos** (`ui/photo-viewer`): pinch about the point between the fingers,
+  double tap, look round, turn, pull down to close; a cross and small photos
+  for whoever does none of that. The one before used
+  `ScrollView.maximumZoomScale`, which Android does not have.
+- **Comparer** (`ui/compare`): this part, pinned, beside up to three of its
+  kind (`/api/v1/products/[slug]/compare`). Price, fit, stock, position, and
+  what the shop has written about at least two of them (`lib/compare`). What
+  they all say alike is quiet. "Le moins cher" is said of one part or nobody.
+
+### The basket, and lists that are there
+
+- A line pushed aside is taken out (`ui/swipe-row`), the other way in Arabic.
+  "Annuler" puts it back where it was, and the whole basket after "Vider".
+  Messages stand above a page's own bar (`hooks/use-toast-above`).
+- **A list already seen is shown at once** for ten minutes while it is asked
+  for again behind it; if the shop's has changed, so does the screen
+  (`api/client` SHOWN_MS). A part's page and the basket are never from memory.
+- A family starts loading as the finger lands on it (`prefetchFamily`).
+- Requests are shared through `api/flights`: a screen that leaves no longer
+  takes the answer away from the one that came after it, which left that one
+  loading for ever.
+
+### Arabic, the header too
+
+A page's rows turn themselves (§5); its header is the phone's. The way back was
+on the right of a job's page and on the left of the part it opened. The phone
+is now told, once: expo-router's `LocaleProvider` round the root stack
+(`app/_layout`). It turns every header, the side a page comes in from and the
+edge it is pushed back from; `ios_from_left` on Android; `direction` for iOS
+26's own tab bar (`(tabs)/_layout`). Nothing is turned twice: the native
+switch for a whole app (`I18nManager`) stays off. The browser's header takes no
+direction, so its three parts are put in the other order (`stack-options`).
+
+A name in Latin letters that is cut to fit keeps its beginning
+(`lib/format` `reading`, in `ui/text`): on an Arabic page it lost its first
+word, not its last.
+
+### The top of a part's page
+
+The name that comes into the header had 190 points in the middle of the screen,
+and went on under the camera. It has what the way back and the buttons leave,
+beside the arrow, and gives way when the buttons open to say "Ajouté"
+(`ProductHeading`).
+
+### An address that is gone
+
+`app/+not-found`: an old link's page says so and leads to the catalogue. The
+router's own was in English, on black, with the list of every route of the app.
+
+### Larger text
+
+`ui/text` follows the phone's setting, small sizes the furthest
+(`lib/text-size` `growth`), and gives each text the lines it then needs: a
+`numberOfLines` is for the size it was designed at. `maxFontSizeMultiplier`
+holds one in a piece of fixed size; `grow` only caps it. Grids stand fewer to a
+row and the pay bars stack (`useTextScale`). In a browser the reader's own
+text size does the same, which is how `npm run e2e:text` tests it.
+
+### Tests
+
+`npm run e2e:shopping` drives all of the above; `e2e:text` opens every
+shopper screen at 135 % and 180 % and says what is cut, out of its box or over
+something else. `tests/iphone/arabic.test.js` asks the iPhone's header and tab
+bar which way they were told to read.
