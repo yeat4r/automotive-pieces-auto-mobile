@@ -26,6 +26,7 @@ import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
+import { useToastAbove } from '@/hooks/use-toast-above';
 import { shortCarName } from '@/lib/car-name';
 import { fitState } from '@/lib/fit';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
@@ -259,6 +260,8 @@ function ProductBody({
     else fly(fallback);
   };
 
+  const [barTall, setBarTall] = useState(0);
+  useToastAbove(barTall);
   const buyable = product.availability !== 'UNAVAILABLE';
   // The quantity and the button side by side, the button on one line: the
   // whole phrase where it fits (with its icon where there is room for it),
@@ -628,7 +631,7 @@ function ProductBody({
         </View>
       </Animated.ScrollView>
 
-      <View style={[styles.bar, { paddingBottom: bottom + Spacing.three }]}>
+      <View onLayout={(e) => setBarTall(Math.round(e.nativeEvent.layout.height))} style={[styles.bar, { paddingBottom: bottom + Spacing.three }]}>
         <View style={[styles.barInner, row]}>
           {!buyable ? (
             <Button label={t('stock.unavailable')} onPress={() => undefined} disabled style={styles.flex} />

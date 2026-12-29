@@ -122,6 +122,7 @@ export default function CatalogueScreen() {
                       key={f.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                      onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
                       onPress={() => open(f)}
                       style={[styles.cell, { width: `${100 / columns}%` }]}
                       scaleTo={0.94}

@@ -74,6 +74,8 @@ export type EventName =
   | 'fitment_question_sent'
   /** The delivery step done (governorate, method). */
   | 'delivery_details_submitted'
+  /** Taken out of the basket and put back with "Annuler". */
+  | 'cart_restored'
   /** A job's page opened, and its parts put in the basket together (job, parts). */
   | 'job_viewed'
   | 'job_added'

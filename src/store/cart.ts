@@ -51,6 +51,8 @@ type CartState = {
   add: (product: Pick<Product, 'id' | 'slug' | 'name' | 'sku' | 'brand' | 'familySlug' | 'imageUrl'>, qty?: number) => boolean;
   setQty: (productId: string, qty: number) => void;
   remove: (productId: string) => void;
+  /** "Annuler": what was just taken out goes back where it was. One added again since is left as it is. */
+  restore: (taken: CartItem[], at?: number) => void;
   clear: () => void;
 };
 
@@ -115,6 +117,13 @@ export const useCart = create<CartState>()(
       remove: (productId) => {
         track('remove_from_cart', { productId });
         set({ items: get().items.filter((i) => i.productId !== productId) });
+      },
+
+      restore: (taken, at = get().items.length) => {
+        const items = get().items;
+        const back = taken.filter((t) => !items.some((i) => i.productId === t.productId));
+        for (const { productId, qty } of back) track('cart_restored', { productId, qty });
+        set({ items: [...items.slice(0, at), ...back, ...items.slice(at)].slice(0, MAX_LINES) });
       },
 
       clear: () => set({ items: [], promoCode: null, promoDropped: null }),

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import type { Family } from '@/api/catalogue';
+import { productsApi, type Family } from '@/api/catalogue';
 import { searchApi } from '@/api/search';
 import { FamilyName } from '@/components/ui/family-name';
 import { Group } from '@/components/ui/group';
@@ -18,6 +18,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { useGarage } from '@/store/garage';
 import { useRecentSearches } from '@/store/recent-searches';
 
 /**
@@ -35,6 +36,7 @@ export function SearchIdle({ reference, family, families, onSearch }: { referenc
   const { width } = useWindowDimensions();
   const tabBarSpace = useTabBarSpace();
   const recents = useRecentSearches();
+  const engineId = useGarage((s) => s.active?.engineId);
   const loadPopular = useCallback((signal: AbortSignal) => searchApi.popular(signal), []);
   const popular = useResource(loadPopular);
   const others = popular.status === 'loaded' ? popular.data.filter((q) => !recents.queries.includes(q)) : [];
@@ -121,6 +123,7 @@ export function SearchIdle({ reference, family, families, onSearch }: { referenc
                 key={f.id}
                 accessibilityRole="button"
                 accessibilityLabel={f.name}
+                onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
                 onPress={() => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } })}
                 style={[row, styles.family]}
                 pressedStyle={{ backgroundColor: C.surfacePressed }}

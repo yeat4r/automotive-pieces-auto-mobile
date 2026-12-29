@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 
-import { clearCache, onStaticChanged } from './client';
+import { clearCache, onChangedBehind } from './client';
 
 /**
  * "The shop may have changed — read it again."
@@ -32,8 +32,8 @@ function watchForeground() {
 
 export function onRefresh(listener: Listener) {
   watchForeground();
-  // A day-old answer refreshed behind a screen, and different: show it now.
-  onStaticChanged(() => void refreshAll({ hard: false }));
+  // Something shown from memory was asked for again behind the screen, and is different: show it now.
+  onChangedBehind(() => void refreshAll({ hard: false }));
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

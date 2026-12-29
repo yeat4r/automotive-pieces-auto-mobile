@@ -24,8 +24,7 @@ const WITH_ACTION_MS = 5000;
  * carries the "it worked".
  *
  * It sits above the tab bar's height whether or not the current screen has
- * one, which also clears a screen's own sticky button bar — the two are the
- * same height by design.
+ * one, and above the page's own bar where that is taller (hooks/use-toast-above).
  *
  * Announced to the screen reader, because a toast is otherwise invisible to
  * someone who cannot see it slide in; and it does not steal focus, because a
@@ -36,6 +35,7 @@ export function ToastHost() {
   const styles = useStyles();
   const toast = useToast((s) => s.toast);
   const hide = useToast((s) => s.hide);
+  const above = useToast((s) => s.above);
   const insets = useSafeAreaInsets();
   const { rtl } = useI18n();
 
@@ -49,7 +49,7 @@ export function ToastHost() {
   if (!toast) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { bottom: (SYSTEM_TAB_BAR ? insets.bottom + TabBarHeight : tabBarFootprint(insets.bottom)) + Spacing.two }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { bottom: Math.max(above, SYSTEM_TAB_BAR ? insets.bottom + TabBarHeight : tabBarFootprint(insets.bottom)) + Spacing.two }]}>
       <Animated.View
         key={toast.id}
         entering={FadeInDown.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}

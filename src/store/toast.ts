@@ -18,6 +18,8 @@ export type Toast = {
 
 type ToastState = {
   toast: Toast | null;
+  /** How tall the bar at the foot of the page in front is; 0 without one (hooks/use-toast-above). */
+  above: number;
   show: (toast: Omit<Toast, 'id'>) => void;
   hide: (id?: number) => void;
 };
@@ -26,6 +28,7 @@ let next = 1;
 
 export const useToast = create<ToastState>()((set, get) => ({
   toast: null,
+  above: 0,
   show: (toast) => set({ toast: { ...toast, id: next++ } }),
   // Only the toast that asked to be hidden: a timer from an old toast must
   // not dismiss the one that replaced it.

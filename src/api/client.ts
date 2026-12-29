@@ -3,6 +3,7 @@ import { getRandomBytes } from 'expo-crypto';
 
 import { API_BASE_URL, REQUEST_TIMEOUT_MS } from '@/constants/config';
 
+import { createFlights } from './flights';
 import { retryAfterSeconds, retryDelay } from './retry';
 
 /**
@@ -237,9 +238,14 @@ export function newIdempotencyKey() {
  * should not re-fetch all three, and on a workshop's connection that
  * difference is the whole feel of the screen. But the shop changes under
  * the app — a price, a promotion, a family's picture — so an answer is
- * trusted for MAX_AGE_MS and then asked again. The first version kept
+ * trusted for MAX_AGE_MS. After that, and up to SHOWN_MS, a list already seen
+ * is shown at once while it is asked for again, and the screen changes by
+ * itself if the shop's has; older, it is waited for. The first version kept
  * answers until the app was closed, and a customer saw last week's
  * promotion until they force-quit.
+ *
+ * What is bought on is never one of these: a part's own page and the basket
+ * are always asked for fresh (api/product, api/orders).
  *
  * In memory only, and deliberately. A garage picker that works offline would
  * need the vehicle tables on disk, kept in step with a shop that can add a
@@ -247,8 +253,11 @@ export function newIdempotencyKey() {
  * confidently offering a car it can no longer sell parts for. Not in v1.
  */
 const MAX_AGE_MS = 30_000;
+const SHOWN_MS = 10 * 60_000;
+/** More answers than a visit goes back to; past it, the oldest are let go. */
+const KEPT = 150;
 const cache = new Map<string, { data: unknown; at: number; fromDisk?: boolean }>();
-const inFlight = new Map<string, Promise<unknown>>();
+const flights = createFlights();
 
 /**
  * The shop's furniture — families, parts makers, its settings and its
@@ -280,33 +289,39 @@ function persistStatic() {
 }
 
 /**
- * Rung when a background re-read of the shop's furniture brings something
- * different from what screens were shown (a new WhatsApp number, a new
- * banner): api/refresh then re-reads every mounted screen — from this
- * cache, so it costs no request — and the change shows at once instead of
- * on the next visit.
+ * Rung when something re-read behind a screen comes back different from what
+ * the screen was shown (a new WhatsApp number, a price changed in a list):
+ * api/refresh then re-reads every mounted screen — from this cache, so it
+ * costs no request — and the change shows at once instead of on the next
+ * visit.
  */
-let staticChanged: () => void = () => undefined;
-export function onStaticChanged(listener: () => void) {
-  staticChanged = listener;
+let changed: () => void = () => undefined;
+export function onChangedBehind(listener: () => void) {
+  changed = listener;
 }
 
-function fetchInto<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const before = cache.get(path);
-  const pending = withRetries<T>(path, { signal })
+function keep(path: string, data: unknown) {
+  // Put back at the end, so that the first ones are the oldest.
+  cache.delete(path);
+  cache.set(path, { data, at: Date.now() });
+  if (isStatic(path)) persistStatic();
+  for (const old of cache.keys()) {
+    if (cache.size <= KEPT) break;
+    if (!isStatic(old)) cache.delete(old);
+  }
+}
+
+/** Asked for behind the screen that is already showing the last answer. No signal: the screen may be gone by the time it lands. */
+function rereadBehind(path: string, shown: unknown) {
+  if (flights.has(path)) return;
+  flights
+    .ask(path, (signal) => withRetries<unknown>(path, { signal }))
     .then((data) => {
-      cache.set(path, { data, at: Date.now() });
-      if (isStatic(path)) {
-        persistStatic();
-        if (before && JSON.stringify(before.data) !== JSON.stringify(data)) staticChanged();
-      }
-      return data;
+      keep(path, data);
+      if (JSON.stringify(shown) !== JSON.stringify(data)) changed();
     })
-    .finally(() => {
-      inFlight.delete(path);
-    });
-  inFlight.set(path, pending);
-  return pending;
+    // The last answer stays; the next visit asks again.
+    .catch(() => undefined);
 }
 
 export async function get<T>(path: string, options?: { signal?: AbortSignal; fresh?: boolean }): Promise<T> {
@@ -321,21 +336,22 @@ export async function get<T>(path: string, options?: { signal?: AbortSignal; fre
     // An answer from a previous launch is always re-read behind the screen,
     // however young: the shop may have changed it in between.
     if (age < MAX_AGE_MS && !hit.fromDisk) return hit.data as T;
-    if (fixed && age < STATIC_MAX_AGE_MS) {
-      // Stale but usable: answer now, refresh behind it. No signal — the
-      // screen that asked may be gone by the time the answer lands.
-      if (!inFlight.has(path)) void fetchInto<T>(path).catch(() => undefined);
+    if (age < (fixed ? STATIC_MAX_AGE_MS : SHOWN_MS)) {
+      rereadBehind(path, hit.data);
       return hit.data as T;
     }
   }
 
-  // Two screens asking for the same thing at once make one request. This
-  // happens for real: a fast tap through the picker mounts the next screen
-  // while the previous one is still settling.
-  const existing = inFlight.get(path);
-  if (existing && !options?.fresh) return existing as Promise<T>;
-
-  return fetchInto<T>(path, options?.signal);
+  return flights.ask<T>(
+    path,
+    async (signal) => {
+      const data = await withRetries<T>(path, { signal });
+      keep(path, data);
+      return data;
+    },
+    options?.signal,
+    options?.fresh,
+  );
 }
 
 /**

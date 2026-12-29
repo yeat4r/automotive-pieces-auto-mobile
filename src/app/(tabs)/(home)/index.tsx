@@ -8,7 +8,7 @@ import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnim
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { catalogueApi, type Family } from '@/api/catalogue';
+import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
 import { Arrive, useArrival } from '@/components/arrive';
 import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
@@ -282,6 +282,7 @@ export default function HomeScreen() {
                     key={f.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                    onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
                     onPress={() => openFamily(f)}
                     style={styles.cat}
                     scaleTo={0.94}

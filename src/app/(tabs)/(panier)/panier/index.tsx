@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
@@ -16,7 +17,9 @@ import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
 import { ProductTile } from '@/components/ui/product-tile';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Loading } from '@/components/ui/states';
+import { RecentParts } from '@/components/ui/recent-parts';
 import { StickyBar } from '@/components/ui/sticky-bar';
+import { closeSwiped, SwipeRow } from '@/components/ui/swipe-row';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
 import { Brand, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
@@ -30,13 +33,14 @@ import { useI18n } from '@/i18n/provider';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
 import { EmptyBasketArt } from '@/illustrations/empty-art';
-import { catalogueApi } from '@/api/catalogue';
+import { catalogueApi, productsApi } from '@/api/catalogue';
 import { PressScale } from '@/components/ui/press-scale';
 import { useResource } from '@/hooks/use-resource';
 import { useAccount } from '@/store/account';
 import { useGarage } from '@/store/garage';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useShopSettings } from '@/hooks/use-shop-settings';
+import { useToast } from '@/store/toast';
 
 /**
  * Panier.
@@ -52,6 +56,9 @@ import { useShopSettings } from '@/hooks/use-shop-settings';
  * Silently dropping it would leave a customer wondering where their brake
  * pads went.
  *
+ * What the customer takes out can be put back: a line, pushed aside or with
+ * its bin, and the whole basket, are both answered with "Annuler".
+ *
  * The free-delivery line is a real threshold from the shop's settings and a
  * real difference. It is information, never a countdown.
  */
@@ -65,6 +72,9 @@ export default function CartScreen() {
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
   const clear = useCart((s) => s.clear);
+  const restore = useCart((s) => s.restore);
+  const setPromoCode = useCart((s) => s.setPromoCode);
+  const toast = useToast((s) => s.show);
   const { state, retry, hydrated } = useCartQuote();
   const quote = quoteOf(state);
   const lines = items.length;
@@ -94,10 +104,17 @@ export default function CartScreen() {
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const signInFirst = guest && !phoneCode;
 
+  const takeOut = (item: CartItem) => {
+    const at = items.findIndex((i) => i.productId === item.productId);
+    remove(item.productId);
+    toast({ message: t('cart.removed'), tone: 'neutral', action: { label: t('cart.undo'), onPress: () => restore([item], at) } });
+  };
+
   return (
-    <View style={styles.root}>
+    <GestureHandlerRootView style={styles.root}>
       <FlatList
         data={items}
+        onScrollBeginDrag={closeSwiped}
         keyExtractor={(i) => i.productId}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Rule}
@@ -125,7 +142,7 @@ export default function CartScreen() {
             line={lineFor(item.productId)}
             stale={stale}
             onQty={(q) => setQty(item.productId, q)}
-            onRemove={() => remove(item.productId)}
+            onRemove={() => takeOut(item)}
             onOpen={item.slug ? () => router.push({ pathname: '/produit/[slug]', params: { slug: item.slug as string } }) : undefined}
           />
         )}
@@ -225,12 +242,25 @@ export default function CartScreen() {
           tone="danger"
           onPress={() => {
             track('cart_cleared', { lines });
+            const all = items;
+            const code = useCart.getState().promoCode;
             clear();
             setClearing(false);
+            toast({
+              message: t('cart.cleared'),
+              tone: 'neutral',
+              action: {
+                label: t('cart.undo'),
+                onPress: () => {
+                  restore(all);
+                  setPromoCode(code);
+                },
+              },
+            });
           }}
         />
       </BottomSheet>
-    </View>
+    </GestureHandlerRootView>
   );
 }
 
@@ -314,58 +344,60 @@ function Line({
 
   return (
     <Animated.View style={closing}>
-      <View style={[styles.line, row, problem && styles.lineProblem]} onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}>
-        <Pressable
-          accessibilityRole={onOpen ? 'button' : undefined}
-          accessibilityLabel={name}
-          disabled={!onOpen}
-          onPress={onOpen}
-          style={({ pressed }) => [styles.art, image ? styles.artPhoto : null, pressed && styles.pressed]}
-        >
-          {image ? (
-            <Image source={{ uri: `${API_BASE_URL}${image}` }} style={styles.photo} contentFit="contain" />
-          ) : family ? (
-            <PartImage slug={family} size={60} />
-          ) : (
-            <Feather name="package" size={IconSize.large} color={C.textMuted} />
-          )}
-        </Pressable>
+      <SwipeRow label={t('common.remove')} onAction={takeOut}>
+        <View style={[styles.line, row, problem && styles.lineProblem]} onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))}>
+          <Pressable
+            accessibilityRole={onOpen ? 'button' : undefined}
+            accessibilityLabel={name}
+            disabled={!onOpen}
+            onPress={onOpen}
+            style={({ pressed }) => [styles.art, image ? styles.artPhoto : null, pressed && styles.pressed]}
+          >
+            {image ? (
+              <Image source={{ uri: `${API_BASE_URL}${image}` }} style={styles.photo} contentFit="contain" />
+            ) : family ? (
+              <PartImage slug={family} size={60} />
+            ) : (
+              <Feather name="package" size={IconSize.large} color={C.textMuted} />
+            )}
+          </Pressable>
 
-        <View style={styles.lineText}>
-          <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
-            {name}
-          </Text>
-          {fit ? (
-            <View style={[row, styles.fitLine]}>
-              <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
-              <Text variant="hint" tone={C[FIT_LOOK[fit].tone]} numberOfLines={1}>
-                {t(FIT_LOOK[fit].short)}
-              </Text>
-            </View>
-          ) : null}
-          {line?.backorder && !problem ? (
-            <Text variant="hint" tone={C.cautionText} style={start}>
-              {t('cart.backorder')}
+          <View style={styles.lineText}>
+            <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
+              {name}
             </Text>
-          ) : null}
-          {problem ? (
-            <>
-              <Text variant="hint" tone={C.danger} style={start}>
-                {problem}
-              </Text>
-              <Button label={t('common.remove')} variant="secondary" onPress={takeOut} style={styles.takeOut} />
-            </>
-          ) : (
-            // The name has the line above to itself; what it costs and how many share this one.
-            <View style={[row, styles.lineFoot]}>
-              <View style={[styles.flexText, stale && styles.staleText]}>
-                <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
+            {fit ? (
+              <View style={[row, styles.fitLine]}>
+                <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
+                <Text variant="hint" tone={C[FIT_LOOK[fit].tone]} numberOfLines={1}>
+                  {t(FIT_LOOK[fit].short)}
+                </Text>
               </View>
-              <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
-            </View>
-          )}
+            ) : null}
+            {line?.backorder && !problem ? (
+              <Text variant="hint" tone={C.cautionText} style={start}>
+                {t('cart.backorder')}
+              </Text>
+            ) : null}
+            {problem ? (
+              <>
+                <Text variant="hint" tone={C.danger} style={start}>
+                  {problem}
+                </Text>
+                <Button label={t('common.remove')} variant="secondary" onPress={takeOut} style={styles.takeOut} />
+              </>
+            ) : (
+              // The name has the line above to itself; what it costs and how many share this one.
+              <View style={[row, styles.lineFoot]}>
+                <View style={[styles.flexText, stale && styles.staleText]}>
+                  <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
+                </View>
+                <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
+              </View>
+            )}
+          </View>
         </View>
-      </View>
+      </SwipeRow>
     </Animated.View>
   );
 }
@@ -475,6 +507,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
                   key={f.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                  onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
                   onPress={() => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } })}
                   style={styles.startCell}
                   scaleTo={0.94}
@@ -488,6 +521,9 @@ function EmptyCart({ bottom }: { bottom: number }) {
             </View>
           </View>
         ) : null}
+      </View>
+      <View style={styles.seen}>
+        <RecentParts />
       </View>
     </ScrollView>
   );
@@ -536,6 +572,7 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   goText: { fontSize: 17, lineHeight: 22, color: C.onAccent },
   emptyRoot: { flex: 1, backgroundColor: C.background },
   emptyScroll: { paddingTop: Spacing.three },
+  seen: { paddingTop: Spacing.four },
   emptyColumn: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.four },
   emptyHero: { alignItems: 'center', gap: Spacing.two },
   emptyTitle: { fontSize: 22, lineHeight: 28, color: C.text, textAlign: 'center', marginTop: Spacing.two },

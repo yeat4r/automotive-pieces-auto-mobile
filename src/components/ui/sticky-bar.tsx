@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
+import { useToastAbove } from '@/hooks/use-toast-above';
 import { tabBarFootprint } from '@/components/tab-bar';
 
 /**
@@ -27,10 +29,12 @@ export function StickyBar({
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const [height, setHeight] = useState(0);
+  useToastAbove(height);
   return (
     // In the tabs the bar floats over the screen's end (components/tab-bar):
     // this one runs on under it, so its buttons sit just above the glass.
-    <View style={[styles.bar, { paddingBottom: (inTabs ? tabBarFootprint(insets.bottom) : insets.bottom) + Spacing.three }, style]}>
+    <View onLayout={(e) => setHeight(Math.round(e.nativeEvent.layout.height))} style={[styles.bar, { paddingBottom: (inTabs ? tabBarFootprint(insets.bottom) : insets.bottom) + Spacing.three }, style]}>
       <View style={styles.inner}>{children}</View>
     </View>
   );

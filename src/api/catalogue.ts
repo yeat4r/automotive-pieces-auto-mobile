@@ -198,6 +198,11 @@ export const productsApi = {
     return get<ProductPage>(`/api/v1/catalogue/products?${params.toString()}`, { signal });
   },
 
+  /** A family's first page, asked for as the finger lands on its tile: the page opens on it (api/client keeps it). */
+  prefetchFamily: (familySlug: string, engineId: string | undefined) => {
+    productsApi.inFamily(familySlug, { engineId }).catch(() => undefined);
+  },
+
   inFamily: (
     familySlug: string,
     options: {
