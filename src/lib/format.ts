@@ -47,6 +47,15 @@ export function ltr(text: string): string {
   return `${LRI}${text}${PDI}`;
 }
 
+/**
+ * Which way a text on an Arabic page is read: a name in Latin letters, the
+ * shop's own for its parts, reads its own way there too. It is only seen when
+ * the name is cut to fit: read the Arabic way, "Filtre à huile FEBI 26845"
+ * lost its first word and not its last.
+ */
+export const reading = (text: string): 'ltr' | 'rtl' =>
+  /^[\u2066\u2068]?[A-Za-zÀ-ɏ]/.test(text) && !/[\u0590-\u08FF]/.test(text) ? 'ltr' : 'rtl';
+
 /** An editable amount, as typed in a staff field: "89,000", no grouping. */
 export function amountText(value: number): string {
   return value.toFixed(3).replace('.', ',');

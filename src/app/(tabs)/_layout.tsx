@@ -94,6 +94,8 @@ function SystemTabs() {
       tintColor={C.text}
       // White figures on the shop's red: iOS sets a badge's text in white, and white on gold would not read.
       badgeBackgroundColor={Brand.red600}
+      // Accueil on the right in Arabic, as in the drawn bar and in every Arabic app of the phone.
+      unstable_nativeProps={{ direction: rtl ? 'rtl' : 'ltr' }}
       labelStyle={{
         default: { color: C.text, fontFamily: familyFor('bodyMedium', rtl), fontSize: 11 },
         selected: { color: C.text, fontFamily: familyFor('display', rtl), fontSize: 11 },

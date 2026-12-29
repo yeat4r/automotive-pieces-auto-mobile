@@ -24,18 +24,12 @@ import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { useRecentSearches } from '@/store/recent-searches';
 import { SearchIdle } from './search-idle';
-import { SearchNone, SearchResults, SearchWaiting } from './search-results';
+import { SearchNone, SearchResults, SearchWaiting, TAKE, type Answer } from './search-results';
 
 /** Long enough that a steady typist does not fire a request per letter. */
 const DEBOUNCE_MS = 180;
 /** An answer slower than this shows that it is on its way; a quick one would only flicker. */
 const SLOW_MS = 450;
-/** More parts than anybody reads down, and one screen's work for the shop. */
-export const TAKE = 30;
-
-/** `outside`: the family being searched holds nothing for it, and these are the whole shop's. */
-export type Answer = { data: SearchResult; outside: boolean };
-
 type State =
   | { status: 'idle' }
   | { status: 'loading'; previous: Answer | null }

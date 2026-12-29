@@ -29,7 +29,12 @@ import { shortCarName } from '@/lib/car-name';
 import { isJob, JOB_LOOKS } from '@/lib/jobs';
 import { track } from '@/services/analytics';
 import { useGarage, vehicleLabel } from '@/store/garage';
-import { TAKE, type Answer } from './search';
+
+/** More parts than anybody reads down, and one screen's work for the shop. */
+export const TAKE = 30;
+
+/** `outside`: the family being searched holds nothing for it, and these are the whole shop's. */
+export type Answer = { data: SearchResult; outside: boolean };
 
 type Found = SearchResult['products'][number];
 

@@ -53,6 +53,9 @@ import { OVERLAP, ProductHeading, ProductStage, ProductVeil, useStage } from './
 /** iOS 26 and later: the header's buttons are the system's own, in liquid glass (SystemIsland). */
 const SYSTEM_GLASS = SYSTEM_TAB_BAR;
 
+/** How wide those buttons are at rest. The drawn ones open after an add, and say so (`onWidth`). */
+const ISLAND = SYSTEM_GLASS ? 152 : 137;
+
 /**
  * Fiche produit.
  *
@@ -86,6 +89,7 @@ export default function ProductScreen() {
 
   // How far the page has gone, for all that moves with it: the stage, the header's veil, the name in it.
   const y = useSharedValue(0);
+  const [island, setIsland] = useState(ISLAND);
 
   const load = useCallback((signal: AbortSignal) => productApi.bySlug(slug, engineId, signal), [slug, engineId]);
   const product = useResource(load);
@@ -124,10 +128,10 @@ export default function ProductScreen() {
           // The page runs under it: the part's studio light goes up to the clock.
           headerTransparent: true,
           headerStyle: { backgroundColor: 'transparent' },
-          headerTitleAlign: 'center',
+          headerTitleAlign: 'left',
           headerBackground: () => <ProductVeil y={y} />,
-          headerTitle: () => (shown ? <ProductHeading product={shown} y={y} /> : null),
-          headerRight: SYSTEM_GLASS ? undefined : () => (shown ? <DrawnIsland product={shown} /> : null),
+          headerTitle: () => (shown ? <ProductHeading product={shown} y={y} buttons={island + Spacing.two * 2} /> : null),
+          headerRight: SYSTEM_GLASS ? undefined : () => (shown ? <DrawnIsland product={shown} onWidth={setIsland} /> : null),
         }}
       />
       {SYSTEM_GLASS && shown ? <SystemIsland product={shown} /> : null}
@@ -409,11 +413,9 @@ function ProductBody({
                     {formatDT(product.compareAtPrice)}
                   </Text>
                   {/* The shop's own reference price, never an invented "was". */}
-                  <View style={styles.save}>
-                    <Text style={[styles.saveText, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                      {t('product.save', { amount: formatDT(product.compareAtPrice - product.price) })}
-                    </Text>
-                  </View>
+                  <Text style={[styles.saveText, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                    {t('product.save', { amount: formatDT(product.compareAtPrice - product.price) })}
+                  </Text>
                 </>
               ) : null}
             </View>
@@ -866,7 +868,7 @@ function SystemIsland({ product }: { product: ProductDetail }) {
  * an island is: after an add it opens to "✓ Ajouté" beside the basket for
  * two seconds and closes again.
  */
-function DrawnIsland({ product }: { product: ProductDetail }) {
+function DrawnIsland({ product, onWidth }: { product: ProductDetail; onWidth: (width: number) => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -875,7 +877,12 @@ function DrawnIsland({ product }: { product: ProductDetail }) {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <Animated.View layout={LinearTransition.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)} style={[styles.island, row]} testID="product-island">
+    <Animated.View
+      layout={LinearTransition.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}
+      onLayout={(e) => onWidth(Math.ceil(e.nativeEvent.layout.width))}
+      style={[styles.island, row]}
+      testID="product-island"
+    >
       <IslandButton
         accessibilityLabel={t('search.sendPhoto')}
         onPress={() => router.push({ pathname: '/demande', params: { photo: '1', sku: product.sku } })}
@@ -1298,7 +1305,6 @@ const useStyles = themed(({ C, dark, shadow, Elevation }) => ({
   fitList: { paddingTop: Spacing.one, paddingBottom: Spacing.two },
   noShrink: { flexShrink: 0 },
   shrink: { flexShrink: 1 },
-  save: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: Radius.pill, backgroundColor: C.successSurface },
   saveText: { fontSize: 13, lineHeight: 18, color: C.success },
   together: { gap: Spacing.two, paddingTop: Spacing.four },
   togetherTitle: { fontSize: 18, lineHeight: 24, color: C.text },

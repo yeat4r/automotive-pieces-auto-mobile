@@ -246,10 +246,11 @@ export function PhotoViewer({ photos, start, label, onClose }: { photos: string[
 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close} statusBarTranslucent>
-      <GestureHandlerRootView style={styles.root}>
+      {/* VoiceOver keeps to this page, and its own gesture for going back closes it. */}
+      <GestureHandlerRootView style={styles.root} accessibilityViewIsModal onAccessibilityEscape={close}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.ground, ground]} />
         <GestureDetector gesture={all}>
-          <Animated.View style={[StyleSheet.absoluteFill, stage]} accessibilityViewIsModal testID="photo-viewer">
+          <Animated.View style={[StyleSheet.absoluteFill, stage]} testID="photo-viewer">
             <Animated.View style={[styles.strip, { height }, row]}>
               {photos.map((uri, i) => (
                 <Slide

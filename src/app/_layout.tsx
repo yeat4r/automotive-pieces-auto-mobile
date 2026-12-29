@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
@@ -9,7 +9,7 @@ import { ToastHost } from '@/components/ui/toast';
 import { AddFlightHost } from '@/components/add-flight';
 import { useAppFonts } from '@/hooks/use-app-fonts';
 import { ThemeProvider, useTheme } from '@/hooks/use-theme';
-import { I18nProvider } from '@/i18n/provider';
+import { I18nProvider, useI18n } from '@/i18n/provider';
 import { catalogueApi } from '@/api/catalogue';
 import { promotionsApi } from '@/api/promotions';
 import { shopApi } from '@/api/shop';
@@ -122,6 +122,7 @@ function App() {
 function Shell({ launching }: { launching: boolean }) {
   const stackOptions = useStackOptions();
   const { dark } = useTheme();
+  const { rtl } = useI18n();
   return (
     <>
       {/* By day headers are white, as in the reference, so the clock is
@@ -130,11 +131,17 @@ function Shell({ launching }: { launching: boolean }) {
           wins: this one mounts after the launch screen's and would
           otherwise be on top. */}
       <StatusBar style={launching || dark ? 'light' : 'dark'} />
-      <Stack screenOptions={stackOptions}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* The staff screens bring their own stack and headers. */}
-        <Stack.Screen name="gestion" options={{ headerShown: false }} />
-      </Stack>
+      {/* The rows of a page turn themselves for Arabic; its header, and the
+          way a page comes in and is pushed back out, are the phone's, and it
+          is told here. Without it the way back was on the left of one Arabic
+          page and on the right of the next. */}
+      <LocaleProvider direction={rtl ? 'rtl' : 'ltr'}>
+        <Stack screenOptions={stackOptions}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          {/* The staff screens bring their own stack and headers. */}
+          <Stack.Screen name="gestion" options={{ headerShown: false }} />
+        </Stack>
+      </LocaleProvider>
       {/* Above every screen, so "Ajouté au panier" survives the navigation
           that follows it. */}
       <ToastHost />

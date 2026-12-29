@@ -38,6 +38,8 @@ export function SwipeRow({ label, onAction, children }: { label: string; onActio
   const styles = useStyles();
   const { rtl } = useI18n();
   const [open, setOpen] = useState(false);
+  // The button is there from the first push on: until then there is nothing beside the row.
+  const [pushed, setPushed] = useState(false);
   // How far it is pushed, towards the button: the same number whichever way that is.
   const aside = useSharedValue(0);
   const from = useSharedValue(0);
@@ -56,6 +58,7 @@ export function SwipeRow({ label, onAction, children }: { label: string; onActio
     [close],
   );
   const taken = useCallback(() => {
+    setPushed(true);
     if (closeOpen !== close) closeOpen?.();
     closeOpen = close;
   }, [close]);
@@ -99,16 +102,18 @@ export function SwipeRow({ label, onAction, children }: { label: string; onActio
 
   return (
     <View onLayout={(e) => wide.set(e.nativeEvent.layout.width)}>
-      <Animated.View style={[styles.action, rtl ? { left: 0 } : { right: 0 }, beside]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityElementsHidden={!open} importantForAccessibility={open ? 'yes' : 'no-hide-descendants'} disabled={!open} onPress={() => go()} style={styles.press} testID="swipe-action">
-          <Animated.View style={[styles.mark, mark]}>
-            <Feather name="trash-2" size={20} color={C.textInverse} />
-            <Text numberOfLines={1} style={[styles.word, { fontFamily: familyFor('bodySemi', rtl) }]}>
-              {label}
-            </Text>
-          </Animated.View>
-        </Pressable>
-      </Animated.View>
+      {pushed ? (
+        <Animated.View style={[styles.action, rtl ? { left: 0 } : { right: 0 }, beside]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={label} aria-hidden={!open} disabled={!open} onPress={() => go()} style={styles.press} testID="swipe-action">
+            <Animated.View style={[styles.mark, mark]}>
+              <Feather name="trash-2" size={20} color={C.textInverse} />
+              <Text numberOfLines={1} style={[styles.word, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                {label}
+              </Text>
+            </Animated.View>
+          </Pressable>
+        </Animated.View>
+      ) : null}
       {/* On the web the page still scrolls under a finger that goes up or down. */}
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View style={row}>

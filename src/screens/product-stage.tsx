@@ -18,6 +18,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
 import { Spring } from '@/lib/motion';
+import { HELD } from '@/lib/text-size';
 
 /** The header the page runs under, below the clock: UIKit's bar, Material's, and the browser's. */
 const HEADER = Platform.select({ ios: 44, android: 56, default: 64 });
@@ -103,21 +104,32 @@ export function ProductVeil({ y }: { y: SharedValue<number> }) {
   );
 }
 
-/** And in it, what one would scroll back up for: which part, and how much. */
-export function ProductHeading({ product, y }: { product: ProductDetail; y: SharedValue<number> }) {
+/** What the header keeps for the way back: UIKit's button and its margin, or the arrow of the other two. */
+const WAY_BACK = Platform.select({ ios: 68, default: 56 });
+
+/**
+ * And in it, what one would scroll back up for: which part, and how much.
+ *
+ * Its place is what the way back and the buttons (`buttons`, their width)
+ * leave between them. In the middle of the screen, as it was first, a name
+ * went on under the camera.
+ */
+export function ProductHeading({ product, y, buttons }: { product: ProductDetail; y: SharedValue<number>; buttons: number }) {
   const styles = useStyles();
   const { rtl } = useI18n();
+  const { width } = useWindowDimensions();
   const { met } = useStage();
+  const room = Math.min(width - WAY_BACK - buttons, 340);
   const shown = useAnimatedStyle(() => ({
     opacity: interpolate(y.get(), [met + 92, met + 128], [0, 1], Extrapolation.CLAMP),
     transform: [{ translateY: interpolate(y.get(), [met + 92, met + 128], [8, 0], Extrapolation.CLAMP) }],
   }));
   return (
-    <Animated.View pointerEvents="none" style={[styles.heading, shown]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Text numberOfLines={1} style={[styles.headingName, { fontFamily: familyFor('bodyMedium', rtl) }]}>
+    <Animated.View pointerEvents="none" style={[styles.heading, { maxWidth: room, alignItems: Platform.OS === 'ios' ? 'center' : rtl ? 'flex-end' : 'flex-start' }, shown]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="product-heading">
+      <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={[styles.headingName, { fontFamily: familyFor('bodyMedium', rtl) }]}>
         {product.name}
       </Text>
-      <Text numberOfLines={1} style={[styles.headingPrice, { fontFamily: familyFor('headingStrong', rtl) }]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={[styles.headingPrice, { fontFamily: familyFor('headingStrong', rtl) }]}>
         {formatDT(product.price)}
       </Text>
     </Animated.View>
@@ -237,7 +249,8 @@ const useStyles = themed(({ C }) => ({
   dots: { flexDirection: 'row', alignSelf: 'center', gap: 6, paddingTop: Spacing.two },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.switchOff },
   dotOn: { width: 18, backgroundColor: C.ink },
-  heading: { alignItems: 'center', maxWidth: 190 },
+  // Beside the arrow, whichever side it is on; in the middle of its place on the iPhone, whose bar centres it.
+  heading: { justifyContent: 'center' },
   headingName: { fontSize: 12, lineHeight: 15, color: C.textMuted },
   headingPrice: { fontSize: 15, lineHeight: 20, color: C.text },
   // Only the photos: a root of its own as large as the page would take every touch on it.

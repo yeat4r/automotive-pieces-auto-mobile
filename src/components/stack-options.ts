@@ -17,9 +17,17 @@ import { useI18n } from '@/i18n/provider';
  * Android gets the iPhone's manners, so the two builds are one app: titles
  * centred, and a page that slides in from the side over the one it came
  * from (react-native-screens' `ios_from_right`) instead of Material's fade
- * up from the bottom.
+ * up from the bottom. In Arabic it comes from the other side, where the way
+ * back is; the iPhone does that by itself (`LocaleProvider`, app/_layout).
  */
 const android = Platform.OS === 'android';
+
+/** The browser's header takes no direction: in Arabic its three parts are put in the other order. */
+const TURNED = {
+  headerLeftContainerStyle: { order: 3 },
+  headerTitleContainerStyle: { order: 2 },
+  headerRightContainerStyle: { order: 1, justifyContent: 'flex-start' },
+};
 
 export function useStackOptions() {
   const { C } = useTheme();
@@ -39,8 +47,9 @@ export function useStackOptions() {
       headerBackTitle: t('common.back'),
       contentStyle: { backgroundColor: C.background },
       ...(android
-        ? { headerTitleAlign: 'center' as const, animation: 'ios_from_right' as const }
+        ? { headerTitleAlign: 'center' as const, animation: rtl ? ('ios_from_left' as const) : ('ios_from_right' as const) }
         : {}),
+      ...(Platform.OS === 'web' && rtl ? TURNED : {}),
     }),
     [C, rtl, t],
   );
