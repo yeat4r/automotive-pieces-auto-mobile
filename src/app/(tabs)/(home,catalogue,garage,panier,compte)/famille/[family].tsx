@@ -1,25 +1,21 @@
-import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
-import { Dock, DOCK } from '@/components/ui/dock';
-import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductGrid } from '@/components/ui/product-grid';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
+import { StageAction, StageDock, StageHead } from '@/components/ui/stage-head';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { familyFor, Radius, Spacing, Tap, type Palette } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
-import { NavCar } from '@/illustrations/vehicle';
 import { track } from '@/services/analytics';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { Rail } from '@/components/ui/rail';
@@ -30,10 +26,11 @@ import { useMoreProducts } from '@/hooks/use-more-products';
 /**
  * One family of parts — the reference's "Freinage" screen.
  *
- * A dark head with the family's picture (the one uploaded in /admin, else
- * the website's illustration), its name and a line of the shop's voice;
- * then a white sheet with the subcategories as chips and the parts two to a
- * row. Every tile is judged against the car in the garage.
+ * A short head (components/ui/stage-head) with the family's picture (the one
+ * uploaded in /admin, else the website's illustration), its name, a line of
+ * the shop's voice and the way to search inside it; then a white sheet with
+ * the subcategories as chips and the parts two to a row. Every tile is
+ * judged against the car in the garage.
  *
  * The title comes from the catalogue itself, so a link that arrives with
  * only the slug still says "Freinage" rather than "Catalogue".
@@ -51,7 +48,6 @@ export default function FamilyScreen() {
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const {
     family,
     familyName,
@@ -117,58 +113,23 @@ export default function FamilyScreen() {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
-  // The picture starts under the title, however many lines it took.
-  const [barHeight, setBarHeight] = useState<number>(Tap.min);
-  const [heroHeight, setHeroHeight] = useState(330);
+  const [heroHeight, setHeroHeight] = useState(260);
   const y = useSharedValue(0);
-  // The picture goes slower than the page, and steps back as it leaves.
-  const far = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, y.get()) * 0.3 }, { scale: interpolate(y.get(), [-200, 0, 260], [1.2, 1, 0.84], Extrapolation.CLAMP) }],
-  }));
+
+  const search = () => router.push({ pathname: '/recherche', params: { family, familyName: name } });
+  const searchLabel = t('search.inside', { family: name });
 
   const head = (
     <View>
-      <View style={[styles.hero, rtl ? styles.lightLeft : styles.lightRight, { paddingTop: insets.top + Spacing.two }]} onLayout={(e) => setHeroHeight(Math.round(e.nativeEvent.layout.height))}>
-        <View style={[row, styles.bar]} onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={styles.iconBtn}>
-            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />
-          </Pressable>
-          {/* A long name ("Steering & suspension arms") wraps to a second,
-              smaller line rather than losing its end. */}
-          <Text numberOfLines={2} style={[styles.title, name.length > 18 && styles.titleLong, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-            {name}
-          </Text>
-        </View>
-        <Animated.View
-          style={[styles.art, { top: insets.top + Spacing.two + barHeight + Spacing.one }, rtl ? { left: Spacing.three } : { right: Spacing.three }, far]}
-          pointerEvents="none"
-        >
-          <PartImage slug={family} imageUrl={current?.imageUrl} size={176} label={name} fit={current?.imageUrl ? 'cover' : 'contain'} />
-        </Animated.View>
-        <Text style={[styles.tagline, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>{tagline}</Text>
-        {/* Which car this list is for (the owner, October 2026: "what you
-            are shopping for"): its maker's mark and its name — every tile
-            below is judged against it. Without one, the way to choose it. */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={active ? `${t('look.shoppingForShort', { car: `${active.makeName} ${active.modelName}` })}, ${t('home.change')}` : t('look.noVehicleLine')}
-          onPress={() => (active ? router.navigate('/garage') : router.push('/garage/ajouter'))}
-          style={({ pressed }) => [row, styles.forCar, { alignSelf: rtl ? 'flex-end' : 'flex-start' }, pressed && styles.forCarPressed]}
-          testID="family-car"
-        >
-          {active ? (
-            <MakeLogo name={active.makeName} slug={active.makeSlug} size={28} lifted={false} />
-          ) : (
-            <View style={styles.forCarIcon}>
-              <NavCar size={15} color={C.text} />
-            </View>
-          )}
-          <Text numberOfLines={1} style={[styles.forCarText, { fontFamily: familyFor('bodySemi', rtl) }]}>
-            {active ? t('look.shoppingForShort', { car: `${active.makeName} ${active.modelName}` }) : t('look.noVehicleLine')}
-          </Text>
-          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={16} color={C.textMuted} />
-        </Pressable>
-      </View>
+      <StageHead
+        title={name}
+        line={tagline}
+        art={(size) => <PartImage slug={family} imageUrl={current?.imageUrl} size={size} label={name} fit={current?.imageUrl ? 'cover' : 'contain'} />}
+        action={<StageAction icon="search" label={searchLabel} onPress={search} testID="family-search" />}
+        y={y}
+        onBack={back}
+        onHeight={setHeroHeight}
+      />
 
       <View style={styles.sheet}>
         {subcategories.length > 0 ? (
@@ -286,19 +247,7 @@ export default function FamilyScreen() {
           </View>
         </ScrollView>
       )}
-      {/* Where one is and the way back, once the head has gone up: a long
-          list had neither, short of scrolling all the way to the top. */}
-      <Dock y={y} at={heroHeight - insets.top - DOCK - Spacing.four}>
-        <View style={[row, styles.dock]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={back} style={({ pressed }) => [styles.dockBack, pressed && { backgroundColor: C.surface }]}>
-            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />
-          </Pressable>
-          <Text numberOfLines={1} style={[styles.dockName, { fontFamily: familyFor('heading', rtl) }]}>
-            {name}
-          </Text>
-          <View style={styles.dockBack} />
-        </View>
-      </Dock>
+      <StageDock title={name} y={y} height={heroHeight} onBack={back} action={<StageAction icon="search" label={searchLabel} onPress={search} />} />
     </View>
   );
 }
@@ -320,54 +269,14 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
   );
 }
 
-/** The studio the picture is taken in: a light behind it, on whichever side it stands, falling off into the page. */
-const light = (C: Palette, at: string) => ({
-  backgroundImage: `radial-gradient(circle at ${at} 46%, ${C.stageLight} 0%, ${C.stage} 78%)`,
-});
-
 const useStyles = themed(({ C, Elevation }) => ({
-  lightRight: light(C, '76%'),
-  lightLeft: light(C, '24%'),
-  dock: { alignItems: 'center', gap: Spacing.two },
-  dockBack: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
-  dockName: { flex: 1, textAlign: 'center', fontSize: 17, lineHeight: 23, color: C.text },
   noMatch: { gap: Spacing.three },
   root: { flex: 1, backgroundColor: C.background },
   fill: { flexGrow: 1 },
   // The grid pads its content by 16; the head runs edge to edge.
   bleed: { marginHorizontal: -Spacing.three },
-  hero: {
-    backgroundColor: C.stage,
-    minHeight: 250,
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.five + Spacing.two,
-    overflow: 'hidden',
-  },
-  bar: { alignItems: 'center', gap: Spacing.one, minHeight: Tap.min },
-  iconBtn: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginHorizontal: -Spacing.two },
-  title: { flex: 1, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: C.text, paddingHorizontal: Spacing.two },
-  titleLong: { fontSize: 22, lineHeight: 27 },
-  art: { position: 'absolute', width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
-  // Clear of the picture: it is drawn 176 wide from the right edge, and at
-  // 58% "Pour un moteur qui respire bien" ran under the oil can on a 390pt phone.
-  tagline: { marginTop: 128, fontSize: 15, lineHeight: 20, color: C.textMuted, maxWidth: '48%' },
-  forCar: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    maxWidth: '100%',
-    minHeight: Tap.min,
-    marginTop: Spacing.three,
-    paddingLeft: 6,
-    paddingRight: Spacing.three,
-    borderRadius: Tap.min / 2,
-    backgroundColor: C.stageCard,
-    ...Elevation.resting,
-  },
-  forCarPressed: { backgroundColor: C.surfacePressed },
-  forCarIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  forCarText: { flexShrink: 1, fontSize: 14, lineHeight: 18, color: C.text },
   sheet: {
-    marginTop: -Spacing.four,
+    marginTop: -Radius.sheet,
     backgroundColor: C.background,
     borderTopLeftRadius: Radius.sheet,
     borderTopRightRadius: Radius.sheet,

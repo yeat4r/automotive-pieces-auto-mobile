@@ -26,15 +26,17 @@ export const searchApi = {
    * One ranking for the type-ahead and the results page — see the route
    * handler for why that matters. `submitted` marks a search the customer
    * actually ran, which is the only kind the shop's demand log records.
+   * `family` searches inside one family only, by its slug.
    */
   query: (
     q: string,
-    options: { engineId?: string; take?: number; submitted?: boolean } = {},
+    options: { engineId?: string; take?: number; submitted?: boolean; family?: string } = {},
     signal?: AbortSignal,
   ) => {
     const params = new URLSearchParams({ q });
     if (options.engineId) params.set('engine', options.engineId);
     if (options.take) params.set('take', String(options.take));
+    if (options.family) params.set('family', options.family);
     if (options.submitted) params.set('submitted', '1');
     return get<SearchResult>(`/api/v1/search?${params.toString()}`, {
       signal,

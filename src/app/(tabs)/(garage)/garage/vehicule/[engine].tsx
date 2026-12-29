@@ -162,18 +162,23 @@ export default function VehicleScreen() {
           <CarePanel care={stored} />
 
           <Button label={t('car.parts')} icon="check-circle" onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine } })} />
-          {/* Oils and filters, once the owner is counting towards an oil change. */}
+          {/* Everything an oil change takes, once the owner is counting towards
+              one. For the car on this page: the list is judged against the car
+              in use, so it becomes the one in use. */}
           {careDue(stored).some((d) => d.kind === 'oil') ? (
             <PressScale
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/famille/[family]', params: { family: 'lubrifiant' } })}
+              onPress={() => {
+                if (!isMain) setActive(engine);
+                router.push({ pathname: '/travaux/[job]', params: { job: 'vidange' } });
+              }}
               style={[row, styles.oil]}
               pressedStyle={{ backgroundColor: C.surfacePressed }}
               scaleTo={0.98}
             >
               <Feather name="droplet" size={18} color={C.text} />
               <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                {t('car.oilParts')}
+                {t('job.vidange')}
               </Text>
               <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.textMuted} />
             </PressScale>

@@ -145,7 +145,6 @@ export const look = {
     'picker.engineAskShop': 'Demander à la boutique',
     'picker.engineAskQ': 'la motorisation de ma {car}',
 
-    'look.suggestions': 'Suggestions',
     'look.recents': 'Récents',
     'look.clearRecents': 'Effacer',
     'look.tab.all': 'Tout',
@@ -307,7 +306,6 @@ export const look = {
     'picker.engineAskShop': 'Ask the shop',
     'picker.engineAskQ': 'the engine of my {car}',
 
-    'look.suggestions': 'Suggestions',
     'look.recents': 'Recent',
     'look.clearRecents': 'Clear',
     'look.tab.all': 'All',
@@ -469,7 +467,6 @@ export const look = {
     'picker.engineAskShop': 'اسأل المتجر',
     'picker.engineAskQ': 'محرك سيارتي {car}',
 
-    'look.suggestions': 'اقتراحات',
     'look.recents': 'الأخيرة',
     'look.clearRecents': 'مسح',
     'look.tab.all': 'الكلّ',

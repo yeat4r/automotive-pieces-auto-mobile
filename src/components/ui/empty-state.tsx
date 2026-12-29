@@ -15,11 +15,14 @@ export function EmptyState({
   title,
   body,
   scene = false,
+  compact = false,
   children,
 }: {
   art: React.ReactNode;
   /** The art is a full scene: no halo behind it. */
   scene?: boolean;
+  /** Smaller, on a page that has more to say under it. */
+  compact?: boolean;
   title: string;
   body?: string | null;
   /** The actions — buttons, full width. */
@@ -27,12 +30,12 @@ export function EmptyState({
 }) {
   const styles = useStyles();
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, compact && styles.rootCompact]}>
       {scene ? (
         <View style={styles.scene}>{art}</View>
       ) : (
-        <View style={styles.halo}>
-          <View style={styles.disc}>{art}</View>
+        <View style={[styles.halo, compact && styles.haloCompact]}>
+          <View style={[styles.disc, compact && styles.discCompact]}>{art}</View>
         </View>
       )}
       <Text variant="sectionTitle" style={styles.centred}>
@@ -68,6 +71,9 @@ const useStyles = themed(({ C, shadow }) => ({
     justifyContent: 'center',
     ...shadow(8, 18, 0.08),
   },
+  rootCompact: { paddingVertical: Spacing.three, paddingHorizontal: 0 },
+  haloCompact: { width: 132, height: 132, borderRadius: 66, marginBottom: Spacing.two },
+  discCompact: { width: 106, height: 106, borderRadius: 53 },
   scene: { alignItems: 'center', marginBottom: Spacing.two },
   centred: { textAlign: 'center' },
   body: { maxWidth: 300 },

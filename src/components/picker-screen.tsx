@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import type { Resource } from '@/hooks/use-resource';
 import { Trail, type TrailStep } from '@/components/ui/chip';
-import { FilterField, fold } from '@/components/ui/filter-field';
+import { FilterField } from '@/components/ui/filter-field';
 import { ListRow } from '@/components/ui/list-row';
 import { Screen } from '@/components/ui/screen';
 import { Empty, Failed, Loading } from '@/components/ui/states';
@@ -12,6 +12,7 @@ import { Tile } from '@/components/ui/tile';
 import { Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { fold } from '@/lib/words';
 
 /**
  * One step of the garage picker: make, then model, then engine.

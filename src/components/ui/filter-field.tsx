@@ -76,22 +76,6 @@ export function FilterField({
   );
 }
 
-/**
- * Accent- and case-insensitive matching, the way people actually type.
- *
- * "citroen" has to find "Citroën" and "megane" has to find "Mégane": nobody
- * reaches for the diaeresis on a phone keyboard, and the shop's own catalogue
- * search made the same accommodation for the same reason. `NFD` splits the
- * accent off the letter and the range strips it.
- */
-export function fold(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
-}
-
 const useStyles = themed(({ C, Elevation }) => ({
   wrap: {
     alignItems: 'center',

@@ -15,12 +15,18 @@ export const ZOOMS = Platform.OS === 'ios' && Number.parseInt(String(Platform.Ve
  *
  * The link hands its props to the card through a Slot, and a Slot throws when
  * its child's style is a list: it is made one here, whatever the card gave.
+ *
+ * `onOpen` is told as the page opens.
  */
-export function ZoomLink({ href, children }: { href: Href; children: ReactElement<{ onPress?: () => void; role?: string; style?: StyleProp<ViewStyle> }> }) {
+export function ZoomLink({ href, onOpen, children }: { href: Href; onOpen?: () => void; children: ReactElement<{ onPress?: () => void; role?: string; style?: StyleProp<ViewStyle> }> }) {
   const router = useRouter();
-  if (!ZOOMS) return cloneElement(children, { onPress: () => router.push(href) });
+  const open = () => {
+    onOpen?.();
+    router.push(href);
+  };
+  if (!ZOOMS) return cloneElement(children, { onPress: open });
   return (
-    <Link href={href} push asChild>
+    <Link href={href} push asChild onPress={onOpen}>
       {cloneElement(children, { role: 'button', style: StyleSheet.flatten(children.props.style) })}
     </Link>
   );

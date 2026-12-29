@@ -74,6 +74,11 @@ export type EventName =
   | 'fitment_question_sent'
   /** The delivery step done (governorate, method). */
   | 'delivery_details_submitted'
+  /** A job's page opened, and its parts put in the basket together (job, parts). */
+  | 'job_viewed'
+  | 'job_added'
+  /** Two parts weighed against each other: one opened, or added, from the comparison. */
+  | 'compare_used'
   /** The car's logbook saved (which fields are filled). */
   | 'maintenance_saved'
   /** A maintenance reminder shown, and tapped. */

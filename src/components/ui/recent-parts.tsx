@@ -13,7 +13,10 @@ import { Rail } from './rail';
 import { Text } from './text';
 
 /**
- * "Vus récemment": the way back to a part looked at yesterday, on Accueil.
+ * "Vus récemment": the way back to a part looked at yesterday, where one
+ * goes to find a part — the search before a word is typed, an empty basket.
+ * Not on Accueil, which shows no part (the owner, September 28).
+ *
  * The phone keeps which parts; the shop says today's price and stock, and one
  * it no longer sells is not there. Under two there is nothing to go back to.
  */
@@ -35,7 +38,7 @@ export function RecentParts() {
   if (shown.length < 2) return null;
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   return (
-    <View style={styles.block} testID="home-recent">
+    <View testID="recent-parts">
       <View style={[styles.head, row]}>
         <Text style={[styles.title, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('home.recent')}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t('home.recentClear')} onPress={clear} hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.6 }}>
@@ -44,7 +47,7 @@ export function RecentParts() {
           </Text>
         </Pressable>
       </View>
-      <Rail contentContainerStyle={[styles.rail, row]}>
+      <Rail keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.rail, row]}>
         {shown.map((p) => (
           <View key={p.id} style={styles.tile}>
             <ProductTile product={p} />
@@ -56,7 +59,6 @@ export function RecentParts() {
 }
 
 const useStyles = themed(({ C }) => ({
-  block: { paddingTop: Spacing.four },
   head: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   title: { flex: 1, fontSize: 20, lineHeight: 26, color: C.text },
   rail: { gap: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },

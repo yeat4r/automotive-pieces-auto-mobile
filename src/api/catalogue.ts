@@ -109,6 +109,24 @@ export type ProductPage = {
   facets?: { brands: { name: string; slug: string; count: number }[]; onSale?: number };
 };
 
+/** One kind of part a job takes: a subcategory, by the shop's name for it. */
+export type JobKind = { slug: string; name: string; familySlug: string };
+/** `confirmed`: the shop has at least one of this kind confirmed for the engine asked about. */
+export type Job = { id: string; kinds: (JobKind & { confirmed: boolean })[] };
+/** `total` is every part of the kind on sale; `products` the few worth offering this car, best first. */
+export type JobDetail = { id: string; kinds: (JobKind & { total: number; products: Product[] })[] };
+
+const named = <T extends JobKind>(kind: T): T => ({ ...kind, name: categoryName(kind.slug, kind.name) });
+const forEngine = (engineId: string | undefined) => (engineId ? `?engine=${encodeURIComponent(engineId)}` : '');
+
+/** Work done on a car, and the parts it takes (the website's lib/jobs). The words for each are in lib/jobs. */
+export const jobsApi = {
+  list: (engineId: string | undefined, signal?: AbortSignal) =>
+    get<Job[]>(`/api/v1/catalogue/jobs${forEngine(engineId)}`, { signal }).then((jobs) => jobs.map((job) => ({ ...job, kinds: job.kinds.map(named) }))),
+  get: (id: string, engineId: string | undefined, signal?: AbortSignal) =>
+    get<JobDetail>(`/api/v1/catalogue/jobs/${encodeURIComponent(id)}${forEngine(engineId)}`, { signal }).then((job) => ({ ...job, kinds: job.kinds.map(named) })),
+};
+
 /**
  * How a list may be ordered — the shop's APP_SORTS (website lib/data/catalog),
  * each a figure the database holds. `relevance` is the default and is never
