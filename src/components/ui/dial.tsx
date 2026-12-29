@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { familyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { HELD } from '@/lib/text-size';
 import { dialArc, dialColours, dialLength } from '@/lib/dashboard-art';
 import { Ease, Spring, timed } from '@/lib/motion';
 import type { DialFace } from '@/lib/widget-faces';
@@ -53,15 +54,15 @@ export function Dial({ dial, size, delay = 0, ignition = false }: { dial: DialFa
       <View style={[StyleSheet.absoluteFill, styles.middle]}>
         {dial ? (
           <>
-            <Text numberOfLines={1} style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27)), lineHeight: Math.round(size * 0.32), color: tone === 'late' ? C.danger : C.text, textAlign: 'center' }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27)), lineHeight: Math.round(size * 0.32), color: tone === 'late' ? C.danger : C.text, textAlign: 'center' }}>
               {dial.value}
             </Text>
-            <Text numberOfLines={1} style={{ fontFamily: familyFor('bodyMedium', rtl), fontSize: Math.max(10, Math.round(size * 0.115)), lineHeight: Math.max(13, Math.round(size * 0.15)), color: C.textMuted, textAlign: 'center' }}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('bodyMedium', rtl), fontSize: Math.max(10, Math.round(size * 0.115)), lineHeight: Math.max(13, Math.round(size * 0.15)), color: C.textMuted, textAlign: 'center' }}>
               {dial.unit}
             </Text>
           </>
         ) : (
-          <Text style={{ fontFamily: familyFor('bodyMedium', false), fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.42), color: C.textMuted, textAlign: 'center' }}>+</Text>
+          <Text maxFontSizeMultiplier={1} style={{ fontFamily: familyFor('bodyMedium', false), fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.42), color: C.textMuted, textAlign: 'center' }}>+</Text>
         )}
       </View>
     </View>

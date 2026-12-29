@@ -8,6 +8,8 @@ import { Text } from './text';
 /** Figures all the same width, so the others stand still while one turns. */
 const TABULAR = { fontVariant: ['tabular-nums' as const], writingDirection: 'ltr' as const };
 const TURN = 560;
+/** With a larger text setting: always one line, so no further than a price has room for. */
+const MOST = 1.3;
 
 /**
  * A figure that turns over to its new value, as a mileage counter does: the
@@ -30,7 +32,7 @@ export function Figure({ text, style, align = 'left', testID }: { text: string; 
   }
   return (
     <View style={{ alignSelf: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }}>
-      <Text numberOfLines={1} testID={testID} style={[style, TABULAR, turn && styles.under]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={MOST} testID={testID} style={[style, TABULAR, turn && styles.under]}>
         {text}
       </Text>
       {turn ? <Rolling key={`${turn.from}>${turn.to}`} {...turn} style={style} align={align} onEnd={() => setTurn(null)} /> : null}
@@ -65,7 +67,7 @@ function Rolling({ from, to, style, align, onEnd }: { from: string; to: string; 
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.row, { justifyContent: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }]}
     >
-      {cells.map((c, i) => (c.was === c.is ? <Text key={i} style={[style, TABULAR]}>{c.is}</Text> : <Cell key={i} {...c} place={turning.length - 1 - turning.indexOf(i)} up={up} progress={progress} style={style} />))}
+      {cells.map((c, i) => (c.was === c.is ? <Text key={i} maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{c.is}</Text> : <Cell key={i} {...c} place={turning.length - 1 - turning.indexOf(i)} up={up} progress={progress} style={style} />))}
     </View>
   );
 }
@@ -88,10 +90,10 @@ function Cell({ was, is, place, up, progress, style }: { was: string; is: string
   return (
     <View>
       <Animated.View style={arriving}>
-        <Text style={[style, TABULAR]}>{is}</Text>
+        <Text maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{is}</Text>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, leaving]}>
-        <Text style={[style, TABULAR]}>{was}</Text>
+        <Text maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{was}</Text>
       </Animated.View>
     </View>
   );

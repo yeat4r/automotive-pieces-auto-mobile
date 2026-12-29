@@ -233,6 +233,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   foot: {
     alignItems: 'center',
+    // The stock goes under a price that takes the line, with a larger text setting.
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: Spacing.two,
     paddingTop: Spacing.two,

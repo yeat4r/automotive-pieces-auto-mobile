@@ -98,6 +98,7 @@ export function Button({
           <Feather name={icon} size={18} color={ink} />
         ) : null}
         <Text
+          grow={1.4}
           style={{
             ...Type.rowTitle,
             fontFamily: familyFor('display', rtl),

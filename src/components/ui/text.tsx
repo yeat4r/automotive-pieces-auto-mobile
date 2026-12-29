@@ -1,8 +1,9 @@
-import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
 
 import { familyFor, Type, type FontRole, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useMaybeI18n } from '@/i18n/provider';
+import { growth, textScale } from '@/lib/text-size';
 
 /**
  * Every piece of text in the app.
@@ -18,6 +19,11 @@ import { useMaybeI18n } from '@/i18n/provider';
  * the string's own characters, so a French model name inside an Arabic screen
  * ("Clio IV" in a right-to-left list) laid itself out left-aligned in a
  * right-aligned row and the punctuation ended up on the wrong side.
+ *
+ * It grows with the phone's own "larger text", the small ones the furthest
+ * (lib/text-size), and takes the lines it needs to stay whole.
+ * `maxFontSizeMultiplier` holds one that stands in a piece of fixed size — a
+ * badge, a dial, the tab bar — to its size and its lines.
  */
 export type Variant =
   | 'hero'
@@ -52,9 +58,11 @@ type Props = TextProps & {
   variant?: Variant;
   /** Override the colour — for text on navy, or a failure in red. From the hour's palette (`C.danger`), so it follows it. */
   tone?: string;
+  /** The furthest it follows a larger text setting, when its size alone would say further. It still takes the lines it needs. */
+  grow?: number;
 };
 
-export function Text({ variant = 'body', tone, style, ...rest }: Props) {
+export function Text({ variant = 'body', tone, style, numberOfLines, grow, maxFontSizeMultiplier, ...rest }: Props) {
   const { C } = useTheme();
   // The page for a crash (ui/route-error) can stand outside the language provider: it is in French there.
   const rtl = useMaybeI18n()?.rtl ?? false;
@@ -76,7 +84,15 @@ export function Text({ variant = 'body', tone, style, ...rest }: Props) {
     ...(variant === 'label' && !rtl ? { textTransform: 'uppercase' as const } : null),
   };
 
+  const { fontSize = 14, lineHeight } = (StyleSheet.flatten([base, style]) ?? {}) as TextStyle;
+  const most = maxFontSizeMultiplier ?? grow ?? growth(fontSize);
+  const k = Math.min(textScale(), most);
+  // In a browser it is made larger here; a phone does it by itself.
+  const size = Platform.OS === 'web' && k > 1 ? { fontSize: fontSize * k, lineHeight: lineHeight ? lineHeight * k : undefined } : null;
+  // Made larger, it has the lines it then needs: a name cut at two was whole before.
+  const lines = numberOfLines && maxFontSizeMultiplier === undefined && k > 1.08 ? Math.ceil(numberOfLines * k) : numberOfLines;
+
   // Lines broken as the iPhone's own labels break them: a last word is not
   // left alone on its line when one more can keep it company.
-  return <RNText lineBreakStrategyIOS="standard" {...rest} style={StyleSheet.compose(base, style)} />;
+  return <RNText lineBreakStrategyIOS="standard" {...rest} numberOfLines={lines} maxFontSizeMultiplier={most} style={size ? [base, style, size] : StyleSheet.compose(base, style)} />;
 }

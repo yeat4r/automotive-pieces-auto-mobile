@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { catalogueApi, productsApi, type BrandFamily, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
-import { FamilyName } from '@/components/ui/family-name';
+import { FAMILY_GROWS, FamilyName } from '@/components/ui/family-name';
 import { findMark, MarkGlyph } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
@@ -22,6 +22,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { useTextScale } from '@/lib/text-size';
 import { useGarage } from '@/store/garage';
 
 /**
@@ -41,6 +42,8 @@ export default function BrandScreen() {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
+  // Wider with a larger text setting, by as much as the names grow.
+  const cat = Math.round(84 * Math.min(useTextScale(), FAMILY_GROWS));
   const { brand, brandName } = useLocalSearchParams<{ brand: string; brandName?: string }>();
   const engineId = useGarage((s) => s.active?.engineId);
   const [sort, setSort] = useState<ProductSort>('relevance');
@@ -101,7 +104,7 @@ export default function BrandScreen() {
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
                       onPress={() => pickFamily(f)}
-                      style={[styles.cell, family && !on && styles.cellDim]}
+                      style={[styles.cell, { width: cat }, family && !on && styles.cellDim]}
                       scaleTo={0.94}
                     >
                       <View style={[styles.disc, on && styles.discOn]}>
@@ -112,7 +115,7 @@ export default function BrandScreen() {
                           </View>
                         ) : null}
                       </View>
-                      <FamilyName name={f.name} room={84} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]} />
+                      <FamilyName name={f.name} room={cat} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]} />
                       <Text variant="hint" tone={C.textFaint} style={styles.count}>
                         {f.productCount}
                       </Text>

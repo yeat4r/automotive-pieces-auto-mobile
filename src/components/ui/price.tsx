@@ -55,6 +55,7 @@ export function Price({
 
       <View style={[styles.amount, { flexDirection: 'row' }]} accessibilityLabel={formatDT(value)} accessible>
         <Text
+          grow={1.6}
           style={{
             fontFamily: familyFor('headingStrong', rtl),
             fontSize: large ? 24 : 17,
@@ -66,6 +67,7 @@ export function Price({
           {whole}
         </Text>
         <Text
+          grow={1.6}
           style={{
             fontFamily: familyFor('bodySemi', rtl),
             fontSize: large ? 13 : 11,

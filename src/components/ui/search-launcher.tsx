@@ -5,6 +5,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { HELD, useTextScale } from '@/lib/text-size';
 import { Glass } from './glass';
 import { Text } from './text';
 
@@ -24,6 +25,7 @@ import { Text } from './text';
 /** The same, small, for the bar a page docks at the top once its own has scrolled away (ui/dock). */
 export function SearchDocked() {
   const { C } = useTheme();
+  const short = useTextScale() > 1.08;
   const { t, rtl } = useI18n();
   const router = useRouter();
   return (
@@ -35,8 +37,8 @@ export function SearchDocked() {
       testID="search-docked"
     >
       <Feather name="search" size={IconSize.medium} color={C.text} />
-      <Text variant="body" tone={C.textMuted} numberOfLines={1} style={styles.label}>
-        {t('search.placeholder')}
+      <Text variant="body" tone={C.textMuted} maxFontSizeMultiplier={HELD} numberOfLines={1} style={styles.label}>
+        {t(short ? 'search.fieldHint' : 'search.placeholder')}
       </Text>
     </Pressable>
   );
@@ -47,6 +49,8 @@ export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' })
   const { t, rtl } = useI18n();
   const router = useRouter();
   const brand = tone === 'brand';
+  // Fewer words, once a larger text setting would cut them.
+  const short = useTextScale() > 1.08;
 
   return (
     <Glass tone={brand ? 'bright' : 'light'} interactive style={styles.glass}>
@@ -57,8 +61,8 @@ export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' })
         style={({ pressed }) => [styles.box, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && { backgroundColor: C.glassPressed }]}
       >
         <Feather name="search" size={IconSize.medium} color={C.text} />
-        <Text variant="body" tone={C.textMuted} numberOfLines={1} style={styles.label}>
-          {t('search.placeholder')}
+        <Text variant="body" tone={C.textMuted} grow={1.4} numberOfLines={1} style={styles.label}>
+          {t(short ? 'search.fieldHint' : 'search.placeholder')}
         </Text>
       </Pressable>
     </Glass>

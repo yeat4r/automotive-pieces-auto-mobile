@@ -302,7 +302,9 @@ function Row({ icon, label, value, onPress }: { icon: AccountIconName; label: st
         pressed && styles.pressed,
       ]}
     >
-      <AccountIcon name={icon} size={IconSize.large} color={C.text} />
+      <View style={styles.rowIcon}>
+        <AccountIcon name={icon} size={IconSize.large} color={C.text} />
+      </View>
       <Text variant="body" tone={C.text} style={styles.flex}>
         {label}
       </Text>
@@ -324,6 +326,8 @@ const useStyles = themed(({ C, Elevation }) => ({
     paddingHorizontal: Spacing.three,
   },
   flex: { flex: 1 },
+  // Its own size, whatever the words beside it take.
+  rowIcon: { flexShrink: 0 },
   profile: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, marginTop: Spacing.two, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   profileText: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
   avatar: {

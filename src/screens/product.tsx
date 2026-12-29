@@ -993,6 +993,9 @@ function KeyValue({ label, value, mono = false }: { label: string; value: string
   );
 }
 
+/** It stands over the part, in a room of its own height (product-stage): two lines, and no more, at any text setting. */
+const CAR_GROWS = 1.25;
+
 /**
  * Which car this page is judged against, said before anything else — the
  * maker's mark, the model and engine, and "Changer". Changing happens here:
@@ -1027,15 +1030,15 @@ function ShoppingFor() {
           <Feather name="help-circle" size={IconSize.large} color={C.textMuted} />
         )}
         <View style={[styles.forCarText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-          <Text variant="hint">{active ? t('product.shoppingFor') : t('look.noVehicleLine')}</Text>
+          <Text variant="hint" numberOfLines={1} maxFontSizeMultiplier={CAR_GROWS}>{active ? t('product.shoppingFor') : t('look.noVehicleLine')}</Text>
           {active ? (
-            <Text numberOfLines={1} style={[styles.forCarName, { fontFamily: familyFor('bodySemi', rtl) }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={CAR_GROWS} style={[styles.forCarName, { fontFamily: familyFor('bodySemi', rtl) }]}>
               {/* The maker's mark says the make; the model and engine fit the line. */}
               {ltr([active.modelName, line(active)].filter(Boolean).join(' · '))}
             </Text>
           ) : null}
         </View>
-        <Text style={[styles.forCarAction, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('look.choose')}</Text>
+        <Text maxFontSizeMultiplier={CAR_GROWS} style={[styles.forCarAction, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('look.choose')}</Text>
       </Pressable>
 
       <BottomSheet scrolls visible={open} onClose={() => setOpen(false)} title={t('look.myVehiclesTitle')}>

@@ -383,11 +383,11 @@ function Tab({
           {icon?.({ focused, color: C.text, size: 24 })}
           {badge !== undefined ? (
             <View style={[styles.badge, rtl ? { left: -8 } : { right: -8 }]}>
-              <Text style={[styles.badgeText, { fontFamily: familyFor('display', rtl) }]}>{String(badge)}</Text>
+              <Text maxFontSizeMultiplier={1.1} style={[styles.badgeText, { fontFamily: familyFor('display', rtl) }]}>{String(badge)}</Text>
             </View>
           ) : null}
         </View>
-        <Text numberOfLines={1} style={[styles.label, { fontFamily: familyFor(focused ? 'display' : 'bodyMedium', rtl) }]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.label, { fontFamily: familyFor(focused ? 'display' : 'bodyMedium', rtl) }]}>
           {label}
         </Text>
       </Animated.View>

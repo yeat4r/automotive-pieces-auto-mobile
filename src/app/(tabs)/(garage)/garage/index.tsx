@@ -17,6 +17,7 @@ import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/const
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { useI18n } from '@/i18n/provider';
+import { useTextScale } from '@/lib/text-size';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
 import { NavCar } from '@/illustrations/vehicle';
 import { formatDate, ltr, yearSpan } from '@/lib/format';
@@ -47,6 +48,7 @@ export default function GarageScreen() {
   const styles = useStyles();
   const router = useRouter();
   const { t, rtl, locale } = useI18n();
+  const stacked = useTextScale() > STACK_AT;
   const vehicles = useGarage((s) => s.vehicles);
   const active = useGarage((s) => s.active);
   const hydrated = useGarage((s) => s.hydrated);
@@ -69,7 +71,7 @@ export default function GarageScreen() {
         <Hero vehicle={active} mileage={care?.mileageKm} onMileage={() => setAsking(true)} />
 
         {/* What a customer does next, as the references' three tiles. */}
-        <View style={[row, styles.tiles]}>
+        <View style={[stacked ? null : row, styles.tiles]}>
           <Tile
             icon="tool"
             label={t('garage.tileInfo')}
@@ -131,6 +133,9 @@ export default function GarageScreen() {
     </TabScroll>
   );
 }
+
+/** From this text setting on, what stands side by side stands one under the other. */
+const STACK_AT = 1.2;
 
 const HERO = 318;
 
@@ -203,7 +208,7 @@ function EmptyGarage() {
             <View style={[styles.actions, row]}>
               <PressScale accessibilityRole="button" onPress={() => router.push('/garage/ajouter')} style={[styles.cta, row]} pressedStyle={{ backgroundColor: Brand.gold600 }} testID="garage-choose">
                 <Feather name="plus" size={18} color={C.onAccent} />
-                <Text style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+                <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
                   {t('home.chooseCar')}
                 </Text>
               </PressScale>
@@ -293,7 +298,7 @@ function Hero({ vehicle, mileage, onMileage }: { vehicle: SavedVehicle; mileage?
             testID="garage-parts"
           >
             <Feather name="check-circle" size={18} color={C.onAccent} />
-            <Text style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+            <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
               {t('look.bento.parts')}
             </Text>
           </PressScale>
@@ -363,6 +368,7 @@ function Tile({
   const { C } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
+  const stacked = useTextScale() > STACK_AT;
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
     <PressScale
@@ -371,18 +377,18 @@ function Tile({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.tile, disabled && styles.disabled, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}
+      style={[styles.tile, disabled && styles.disabled, stacked ? [styles.tileFlat, { flexDirection: rtl ? 'row-reverse' : 'row' }] : { alignItems: rtl ? 'flex-end' : 'flex-start' }]}
       pressedStyle={styles.tilePressed}
       scaleTo={0.96}
       testID={testID}
     >
-      <View style={[styles.tileTop, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+      <View style={[styles.tileTop, stacked && styles.tileTopFlat, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
         <View style={[styles.tileIcon, accent && styles.tileIconAccent]}>
           <Feather name={icon} size={18} color={accent ? C.onAccent : C.text} />
         </View>
         {count ? <Text style={[styles.tileCount, { fontFamily: familyFor('headingStrong', rtl) }]}>{count}</Text> : null}
       </View>
-      <Text style={[styles.tileLabel, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
+      <Text style={[styles.tileLabel, stacked && styles.tileLabelFlat, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
         {label}
       </Text>
     </PressScale>
@@ -475,6 +481,7 @@ const useStyles = themed(({ C, Elevation }) => ({
     gap: Spacing.two,
     minHeight: Tap.primary + 4,
     paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
     borderRadius: Radius.pill,
     backgroundColor: Brand.gold500,
   },
@@ -501,6 +508,10 @@ const useStyles = themed(({ C, Elevation }) => ({
     ...Elevation.resting,
   },
   tilePressed: { backgroundColor: C.surfacePressed },
+  // With a larger text setting: a row, because a third of the screen does not hold "véhicules".
+  tileFlat: { flex: undefined, minHeight: 60, alignItems: 'center', justifyContent: 'flex-start', gap: 12 },
+  tileTopFlat: { alignSelf: 'center', gap: 12 },
+  tileLabelFlat: { flex: 1, alignSelf: 'center' },
   tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   tileIconAccent: { backgroundColor: Brand.gold500 },
   tileTop: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between' },

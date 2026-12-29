@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { familyFor } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { HELD } from '@/lib/text-size';
 import { Text } from './text';
 
 /**
@@ -19,11 +20,11 @@ export function DayLeaf({ top, day, foot }: { top: string; day: string; foot: st
   const several = !top;
   return (
     <View style={[styles.leaf, several && styles.wide]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="day-leaf">
-      {top ? <Text style={small}>{top}</Text> : null}
-      <Text style={[styles.day, several && styles.days, { fontFamily: familyFor('headingStrong', false) }]} numberOfLines={1}>
+      {top ? <Text maxFontSizeMultiplier={HELD} style={small}>{top}</Text> : null}
+      <Text maxFontSizeMultiplier={HELD} style={[styles.day, several && styles.days, { fontFamily: familyFor('headingStrong', false) }]} numberOfLines={1}>
         {day}
       </Text>
-      <Text style={small}>{foot}</Text>
+      <Text maxFontSizeMultiplier={HELD} style={small}>{foot}</Text>
     </View>
   );
 }

@@ -40,7 +40,8 @@ export function CarePanel({ care, onPress }: { care: VehicleCare | undefined; on
         return (
           <View key={kind} style={styles.column} testID={`dial-${kind}`}>
             <Dial dial={dial ? dialFace(dial, t) : null} size={size} delay={120 + i * 90} ignition />
-            <Text numberOfLines={2} style={[styles.label, { fontFamily: familyFor('bodySemi', rtl), color: colour }]}>
+            {/* Three to a row whatever the text setting: "technique" is not broken for a point more. */}
+            <Text grow={1.25} numberOfLines={2} style={[styles.label, { fontFamily: familyFor('bodySemi', rtl), color: colour }]}>
               {t(`dial.${kind}`)}
             </Text>
           </View>

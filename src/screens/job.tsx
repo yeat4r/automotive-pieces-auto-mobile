@@ -31,6 +31,7 @@ import { formatDT } from '@/lib/format';
 import { feel } from '@/lib/haptics';
 import { isJob, JOB_LOOKS, picksOf, sumOf, type JobId, type Pick } from '@/lib/jobs';
 import { Spring } from '@/lib/motion';
+import { useTextScale } from '@/lib/text-size';
 import { track } from '@/services/analytics';
 import { useCart } from '@/store/cart';
 import { useGarage } from '@/store/garage';
@@ -128,6 +129,8 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
   };
 
   const { width } = useWindowDimensions();
+  // The figure over the button, once a larger text setting leaves no room beside it.
+  const stacked = useTextScale() > 1.2;
   const now = picks.find((p) => p.kind.slug === choosing) ?? null;
   const art = JOB_LOOKS[id].art.length > 1 ? 0.7 : 1;
 
@@ -184,15 +187,15 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
 
       {detail && !failed ? (
         <StickyBar inTabs>
-          <View style={[row, styles.pay]}>
-            <View style={styles.flex}>
+          <View style={stacked ? styles.payStacked : [row, styles.pay]}>
+            <View style={!stacked && styles.flex}>
               <Text variant="hint" style={align} numberOfLines={1}>
                 {t('job.parts', { n: count })}
               </Text>
               <Figure text={formatDT(total)} align={rtl ? 'right' : 'left'} style={[styles.sum, { fontFamily: familyFor('headingStrong', rtl) }]} />
             </View>
             {/* "Ajouter" where the whole phrase would push the total off. A screen reader hears it all. */}
-            <Button label={t(width < 350 ? 'product.addShort' : 'job.add')} accessibilityLabel={t('job.add')} onPress={addAll} disabled={!count} style={styles.go} testID="job-add" />
+            <Button label={t(width < 350 && !stacked ? 'product.addShort' : 'job.add')} accessibilityLabel={t('job.add')} onPress={addAll} disabled={!count} style={styles.go} testID="job-add" />
           </View>
         </StickyBar>
       ) : null}
@@ -451,6 +454,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   underline: { textDecorationLine: 'underline' },
   ask: { alignSelf: 'center', alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, paddingHorizontal: Spacing.three },
   pay: { alignItems: 'center', gap: Spacing.three },
+  payStacked: { gap: Spacing.two },
   sum: { fontSize: 20, lineHeight: 26, color: C.text },
   go: { flexShrink: 0, paddingHorizontal: Spacing.four },
   choice: { alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 10 },

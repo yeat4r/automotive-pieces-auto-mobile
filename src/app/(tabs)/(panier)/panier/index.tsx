@@ -29,6 +29,7 @@ import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
 import { formatDT, ltr } from '@/lib/format';
 import { Spring } from '@/lib/motion';
+import { useTextScale } from '@/lib/text-size';
 import { useI18n } from '@/i18n/provider';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
@@ -68,6 +69,8 @@ export default function CartScreen() {
   const tabBarSpace = useTabBarSpace();
   const { t, rtl } = useI18n();
   const router = useRouter();
+  // The figure over the button, once a larger text setting leaves no room beside it.
+  const stacked = useTextScale() > 1.2;
   const items = useCart((s) => s.items);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
@@ -212,8 +215,8 @@ export default function CartScreen() {
             loading={stale}
           />
         ) : (
-          <View style={[styles.payRow, row]}>
-            <View style={[styles.payAmount, stale && styles.staleText]}>
+          <View style={stacked ? styles.payStacked : [styles.payRow, row]}>
+            <View style={[!stacked && styles.payAmount, stale && styles.staleText]}>
               <Text variant="hint" style={start}>
                 {t('cart.subtotal')}
               </Text>
@@ -228,7 +231,7 @@ export default function CartScreen() {
               pressedStyle={styles.goPressed}
               scaleTo={0.98}
             >
-              <Text style={[styles.goText, { fontFamily: familyFor('display', rtl) }]}>{t('cart.go')}</Text>
+              <Text grow={1.35} style={[styles.goText, { fontFamily: familyFor('display', rtl) }]}>{t('cart.go')}</Text>
               <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.onAccent} />
             </PressScale>
           </View>
@@ -389,7 +392,7 @@ function Line({
             ) : (
               // The name has the line above to itself; what it costs and how many share this one.
               <View style={[row, styles.lineFoot]}>
-                <View style={[styles.flexText, stale && styles.staleText]}>
+                <View style={[styles.linePriceRoom, stale && styles.staleText]}>
                   <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
                 </View>
                 <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
@@ -555,6 +558,7 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   alsoGrid: { flexWrap: 'wrap', gap: Spacing.two },
   alsoCell: { width: '48.5%' },
   payRow: { alignItems: 'center', gap: Spacing.three },
+  payStacked: { gap: Spacing.two },
   payAmount: { flex: 1, minWidth: 0 },
   payFigure: { fontSize: 20, lineHeight: 26, color: C.text },
   go: {
@@ -610,7 +614,9 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   artPhoto: plate(C),
   photo: { width: '80%', height: '80%' },
   lineText: { flex: 1, minWidth: 0, gap: 4 },
-  lineFoot: { alignItems: 'center', gap: Spacing.two },
+  // The stepper goes under a price that takes the line, with a larger text setting.
+  lineFoot: { alignItems: 'center', flexWrap: 'wrap', columnGap: Spacing.two, rowGap: Spacing.one },
+  linePriceRoom: { flexGrow: 1, flexShrink: 0 },
   takeOut: { alignSelf: 'flex-start', marginTop: Spacing.one },
   staleText: { opacity: 0.55 },
   footer: {

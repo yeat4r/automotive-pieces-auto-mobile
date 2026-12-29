@@ -2,7 +2,11 @@ import type { StyleProp, TextStyle } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { fitName } from '@/lib/fit-word';
+import { useTextScale } from '@/lib/text-size';
 import { Text } from './text';
+
+/** How far these names follow a larger text setting: their tiles widen as much (Accueil, the maker's page), or stand fewer to a row (the catalogue). */
+export const FAMILY_GROWS = 1.45;
 
 /**
  * A family's name in the room beside or under its picture: whole if it can
@@ -12,9 +16,11 @@ import { Text } from './text';
  */
 export function FamilyName({ name, room, base = 12, style }: { name: string; room: number; base?: number; style?: StyleProp<TextStyle> }) {
   const { C } = useTheme();
-  const { text, style: size } = fitName(name, room, base);
+  const k = Math.min(useTextScale(), FAMILY_GROWS);
+  const lines = k > 1.08 ? 3 : 2;
+  const { text, style: size } = fitName(name, room / k, base, lines);
   return (
-    <Text variant="hint" tone={C.text} numberOfLines={2} style={[style, size]}>
+    <Text variant="hint" tone={C.text} grow={FAMILY_GROWS} numberOfLines={lines} style={[style, size]}>
       {text}
     </Text>
   );

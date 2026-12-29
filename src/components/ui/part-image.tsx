@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { PartArtwork } from '@/illustrations/parts';
 import { familyRender } from '@/illustrations/renders';
 import { useI18n } from '@/i18n/provider';
+import { HELD } from '@/lib/text-size';
 import { Text } from './text';
 
 /**
@@ -115,7 +116,7 @@ function IllustrationTag({ small }: { small: boolean }) {
   const { t, rtl } = useI18n();
   return (
     <View style={[styles.tag, dark && styles.tagNight, rtl ? { left: 0 } : { right: 0 }, small && styles.tagSmall]} pointerEvents="none">
-      <Text style={[styles.tagText, small && styles.tagTextSmall]}>{t('look.illustration')}</Text>
+      <Text maxFontSizeMultiplier={HELD} style={[styles.tagText, small && styles.tagTextSmall]}>{t('look.illustration')}</Text>
     </View>
   );
 }

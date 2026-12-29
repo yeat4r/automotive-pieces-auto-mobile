@@ -10,6 +10,7 @@ import { familyFor, MaxContentWidth, Spacing, ZIndex } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useI18n } from '@/i18n/provider';
+import { HELD } from '@/lib/text-size';
 
 /**
  * A tab's first screen: its name, large, at the head of the page and part of
@@ -62,7 +63,7 @@ export function TabScroll({
       >
         <View style={styles.head}>
           <Animated.View style={[{ transformOrigin: rtl ? 'right center' : 'left center' }, large]}>
-            <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+            <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={HELD} style={[styles.title, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
               {title}
             </Text>
           </Animated.View>
@@ -77,7 +78,7 @@ export function TabScroll({
         <Animated.View pointerEvents="none" style={[styles.bar, { height: insets.top + BAR }, bar]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Veil />
           <Animated.View style={small}>
-            <Text numberOfLines={1} style={[styles.name, { fontFamily: familyFor('heading', rtl) }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={[styles.name, { fontFamily: familyFor('heading', rtl) }]}>
               {title}
             </Text>
           </Animated.View>

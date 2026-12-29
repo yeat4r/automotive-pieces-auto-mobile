@@ -22,6 +22,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { useTextScale } from '@/lib/text-size';
 import { NavCar } from '@/illustrations/vehicle';
 import { useGarage } from '@/store/garage';
 import { ltr } from '@/lib/format';
@@ -60,9 +61,11 @@ export default function CatalogueScreen() {
   const router = useRouter();
   const { t, rtl } = useI18n();
   const { width } = useWindowDimensions();
-  // Four across on a phone, six on a tablet, three where a quarter of the screen would not hold a word.
+  // Four across on a phone, six on a tablet, fewer where a quarter of the
+  // screen would not hold a word: a narrow phone, or a larger text setting.
   const column = Math.min(width, MaxContentWidth) - Spacing.three * 2;
-  const columns = column >= 560 ? 6 : column >= 310 ? 4 : 3;
+  const holds = column / Math.min(useTextScale(), 1.8);
+  const columns = holds >= 560 ? 6 : holds >= 310 ? 4 : holds >= 220 ? 3 : 2;
   const cell = (column - Spacing.two * 2) / columns;
   const engineId = useGarage((s) => s.active?.engineId);
 
@@ -222,7 +225,7 @@ function ForMyCar() {
           <Text variant="hint" tone={C.textMuted} style={align}>
             {t('catalog.forCar')}
           </Text>
-          <Text style={[styles.carName, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={1}>
+          <Text grow={1.4} style={[styles.carName, align, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={2}>
             {`${active.makeName} ${active.modelName}`}
           </Text>
           <Text variant="hint" tone={C.textMuted} numberOfLines={1} style={align}>

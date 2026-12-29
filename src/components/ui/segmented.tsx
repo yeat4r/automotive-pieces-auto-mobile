@@ -44,7 +44,7 @@ export function Segmented<K extends string>({ options, value, onChange, testID }
             }}
             style={({ pressed }) => [styles.item, pressed && !on && styles.pressed]}
           >
-            <Text style={[styles.words, on && styles.wordsOn, { fontFamily: familyFor(on ? 'bodySemi' : 'bodyMedium', rtl) }]} numberOfLines={1}>
+            <Text grow={1.35} style={[styles.words, on && styles.wordsOn, { fontFamily: familyFor(on ? 'bodySemi' : 'bodyMedium', rtl) }]} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>

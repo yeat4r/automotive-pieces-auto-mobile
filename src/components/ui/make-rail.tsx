@@ -8,6 +8,8 @@ import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/th
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { fitWord } from '@/lib/fit-word';
+import { useTextScale } from '@/lib/text-size';
 import { MakeLogo } from './make-logo';
 import { PressScale } from './press-scale';
 import { Rail } from './rail';
@@ -35,6 +37,8 @@ export function MakeRail() {
   const load = useCallback((signal: AbortSignal) => vehiclesApi.makes(signal), []);
   const makes = useResource(load);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  // The badges widen with a larger text setting, by as much as the names grow.
+  const k = Math.min(1.45, useTextScale());
 
   const top = useMemo(
     () =>
@@ -77,11 +81,11 @@ export function MakeRail() {
                 accessibilityRole="button"
                 accessibilityLabel={m.name}
                 onPress={() => open(m)}
-                style={styles.badge}
+                style={[styles.badge, { width: Math.round(80 * k) }]}
                 scaleTo={0.94}
               >
                 <MakeLogo name={m.name} slug={m.slug} size={64} />
-                <Text variant="hint" tone={C.text} numberOfLines={1} style={styles.name}>
+                <Text variant="hint" tone={C.text} grow={k} numberOfLines={1} style={[styles.name, fitWord(m.name, 80)]}>
                   {m.name}
                 </Text>
               </PressScale>

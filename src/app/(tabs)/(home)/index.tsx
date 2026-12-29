@@ -14,7 +14,7 @@ import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { Dock, DOCK } from '@/components/ui/dock';
-import { FamilyName } from '@/components/ui/family-name';
+import { FAMILY_GROWS, FamilyName } from '@/components/ui/family-name';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { PromoBanner } from '@/components/ui/promo-banner';
@@ -32,6 +32,7 @@ import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { NavCar } from '@/illustrations/vehicle';
 import { useI18n } from '@/i18n/provider';
+import { useTextScale } from '@/lib/text-size';
 import { useGarage } from '@/store/garage';
 import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
@@ -130,6 +131,8 @@ export default function HomeScreen() {
   );
 
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  // Wider with a larger text setting, by as much as the names grow.
+  const cat = Math.round(84 * Math.min(useTextScale(), FAMILY_GROWS));
   const openFamily = (f: Family) =>
     router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } });
 
@@ -201,7 +204,7 @@ export default function HomeScreen() {
                     </View>
                   )}
                   <View style={[styles.flex, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                    <Text numberOfLines={1} style={[styles.vehicleName, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                    <Text grow={1.35} numberOfLines={1} style={[styles.vehicleName, { fontFamily: familyFor('bodySemi', rtl) }]}>
                       {active ? `${active.makeName} ${active.modelName}` : t('look.noVehicleLine')}
                     </Text>
                     {active ? (
@@ -211,7 +214,7 @@ export default function HomeScreen() {
                     ) : null}
                   </View>
                   <View style={[styles.vehicleAction, row]}>
-                    <Text style={[styles.vehicleActionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('home.choose')}</Text>
+                    <Text grow={1.35} style={[styles.vehicleActionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{active ? t('home.change') : t('home.choose')}</Text>
                     <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.text} />
                   </View>
                 </Pressable>
@@ -241,7 +244,7 @@ export default function HomeScreen() {
                   style={({ pressed }) => [styles.searchRow, row, pressed && styles.cardPressed]}
                 >
                   <Feather name="search" size={20} color={C.text} />
-                  <Text numberOfLines={1} style={[styles.flex, styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>
+                  <Text grow={1.35} numberOfLines={1} style={[styles.flex, styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>
                     {t('home.searchHint')}
                   </Text>
                   <View style={styles.searchGo}>
@@ -284,13 +287,13 @@ export default function HomeScreen() {
                     accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
                     onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
                     onPress={() => openFamily(f)}
-                    style={styles.cat}
+                    style={[styles.cat, { width: cat }]}
                     scaleTo={0.94}
                   >
                     <View style={styles.catDisc}>
                       <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
                     </View>
-                    <FamilyName name={f.name} room={84} style={styles.catName} />
+                    <FamilyName name={f.name} room={cat} style={styles.catName} />
                   </PressScale>
                 ))}
           </Rail>
