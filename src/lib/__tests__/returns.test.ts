@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { canStartReturn, coverCopy, returnErrorKey, returnStep } from '../returns';
+import { canStartReturn, coverCopy, openUntil, returnErrorKey, returnStep } from '../returns';
 
 const option = (open: boolean) => ({ reason: 'NOT_NEEDED' as const, open, until: '2026-10-01T00:00:00Z', photo: 'optional' as const, unmounted: true, cover: 'standard' as const });
 
@@ -27,4 +27,16 @@ test('steps and refusals read from the shop’s answer', () => {
   assert.equal(returnStep({ status: 'REFUSED' }), -1);
   assert.equal(returnErrorKey('photo_required'), 'returns.err.photo');
   assert.equal(returnErrorKey(undefined), 'returns.err.failed');
+});
+
+test('the last day of an order: to send a part back first, then the guarantee, then nothing', () => {
+  const reason = (cover: 'shop' | 'standard' | 'warranty', open: boolean, until: string) => ({ reason: 'NOT_NEEDED' as const, open, until, photo: 'optional' as const, unmounted: true, cover });
+  const order = (...reasons: ReturnType<typeof reason>[]) => ({ returnOptions: { deliveredAt: '', reasons, items: [] } });
+  const seen = reason('shop', true, '2026-10-03T00:00:00Z');
+  const back = reason('standard', true, '2026-10-15T00:00:00Z');
+  const covered = reason('warranty', true, '2027-10-01T00:00:00Z');
+  assert.deepEqual(openUntil(order(covered, seen, back)), { kind: 'return', date: '2026-10-15T00:00:00Z' });
+  assert.deepEqual(openUntil(order({ ...back, open: false }, covered)), { kind: 'warranty', date: '2027-10-01T00:00:00Z' });
+  assert.equal(openUntil(order({ ...back, open: false }, { ...covered, open: false })), null);
+  assert.equal(openUntil({ returnOptions: null }), null);
 });

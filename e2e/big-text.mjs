@@ -16,9 +16,9 @@ const engine = (await (await fetch(`${SHOP}/api/v1/vehicles/engines?make=bmw&mod
 const shelf = (await (await fetch(`${SHOP}/api/v1/catalogue/products?inStock=1&engine=${engine}`)).json()).data.products;
 const fits = (await (await fetch(`${SHOP}/api/v1/catalogue/products?engine=${engine}&fits=1`)).json()).data.products[0].slug;
 const ALL = [
-  '/', '/catalogue', '/garage', '/panier', '/compte', '/recherche', '/recherche?q=filtre', '/travaux/vidange', '/famille/freinage', '/marque/bosch',
+  '/', '/catalogue', '/garage', '/panier', '/compte', '/recherche', '/recherche?q=filtre', '/travaux/vidange', '/famille/freinage', '/marque/bosch', '/panier?vide',
   `/produit/${fits}`, '/pieces-compatibles', '/garage/ajouter', '/garage/ajouter/bmw', '/garage/vin', '/garage/vehicules', `/garage/vehicule/${engine}`,
-  '/compte/commandes', '/compte/parametres', '/compte/apparence', '/compte/adresses', '/compte/widgets', '/compte/retrouver', '/compte/connexion',
+  '/compte/commandes', '/compte/securite', '/compte/parametres', '/compte/apparence', '/compte/adresses', '/compte/widgets', '/compte/retrouver', '/compte/connexion',
   '/aide', '/garanties', '/commande/livraison', '/demande', '/compte/questions',
 ];
 const ROUTES = process.env.ONLY ? process.env.ONLY.split(',') : ALL;
@@ -88,6 +88,8 @@ await Promise.all(
       }, 16 * scale);
       await page.evaluate(([items, l]) => { localStorage.setItem('apa-cart', JSON.stringify({ state: { items }, version: 0 })); localStorage.setItem('apa-locale', l); }, [cart, locale]);
       for (const route of ROUTES) {
+        // The basket is full on every page but the one that shows it empty.
+        await page.evaluate((items) => localStorage.setItem('apa-cart', JSON.stringify({ state: { items }, version: 0 })), route === '/panier?vide' ? [] : cart);
         await page.goto(APP_URL + route, { waitUntil: 'networkidle' }).catch(() => undefined);
         await page.waitForTimeout(700);
         const now = await read(page);

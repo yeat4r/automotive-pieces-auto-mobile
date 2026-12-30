@@ -223,8 +223,18 @@ try {
   check(!(await says(page, 'Espace boutique')), 'compte: no "Espace boutique" for a customer');
 
   await go(page, '/compte/securite', 3000);
-  check((await says(page, 'Connexion par SMS')) && (await says(page, 'pas de mot de passe')), 'security: signs in by code; no password section');
-  check(!(await says(page, 'Changer le mot de passe')), 'security: nothing to change a password that does not exist');
+  check((await says(page, 'Code par SMS')) && (await says(page, `+216 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`)), 'security: signs in by code, to this number');
+  check((await page.getByTestId('security-password').count()) === 0, 'security: nothing to change a password that does not exist');
+  // With another phone in it (added to the shop's own answer): out with it, and no word of a password.
+  await page.route('**/api/v1/account/sessions', async (route) => {
+    const answer = await route.fetch();
+    const body = await answer.json();
+    const [here] = body.data.sessions;
+    await route.fulfill({ response: answer, json: { ...body, data: { ...body.data, sessions: [here, { ...here, id: 'other', device: 'Galaxy A54 · Android 14', current: false }] } } });
+  });
+  await go(page, '/compte/securite', 3000);
+  check((await says(page, '1 autre appareil est connecté')) && (await says(page, 'Un inconnu ? Déconnectez-le.')) && !(await says(page, 'mot de passe')), 'security: another phone there, and no advice about a password that does not exist');
+  await page.unroute('**/api/v1/account/sessions');
 
   // Out, and back in with a code: the same account, no name asked.
   await go(page, '/compte', 2500);

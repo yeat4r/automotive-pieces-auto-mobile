@@ -1,4 +1,4 @@
-import { APP_URL, open, tap } from './lib/drive.mjs';
+import { APP_URL, open, tap, testAccount } from './lib/drive.mjs';
 
 /**
  * Returns, in the app, end to end: a delivered order shows "Retours et
@@ -144,8 +144,11 @@ try {
   await page.goto(`${APP_URL}/produit/${part.slug}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(2500);
   await page.getByRole('link', { name: /Garantie/ }).first().click();
-  check(await shows('Notre erreur, à notre charge'), 'app: the product’s guarantee tiles open « Retours et garantie »');
-  check(await says('Garantie 12 mois') && (await says('Retour sous 14 jours')), 'app: the shop’s own figures');
+  check(await shows('L’erreur vient de nous'), 'app: the product’s guarantee tiles open « Retours et garantie »');
+  const road = (await page.getByTestId('guarantee-road').innerText()).replace(/\s+/g, ' ');
+  check(/48 heures.*14 jours.*12 mois/.test(road), 'app: the shop’s own three delays, in their order along the road', road.slice(0, 160));
+  check(/Retour et remplacement à notre charge/.test(road) && /Une pièce montée n’est plus reprise/.test(road) && /main-d’œuvre/.test(road), 'app: who pays, what is taken back and what is not covered');
+  check((await page.getByTestId('guarantee-orders').count()) === 0, 'app: signed out, no order is shown there');
   await page.screenshot({ path: `${SHOTS}-guarantee.png` });
 
   const real = s.errors.filter((e) => !/status of (401|409|422)/.test(e));
@@ -154,6 +157,35 @@ try {
   check(false, 'returns threw', String(e).split('\n')[0]);
 } finally {
   await s.browser.close();
+}
+
+// ---- signed in: the delivered orders stand at the head of that page, each with the shop's own date
+const customer = await testAccount('Nour Essai');
+const mine = await json('/api/v1/orders', {
+  method: 'POST',
+  headers: { authorization: `Bearer ${customer.token}` },
+  body: JSON.stringify({ customerName: 'Nour Essai', phone: '22334455', governorate: 'Tunis', address: '12 rue de Marseille, Tunis', deliveryMethod: 'DELIVERY', paymentMethod: 'COD', items: [{ productId: part.id, qty: 1 }] }),
+});
+const own = mine.body.data.ref;
+const ownId = (await json(`/api/v1/admin/orders?q=${own}`, { headers: auth })).body.data.orders[0].id;
+const b = await open({ width: 390, token: customer.token });
+try {
+  const p = b.page;
+  await p.goto(`${APP_URL}/garanties`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(2500);
+  check((await p.getByTestId('guarantee-orders').count()) === 0, 'app: an order still on its way is not offered for a return');
+  for (const status of ['CONFIRMED', 'SHIPPED', 'DELIVERED']) await json(`/api/v1/admin/orders/${ownId}/status`, { method: 'POST', headers: auth, body: JSON.stringify({ status }) });
+  await p.reload({ waitUntil: 'networkidle' });
+  await p.getByTestId(`return-${own}`).waitFor({ timeout: 10_000 });
+  const row = (await p.getByTestId(`return-${own}`).innerText()).replace(/\s+/g, ' ');
+  check(row.includes(part.name.slice(0, 20)) && /Retour jusqu’au \d+/.test(row), 'app: delivered, it is there by its part, with the last day to send it back', row);
+  await p.getByTestId(`return-${own}`).click();
+  await p.waitForTimeout(2000);
+  check(p.url().endsWith(`/retour/${own}`) && (await p.evaluate(() => document.body.innerText)).includes('Quelle pièce'), 'app: and one tap starts the request', p.url());
+} catch (e) {
+  check(false, 'the delivered orders', String(e).split('\n')[0]);
+} finally {
+  await b.browser.close();
 }
 
 console.log(failures ? `\n${failures} failed` : '\nall passed');

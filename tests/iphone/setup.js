@@ -29,9 +29,9 @@ jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock
 jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated'));
 require('react-native-reanimated');
 
-/** Notifications: nothing has come, nobody has been asked, and whoever listens can stop. */
+/** Notifications: nothing has come, nobody has been asked, whoever is asked says yes, and whoever listens can stop. */
 const mockNotifications = new Proxy(
-  { AndroidImportance: {}, setNotificationHandler() {}, useLastNotificationResponse: () => null, getPermissionsAsync: async () => ({ status: 'undetermined', granted: false, canAskAgain: true }) },
+  { AndroidImportance: {}, setNotificationHandler() {}, useLastNotificationResponse: () => null, SchedulableTriggerInputTypes: { DATE: 'date' }, getPermissionsAsync: async () => ({ status: 'undetermined', granted: false, canAskAgain: true }), requestPermissionsAsync: async () => ({ status: 'granted', granted: true, canAskAgain: true }), scheduleNotificationAsync: async () => 'reminder', cancelScheduledNotificationAsync: async () => undefined },
   { get: (known, name) => (name in known || typeof name === 'symbol' || name === '__esModule' ? known[name] : (known[name] = /^add.*Listener$/.test(name) ? () => ({ remove() {} }) : async () => undefined)) },
 );
 jest.mock('expo-notifications', () => mockNotifications);

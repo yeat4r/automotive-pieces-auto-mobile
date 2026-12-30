@@ -1,6 +1,6 @@
 /* global test, expect */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { complaints, measured, open, settle, tap, who, words } from './phone';
@@ -82,5 +82,28 @@ test('a family on a maker’s page keeps only its parts, and lets go', async () 
   expect(parts()).toBeLessThan(all);
   await tap(/^Moteur/, { role: 'switch' });
   expect(parts()).toBe(all);
+  nothingWrong();
+});
+
+test('a dial of the garage opens on its own date, and turns to it', async () => {
+  await open('/garage');
+  await tap(/^Assurance, Ajouter$/);
+  await measured('sheet', 320);
+  const due = new Date(Date.now() + 40 * 864e5);
+  const typed = [due.getDate(), due.getMonth() + 1].map((n) => String(n).padStart(2, '0')).join('') + due.getFullYear();
+  await act(async () => void fireEvent.changeText(screen.getByLabelText('Échéance de l’assurance'), typed));
+  expect(words()).toMatch(/Assurance à renouveler dans (39|40|41) jours/);
+  await tap(/^Enregistrer$/);
+  const kept = JSON.parse(await AsyncStorage.getItem('apa-vehicle-care')).state.byEngine[who.car.engineId];
+  expect(kept.insuranceDue).toBe(`${due.getFullYear()}-${typed.slice(2, 4)}-${typed.slice(0, 2)}`);
+  expect(screen.getAllByRole('button', { name: /^Assurance à renouveler dans/ }).length).toBeGreaterThan(0);
+  nothingWrong();
+});
+
+test('a delivered order is on the returns page, one tap from its request', async () => {
+  await open('/garanties');
+  await settle();
+  await tap(new RegExp(who.delivered));
+  expect(words()).toContain('Que se passe-t-il');
   nothingWrong();
 });

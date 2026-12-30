@@ -140,9 +140,29 @@ def hills(name, until):
     Image.fromarray(grey).save(IMAGES / f'{name}-hills-night.webp', quality=88, method=6)
 
 
+def skyline(name, left, foot):
+    """
+    The end of the day over the hills, from `left` to the picture's right edge and down to `foot`, where the car's
+    roof begins: the head of a car's card in the garage. Its foot goes out into whatever it is laid on. Written
+    twice, as the owner took it and the same an hour later.
+    """
+    rng = np.random.default_rng(7)
+    day = np.asarray(Image.open(IMAGES / f'{name}.webp').convert('RGB'), dtype=np.float32)[:foot, left:] / 255
+    h, w, _ = day.shape
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    alpha = (1 - step(y, h - 66, h - 4))[..., None] * 255
+    Image.fromarray(np.concatenate([day * 255, alpha], axis=2).astype(np.uint8), 'RGBA').save(IMAGES / f'{name[:-5]}-sky.webp', quality=90, method=6)
+    light = (day**2.2) @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    # What is left of the light is where the sun went; the top of the sky is the page's own black.
+    dusk = np.clip(light * 0.34, 0, 0.2) * step(y, -30, h * 0.62) * step(x, -60, w * 0.5) * (1 - 0.55 * step(x, w - 130, w + 10))
+    grey = np.repeat(shown(dusk[..., None], rng), 3, axis=2)
+    Image.fromarray(np.concatenate([grey, alpha], axis=2).astype(np.uint8), 'RGBA').save(IMAGES / f'{name[:-5]}-sky-night.webp', quality=90, method=6)
+
+
 if __name__ == '__main__':
     for name, scene in SCENES.items():
         night(name, scene)
     hills('garage-road', 1000)
-    for path in sorted([*IMAGES.glob('*-night.webp'), *IMAGES.glob('*-lights.webp')]):
+    skyline('garage-road', 760, 362)
+    for path in sorted([*IMAGES.glob('*-night.webp'), *IMAGES.glob('*-lights.webp'), *IMAGES.glob('*-sky.webp')]):
         print(path.name, f'{path.stat().st_size // 1024} KB')

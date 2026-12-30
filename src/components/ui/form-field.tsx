@@ -1,5 +1,6 @@
+import { Feather } from '@expo/vector-icons';
 import { forwardRef, useState } from 'react';
-import { Platform, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextInputProps, type TextInputInstance } from 'react-native';
 
 import { Border, familyFor, Radius, Spacing, Tap, Type } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -31,13 +32,18 @@ export const FormField = forwardRef<
     ltr?: boolean;
     /** Fixed text before the value, such as "+216" — shown, never typed or sent. */
     prefix?: string;
+    /** A password, hidden, with an eye to read it back: what a second field typed blind was for. */
+    secret?: boolean;
   }
->(function FormField({ label, hint, error, counter, ltr = false, prefix, style, ...input }, ref) {
+>(function FormField({ label, hint, error, counter, ltr = false, prefix, secret = false, style, ...input }, ref) {
   const { C } = useTheme();
   const styles = useStyles();
-  const { rtl } = useI18n();
+  const { t, rtl } = useI18n();
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   const direction = ltr ? 'ltr' : rtl ? 'rtl' : 'ltr';
+  // Something stands in the box beside what is typed: the box is then the row's, not the input's.
+  const boxed = Boolean(prefix) || secret;
 
   return (
     <View style={styles.field}>
@@ -51,7 +57,7 @@ export const FormField = forwardRef<
           </Text>
         ) : null}
       </View>
-      <View style={prefix ? [styles.prefixed, focused && styles.inputFocused, error ? styles.inputError : null] : undefined}>
+      <View style={boxed ? [styles.prefixed, focused && styles.inputFocused, error ? styles.inputError : null] : undefined}>
       {prefix ? (
         <Text style={[styles.prefix, { fontFamily: familyFor('bodySemi', false) }]} accessibilityElementsHidden importantForAccessibility="no">
           {/* Isolated left-to-right: in Arabic "+216" otherwise reads "216+". */}
@@ -63,6 +69,7 @@ export const FormField = forwardRef<
         placeholderTextColor={C.textFaint}
         accessibilityLabel={label}
         accessibilityHint={error ?? hint ?? undefined}
+        secureTextEntry={secret && !shown}
         {...input}
         onFocus={(e) => {
           setFocused(true);
@@ -80,12 +87,17 @@ export const FormField = forwardRef<
             textAlign: direction === 'rtl' ? 'right' : 'left',
           },
           input.multiline && styles.multiline,
-          !prefix && focused && styles.inputFocused,
-          !prefix && error ? styles.inputError : null,
-          prefix ? styles.inputBare : null,
+          !boxed && focused && styles.inputFocused,
+          !boxed && error ? styles.inputError : null,
+          prefix ? styles.inputBare : secret ? styles.inputSecret : null,
           style,
         ]}
       />
+      {secret ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t(shown ? 'field.hide' : 'field.show')} onPress={() => setShown(!shown)} style={({ pressed }) => [styles.eye, pressed && { opacity: 0.6 }]}>
+          <Feather name={shown ? 'eye-off' : 'eye'} size={20} color={C.textMuted} />
+        </Pressable>
+      ) : null}
       </View>
       {error ? (
         <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite">
@@ -146,4 +158,6 @@ const useStyles = themed(({ C }) => ({
   },
   prefix: { fontSize: 16, color: C.textMuted, paddingEnd: Spacing.two, borderEndWidth: Border.thin, borderEndColor: C.border },
   inputBare: { flex: 1, borderWidth: 0, minHeight: Tap.primary - 2 },
+  inputSecret: { flex: 1, borderWidth: 0, minHeight: Tap.primary - 2, paddingHorizontal: 0 },
+  eye: { width: Tap.primary, minHeight: Tap.min, alignItems: 'center', justifyContent: 'center' },
 }));

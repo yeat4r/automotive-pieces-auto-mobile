@@ -1376,7 +1376,7 @@ this app never decides a deadline or who pays, it draws what it is sent.
   the shop's errors at its charge, 48 hours with a photo; 12-month warranty
   and what it does not cover), then how to ask. Opened from the product
   page's guarantee tiles (now one tappable row), from Compte, and from every
-  order.
+  order. Drawn as a road since §47.
 - **Staff** (`/gestion/retours`, `/gestion/retours/[id]`): the list with
   filters, the detail with the policy's line for the case, the customer's
   words and photos (fetched with the session, `components/staff/private-photo`,
@@ -1451,10 +1451,10 @@ identifies the owner) so the account can list its phones.
 only): change the password with the current one (the shop then signs out
 every other phone, staff session and website sign-in; this phone stays in,
 and the toast says how many were signed out), and the signed-in phones as
-the shop knows them — name, last activity, sign-in date, « Cet appareil »,
+the shop knows them — name, last activity, « Cet appareil »,
 « Déconnecter » on each other one, « Déconnecter les autres appareils ». A
 401 there means this phone was signed out elsewhere, and it is signed out
-here too. The staff sign-in sends the name as well.
+here too. The staff sign-in sends the name as well. How it is laid out: §47.
 
 **The catalogue tab** is laid out around how a customer reaches a part, in
 the order that converts: the search box; **the car** — the make's badge, its
@@ -1532,9 +1532,9 @@ are their own white tiles with gold icon discs; the owner's upkeep reminders
 (`CareDueStrip`) appear under them when something is due; "Mes véhicules"
 says what is behind it; the advice card closes the page (`AdviceCard
 onPale`). A drawn car and a night-time silhouette were both tried here and
-dropped. The empty basket became a page to start from: a new drawing
-(`EmptyBasketArt`), laid out from the top, with the car's compatible parts
-and the four best-stocked families.
+dropped. The empty basket became a page to start from: a new drawing, laid
+out from the top, with the car's compatible parts and the four best-stocked
+families (one drawing with them since §47).
 
 **October 2.** The catalogue opens on the families: search, then "Toutes
 les familles de pièces", then the shop's markdowns, then the car card
@@ -1625,8 +1625,8 @@ store build; Expo Go on Android cannot receive remote push at all.
 SMS; the sixth digit submits) → for a number with no account, a name and an
 optional e-mail. Wrong / expired / too many tries each said plainly; resend
 after 60 s. The account may have no e-mail and no password: Compte shows its
-number; Connexion et sécurité shows "Connexion par SMS" (add or change the
-number, by code) and no password card; deleting it takes a code to its
+number; Connexion et sécurité shows "Code par SMS" (add or change the
+number, by code) and no password row; deleting it takes a code to its
 number. Only a number proved by code signs in — never one merely typed.
 
 **Espace boutique** is gone from Paramètres. It appears on Compte only for
@@ -2179,9 +2179,10 @@ phone's home screen alike.
 
 - **Dials** (`ui/dial`, `ui/care-panel`): oil, inspection, insurance, what is
   left of each, from the owner's own numbers. On the garage and the car's
-  page, and the pressing one on Accueil. One not filled in is an empty dial
-  with a plus. A date's dial spans one year: that is how it is drawn, not a
-  claim about how often a car is inspected.
+  page, and the pressing one on Accueil. One not filled in is a dial at rest
+  with a plus, and each opens on its own numbers (§47). A date's dial spans
+  one year: that is how it is drawn, not a claim about how often a car is
+  inspected.
 - **Tracking** opens on a night card: state, day, and the truck driving to
   where the order is. The dated steps stay under it.
 - **Accueil** starts with the order on its way while there is one
@@ -2724,3 +2725,78 @@ a white clock there, and only there.
 
 `tests/iphone/clock.test.js` asks each screen its colour. The simulated iPhone
 is now a customer's build and not Expo Go (`setup.js`).
+
+## 47. Returns, security, an empty basket, the garage (December 30, 2026)
+
+"These too", with four more pictures of the owner's iPhone. On three of them
+the page explained; now it shows.
+
+### "Mon garage" was under the clock
+
+Its title stood behind the time, half blurred by iOS. `TabScroll` kept the
+clock's room as the page's `paddingTop`, and the garage has a `paddingTop` of
+its own, which replaced it. The room is now the title's own height, where no
+page can take it. A browser has no notch, so nothing here had shown it:
+**`npm run e2e:clock`** gives the browser an iPhone's insets and opens every
+shopper screen; no word and no button may start above the clock's foot.
+
+### The garage
+
+- **The car on the evening sky** (`ui/car-card`). The owner's photograph was
+  shown 2.6 times the card's width, soft, to keep the car in it out of sight:
+  it is not the customer's. The card has its best part instead, the sunset
+  over the hills, cut above that car (`garage-sky.webp`, and the same an hour
+  later for the night, both from `scripts/make-night-photos.py`). Its foot
+  goes out into the card's own ground.
+- The make's mark is pressed into the ground, under the words and not under
+  the sky. The years stand under the name when the shop has them; the engine
+  and the mileage on one line, with its place kept for a mileage not given.
+- **The three grey tiles are gone.** "Fiche" was three ways to one page, and
+  "Mes véhicules · 1" counted to one. Adding a car is the plus across from the
+  title. What can be done to the car (`ui/job-rail`) took their place, with
+  the parts confirmed for it.
+- **Two cars are two cards side by side** (`ui/car-pager`); the dials under
+  them are those of the one in front. Looking is not choosing: the main car
+  changes by its own button. "Que voulez-vous faire ?" is counted for the main
+  car and shows only while it is in front.
+- **A dial is a button on its own numbers** (`ui/care-sheet`): one date and
+  the reminder, or the three the oil is counted from, and what that comes to
+  while it is typed. It was the car's page, a scroll, and the right field to
+  find. Both save through `services/care`, which also sets the reminders.
+
+### "Retours et garantie"
+
+Three paragraphs became a **road that starts the day the part is delivered**,
+with a kilometre stone for each delay (`illustrations/milestone`) and, beside
+it, what it covers and what it does not. No rule went missing and none was
+added; the figures are still the shop's. What a list leaves out is said as
+"Non couvert" to a screen reader.
+
+Signed in, the **delivered orders** stand at its head, each with the shop's
+own last day (`hooks/use-returnable`, `lib/returns` `openUntil`), one tap from
+the request. The gold "Mes commandes" is there for whoever has none.
+
+The website's page does not say who pays to send back a part that simply does
+not suit, so neither does this one.
+
+### "Connexion et sécurité"
+
+It opens on the answer to the question that brings people there: "Seul ce
+téléphone est connecté", or how many others are. Then the ways in, one row
+each, opening on their own sheet; what a new password does is said in that
+sheet. The other phones are listed only when there are some.
+
+A new password is typed once and read back with the eye (`FormField secret`),
+instead of twice, blind.
+
+### The empty basket
+
+The artist's drawing had a brake disc and a spark plug falling into the basket
+along dotted arcs. They are now **the shop's own best filled families**, and
+each is a door (`ui/basket-scene`). One gold button, for the car in the garage
+or to choose one, and the search. A family's own picture is whole in its disc.
+With a larger text setting the families stand in a row under the basket.
+
+Two drawings are new, in the artist's hand: the stone (`borne.svg`) and the
+phone with its padlock (`telephone-verrou.svg`). `colis.svg` and `panier.svg`
+are the artist's box and basket, alone.

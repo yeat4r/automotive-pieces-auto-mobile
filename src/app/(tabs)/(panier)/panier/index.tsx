@@ -2,22 +2,27 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Product } from '@/api/catalogue';
+import type { Family, Product } from '@/api/catalogue';
 import type { CartQuoteLine } from '@/api/orders';
+import { BasketScene, SCENE_HOLDS } from '@/components/ui/basket-scene';
 import { Button } from '@/components/ui/button';
 import { DeliveryRoad } from '@/components/ui/delivery-road';
 import { FamilyName } from '@/components/ui/family-name';
 import { Figure } from '@/components/ui/figure';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
+import { MakeLogo } from '@/components/ui/make-logo';
 import { ProductTile } from '@/components/ui/product-tile';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
+import { Rail } from '@/components/ui/rail';
 import { Loading } from '@/components/ui/states';
 import { RecentParts } from '@/components/ui/recent-parts';
+import { SearchLauncher } from '@/components/ui/search-launcher';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { closeSwiped, SwipeRow } from '@/components/ui/swipe-row';
 import { Text } from '@/components/ui/text';
@@ -27,18 +32,20 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
-import { formatDT, ltr } from '@/lib/format';
+import { formatDT } from '@/lib/format';
 import { Spring } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { useI18n } from '@/i18n/provider';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
 import { track } from '@/services/analytics';
-import { EmptyBasketArt } from '@/illustrations/empty-art';
-import { catalogueApi, productsApi } from '@/api/catalogue';
+import { BasketArt } from '@/illustrations/empty-art';
+import { NavCar } from '@/illustrations/vehicle';
+import { catalogueApi } from '@/api/catalogue';
 import { PressScale } from '@/components/ui/press-scale';
 import { useResource } from '@/hooks/use-resource';
 import { useAccount } from '@/store/account';
 import { useGarage } from '@/store/garage';
+import { useRecentParts } from '@/store/recent-parts';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useToast } from '@/store/toast';
@@ -441,96 +448,99 @@ function Rule() {
 /**
  * The empty basket, as a place to start rather than a dead end.
  *
- * The drawing (an empty basket, two parts on their way in), what it is and
- * that it keeps what is put in it, the two ways in — then the shortcuts that
- * actually fill it: the parts the shop has confirmed for the car in the
- * garage, when there is one, and the four best-stocked families as round
- * drawings, one tap from their parts. All of it from what the shop holds;
- * nothing is suggested that it does not have.
+ * One drawing that is also the way in: the basket, with the shop's best
+ * filled families round it (ui/basket-scene). Then the one gold button — the
+ * parts that fit the car in the garage, or the car to choose first — and the
+ * search. Last, what was looked at before. All of it from what the shop
+ * holds; nothing is suggested that it does not have.
  *
- * Laid out from the top, not centred: centred, it floated in the middle of a
- * tall phone with a hand's width of nothing above it.
+ * With a larger text setting the families stand in a row of their own under
+ * the basket: their names need more room than there is round it.
  */
 function EmptyCart({ bottom }: { bottom: number }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const roomy = useTextScale() <= 1.2;
+  const seen = useRecentParts((s) => s.ids.length > 1);
   const active = useGarage((s) => s.active);
   const load = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
   const families = useResource(load);
-  const top = families.status === 'loaded' ? [...families.data].sort((a, b) => b.productCount - a.productCount).slice(0, 4) : [];
+  const top = families.status === 'loaded' ? [...families.data].sort((a, b) => b.productCount - a.productCount).slice(0, roomy ? SCENE_HOLDS : 8) : [];
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  const scene = Math.min(width, EMPTY_WIDTH) - Spacing.three * 2;
+  const open = (f: Family) => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } });
+  const car = active ? `${active.makeName} ${active.modelName}` : null;
 
   return (
-    <ScrollView style={styles.emptyRoot} contentContainerStyle={[styles.emptyScroll, { paddingBottom: bottom }]}>
+    <ScrollView style={styles.emptyRoot} contentContainerStyle={{ paddingBottom: bottom }}>
       <View style={styles.emptyColumn}>
-        <View style={styles.emptyHero}>
-          <EmptyBasketArt width={232} />
-          <Text style={[styles.emptyTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('cart.empty')}</Text>
-          <Text variant="hint" style={styles.emptyWhy}>
-            {t('cart.emptyWhy')}
-          </Text>
-        </View>
-
-        <View style={styles.emptyActions}>
-          <Button label={t('cart.browse')} icon="grid" onPress={() => router.navigate('/catalogue')} />
-          <Button label={t('cart.search')} variant="secondary" icon="search" onPress={() => router.push('/recherche')} />
-        </View>
-
-        {active ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine: active.engineId } })}
-            style={({ pressed }) => [styles.forCar, row, pressed && styles.forCarPressed]}
-          >
-            <View style={styles.forCarIcon}>
-              <Feather name="check-circle" size={IconSize.large} color={C.onAccent} />
-            </View>
-            <View style={styles.flexText}>
-              <Text variant="rowTitle" numberOfLines={2}>
-                {t('cart.forCar')}
-              </Text>
-              <Text variant="hint" tone={C.textMuted} numberOfLines={1}>
-                {ltr(`${active.makeName} ${active.modelName} · ${active.engineName}`)}
-              </Text>
-            </View>
-            <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
-          </Pressable>
-        ) : null}
-
-        {top.length ? (
-          <View style={styles.startCard}>
-            <Text style={[styles.startTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-              {t('cart.startFamily')}
-            </Text>
-            <View style={[styles.startRow, row]}>
-              {top.map((f) => (
-                <PressScale
-                  key={f.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                  onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
-                  onPress={() => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } })}
-                  style={styles.startCell}
-                  scaleTo={0.94}
-                >
-                  <View style={styles.startDisc}>
-                    <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 56 : 38} label={f.name} fit="cover" drawn />
-                  </View>
-                  <FamilyName name={f.name} room={76} style={styles.startName} />
-                </PressScale>
-              ))}
-            </View>
+        {roomy ? (
+          // What was looked at before shows its head over the tab bar; without it the drawing has that room.
+          <BasketScene width={scene} room={seen ? 0 : height - insets.top - bottom - UNDER_SCENE} families={top} onOpen={open} />
+        ) : (
+          <View style={styles.centre}>
+            <BasketArt width={Math.min(200, scene * 0.6)} />
           </View>
-        ) : null}
+        )}
+        <Text accessibilityRole="header" style={[styles.emptyTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>
+          {t('cart.empty')}
+        </Text>
+
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel={car ? `${t('look.bento.parts')}, ${car}` : t('home.chooseCar')}
+          onPress={() => (active ? router.push({ pathname: '/pieces-compatibles', params: { engine: active.engineId } }) : router.push('/garage/ajouter'))}
+          style={[styles.forCar, row]}
+          pressedStyle={styles.goPressed}
+          scaleTo={0.98}
+          testID="cart-for-car"
+        >
+          {active ? (
+            <MakeLogo name={active.makeName} slug={active.makeSlug} size={42} lifted={false} style={styles.badge} />
+          ) : (
+            <View style={styles.carDisc}>
+              <NavCar size={24} color={C.onAccent} />
+            </View>
+          )}
+          <View style={styles.flexText}>
+            <Text style={[styles.forCarTitle, align, { fontFamily: familyFor('display', rtl) }]}>{t(active ? 'look.bento.parts' : 'home.chooseCar')}</Text>
+            <Text style={[styles.forCarLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{car ?? t('garage.emptyWhy')}</Text>
+          </View>
+          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.onAccent} />
+        </PressScale>
+        <SearchLauncher />
       </View>
+
+      {!roomy && top.length ? (
+        <Rail contentContainerStyle={[styles.families, row]}>
+          {top.map((f) => (
+            <PressScale key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`} onPress={() => open(f)} style={styles.family} scaleTo={0.94}>
+              <View style={[styles.familyDisc, f.imageUrl ? styles.plate : null]}>
+                <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 51 : 45} label={f.name} drawn />
+              </View>
+              <FamilyName name={f.name} room={FAMILY_ROOM} style={styles.familyName} />
+            </PressScale>
+          ))}
+        </Rail>
+      ) : null}
       <View style={styles.seen}>
         <RecentParts />
       </View>
     </ScrollView>
   );
 }
+
+/** The page's own header, the title, the button, the search and what is between them. */
+const UNDER_SCENE = 248;
+/** On a tablet the scene keeps a phone's proportions. */
+const EMPTY_WIDTH = 480;
+/** One family's width in the row, with a larger text setting. */
+const FAMILY_ROOM = 122;
 
 const useStyles = themed(({ C, dark, Elevation }) => ({
   signInWhy: { paddingBottom: Spacing.two },
@@ -575,24 +585,21 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   goDisabled: { opacity: 0.4 },
   goText: { fontSize: 17, lineHeight: 22, color: C.onAccent },
   emptyRoot: { flex: 1, backgroundColor: C.background },
-  emptyScroll: { paddingTop: Spacing.three },
-  seen: { paddingTop: Spacing.four },
-  emptyColumn: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.four },
-  emptyHero: { alignItems: 'center', gap: Spacing.two },
-  emptyTitle: { fontSize: 22, lineHeight: 28, color: C.text, textAlign: 'center', marginTop: Spacing.two },
-  emptyWhy: { textAlign: 'center', maxWidth: 300 },
-  emptyActions: { gap: Spacing.two },
-  forCar: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  forCarPressed: { backgroundColor: C.surfacePressed },
-  forCarIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
-  flexText: { flex: 1, minWidth: 0, gap: 2 },
-  startCard: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  startTitle: { fontSize: 17, lineHeight: 22, color: C.text },
-  startRow: { justifyContent: 'space-between' },
-  startCell: { width: '24%', alignItems: 'center', gap: 6 },
-  startDisc: { width: 56, height: 56, borderRadius: 28, ...(dark ? studioDisc(C) : { backgroundColor: C.surface }), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  startName: { textAlign: 'center', fontSize: 12, lineHeight: 15 },
-  centred: { textAlign: 'center' },
+  seen: { paddingTop: Spacing.five },
+  emptyColumn: { width: '100%', maxWidth: EMPTY_WIDTH, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: 12 },
+  centre: { alignItems: 'center' },
+  emptyTitle: { fontSize: 23, lineHeight: 30, letterSpacing: -0.3, color: C.text, textAlign: 'center', marginTop: Spacing.one, marginBottom: Spacing.two },
+  forCar: { alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: Spacing.two, paddingHorizontal: 12, borderRadius: 33, backgroundColor: C.accent },
+  badge: { borderWidth: 0 },
+  carDisc: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center' },
+  forCarTitle: { fontSize: 16, lineHeight: 21, color: C.onAccent },
+  forCarLine: { fontSize: 13, lineHeight: 18, color: C.onAccent, opacity: 0.72 },
+  flexText: { flex: 1, minWidth: 0, gap: 1 },
+  families: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.four },
+  family: { width: FAMILY_ROOM, alignItems: 'center', gap: 6 },
+  familyDisc: { width: 64, height: 64, borderRadius: 32, ...(dark ? studioDisc(C) : { backgroundColor: C.card }), alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...Elevation.resting },
+  plate: { backgroundColor: C.plate, backgroundImage: 'none' },
+  familyName: { textAlign: 'center' },
   line: {
     alignItems: 'flex-start',
     gap: Spacing.three - 2,

@@ -160,7 +160,7 @@ export function oldReading(care: VehicleCare | undefined, now = new Date()): boo
 }
 
 /** What a dial counts to, in the owner's own numbers. */
-function until(kind: Dial['kind'], care: VehicleCare | undefined, t: Translate, locale: Locale): string {
+export function dialUntil(kind: Dial['kind'], care: VehicleCare | undefined, t: Translate, locale: Locale): string {
   if (kind === 'oil') return ltr(`${grouped((care?.oilChangeKm ?? 0) + (care?.oilIntervalKm ?? 0))} ${t('dial.km')}`);
   const day = kind === 'inspection' ? care?.inspectionDue : care?.insuranceDue;
   return day ? dayMonth(day, locale) : '';
@@ -178,7 +178,7 @@ export function carFace({ vehicle, care, t, locale, now = new Date() }: { vehicl
     name: `${vehicle.makeName} ${vehicle.modelName}`,
     engine: ltr(vehicle.engineName),
     reading: care?.mileageAt && dials.some((d) => d.kind === 'oil') && oldReading(care, now) ? t('widget.reading', { date: dayMonth(care.mileageAt, locale) }) : '',
-    dials: dials.map((d) => dialFace(d, t, until(d.kind, care, t, locale))),
+    dials: dials.map((d) => dialFace(d, t, dialUntil(d.kind, care, t, locale))),
     first: first ? dials.indexOf(first) : 0,
     note: dials.length ? '' : t('widget.careNone'),
     url: link(`garage/vehicule/${vehicle.engineId}`),

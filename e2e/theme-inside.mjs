@@ -68,6 +68,9 @@ const OVER = {
   'sort sheet': ['/famille/filtres?familyName=Filtres', (p) => press(p, /Trier/)],
   'language sheet': ['/compte', (p) => press(p, /^Langue/)],
   'car sheet': [`/produit/${parts[0].slug}`, (p) => word(p, 'Changer')],
+  'oil sheet': ['/garage', (p) => p.getByTestId('dial-oil').last().click()],
+  'date sheet': ['/garage', (p) => p.getByTestId('dial-insurance').last().click()],
+  'password sheet': ['/compte/securite', (p) => p.getByTestId('security-password').last().click()],
   'vehicle options': ['/garage/vehicules', (p) => p.locator('[aria-label^="Options du véhicule"]').first().click()],
   'address form': ['/commande/livraison', (p) => word(p, 'Ajouter votre adresse')],
   'address form, with its mistakes': ['/commande/livraison', (p) => press(p, /^Commander/)],
@@ -77,10 +80,18 @@ const OVER = {
   'saved address form': ['/compte/adresses', (p) => press(p, /Nouvelle adresse/)],
   'return, a reason chosen': [`/retour/${delivered.ref}`, (p) => p.getByRole('radio').filter({ hasText: 'plus besoin' }).last().click()],
 };
-const MINE = ['/compte', '/compte/commandes', `/suivi/${coming.ref}`, `/suivi/${delivered.ref}`, `/retour/${delivered.ref}`, `/commande/confirmation/${coming.ref}`, '/commande/livraison', '/compte/profil', '/compte/adresses', '/compte/securite', '/compte/questions', '/compte/supprimer', '/demande'];
+const MINE = ['/compte', '/compte/commandes', `/suivi/${coming.ref}`, `/suivi/${delivered.ref}`, `/retour/${delivered.ref}`, `/commande/confirmation/${coming.ref}`, '/commande/livraison', '/compte/profil', '/compte/adresses', '/compte/securite', '/compte/questions', '/compte/supprimer', '/demande', '/garanties'];
 
 async function inside(theme) {
   const { browser, page, errors } = await open({ theme, token: customer.token });
+  // Every page reads the same few orders again, and the shop limits how often one address may: once from it, then from here.
+  const said = new Map();
+  await page.context().route(/\/api\/v1\/(orders\/CMD-[^/]+|account\/orders)$/, async (r) => {
+    if (r.request().method() !== 'GET') return r.continue();
+    const url = r.request().url();
+    if (!said.has(url)) said.set(url, r.fetch().then(async (res) => ({ status: res.status(), headers: res.headers(), body: await res.body() })));
+    await r.fulfill(await said.get(url));
+  });
   await addBmw(page);
   await page.goto(`${APP_URL}/produit/${parts[0].slug}`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: /Ajouter au panier/ }).first().click();

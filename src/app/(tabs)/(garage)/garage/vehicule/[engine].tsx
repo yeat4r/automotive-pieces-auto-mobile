@@ -15,13 +15,13 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { MAKE_MARKS, markKey } from '@/illustrations/marques';
-import { careDue, maskDate, parseDate, reminderMoments, showDate, type VehicleCare } from '@/lib/care';
-import { cancelReminders, mayNotify, remindersAvailable, scheduleReminder } from '@/services/notifications';
+import { careDue, maskDate, parseDate, showDate } from '@/lib/care';
+import { keepCare } from '@/services/care';
+import { cancelReminders, remindersAvailable } from '@/services/notifications';
 import { useGarage } from '@/store/garage';
 import { useToast } from '@/store/toast';
 import { useVehicleCare } from '@/store/vehicle-care';
 import { ltr } from '@/lib/format';
-import { track } from '@/services/analytics';
 
 /**
  * One car: what the shop knows about its engine, and what its owner knows
@@ -45,7 +45,6 @@ export default function VehicleScreen() {
   const setActive = useGarage((s) => s.setActive);
   const remove = useGarage((s) => s.remove);
   const stored = useVehicleCare((s) => (engine ? s.byEngine[engine] : undefined));
-  const saveCare = useVehicleCare((s) => s.set);
   const forgetCare = useVehicleCare((s) => s.forget);
 
   const load = useCallback(
@@ -63,6 +62,18 @@ export default function VehicleScreen() {
   const [insurance, setInsurance] = useState(showDate(stored?.insuranceDue));
   const [touched, setTouched] = useState(false);
   const [remind, setRemind] = useState(Boolean(stored?.remind));
+  // A number given on a dial above is the form's too: left as it was, saving the form would put the old one back.
+  // Only that one: what is being typed in the other fields stays.
+  const [seen, setSeen] = useState(stored);
+  if (seen !== stored) {
+    setSeen(stored);
+    if (seen?.mileageKm !== stored?.mileageKm) setMileage(num(stored?.mileageKm));
+    if (seen?.oilChangeKm !== stored?.oilChangeKm) setOilKm(num(stored?.oilChangeKm));
+    if (seen?.oilIntervalKm !== stored?.oilIntervalKm) setInterval(num(stored?.oilIntervalKm));
+    if (seen?.inspectionDue !== stored?.inspectionDue) setInspection(showDate(stored?.inspectionDue));
+    if (seen?.insuranceDue !== stored?.insuranceDue) setInsurance(showDate(stored?.insuranceDue));
+    if (seen?.remind !== stored?.remind) setRemind(Boolean(stored?.remind));
+  }
 
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -88,38 +99,20 @@ export default function VehicleScreen() {
     setTouched(true);
     if (inspectionBad || insuranceBad) return;
     const mileageKm = km(mileage);
-    const next: VehicleCare = {
-      mileageKm,
-      mileageAt: mileageKm !== stored?.mileageKm ? new Date().toISOString() : stored?.mileageAt,
-      oilChangeKm: km(oilKm),
-      oilIntervalKm: km(interval),
-      inspectionDue: parseDate(inspection) ?? undefined,
-      insuranceDue: parseDate(insurance) ?? undefined,
-      remind,
-    };
-    // The phone's own reminders: the old ones out, the new dates in. Asked
-    // for permission here, when the owner has just said yes to reminders.
-    await cancelReminders(stored?.reminderIds ?? []);
-    let reminderIds: string[] = [];
-    let denied = false;
-    if (remind && remindersAvailable && reminderMoments(next).length) {
-      if (await mayNotify({ ask: true })) {
-        const car = `${vehicle.makeName} ${vehicle.modelName}`;
-        const ids = await Promise.all(
-          reminderMoments(next).map((m) =>
-            scheduleReminder(m.at, t(`car.remind.${m.kind}.${m.when}`), t(`car.remind.body.${m.kind}`, { car, date: showDate(m.date) }), { engine }),
-          ),
-        );
-        reminderIds = ids.filter((id): id is string => id !== null);
-      } else denied = true;
-    }
-    saveCare(engine, { ...next, reminderIds });
-    track('maintenance_saved', {
-      engineId: engine,
-      fields: [next.mileageKm, next.oilChangeKm, next.oilIntervalKm, next.inspectionDue, next.insuranceDue].filter((v) => v !== undefined && v !== null).length,
-      remind,
-    });
-    toast({ message: denied ? t('notify.denied') : reminderIds.length ? `${t('car.saved')} · ${t('car.remind.set')}` : t('car.saved'), tone: denied ? 'neutral' : 'success' });
+    const kept = await keepCare(
+      vehicle,
+      {
+        mileageKm,
+        mileageAt: mileageKm !== stored?.mileageKm ? new Date().toISOString() : stored?.mileageAt,
+        oilChangeKm: km(oilKm),
+        oilIntervalKm: km(interval),
+        inspectionDue: parseDate(inspection) ?? undefined,
+        insuranceDue: parseDate(insurance) ?? undefined,
+        remind,
+      },
+      t,
+    );
+    toast({ message: kept === 'denied' ? t('notify.denied') : kept === 'reminding' ? `${t('car.saved')} · ${t('car.remind.set')}` : t('car.saved'), tone: kept === 'denied' ? 'neutral' : 'success' });
   };
 
   const mark = MAKE_MARKS[markKey(vehicle.makeSlug)] ?? MAKE_MARKS[markKey(vehicle.makeName)];
@@ -159,7 +152,7 @@ export default function VehicleScreen() {
             </View>
           </View>
 
-          <CarePanel care={stored} />
+          <CarePanel vehicle={vehicle} care={stored} />
 
           <Button label={t('car.parts')} icon="check-circle" onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine } })} />
           {/* Everything an oil change takes, once the owner is counting towards

@@ -89,6 +89,15 @@ export function formatDate(iso: string, locale: Locale, withTime = false): strin
   }
 }
 
+/** The same day in few letters: "8 janv.", and with its year where that is the point: "5 déc. 2027". */
+export function shortDate(iso: string, locale: Locale, withYear = false): string {
+  try {
+    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-TN-u-nu-latn' : locale === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
 /** Production years, only as the shop recorded them: "2004–2011", "depuis 2019", or nothing. */
 export function yearSpan(
   from: number | null,

@@ -25,7 +25,6 @@ export const look = {
     'garage.mileage': 'Kilométrage',
     'garage.emptyTitle': 'Quelle est votre voiture ?',
     'garage.emptyWhy': 'Chaque pièce vous dira si elle lui va.',
-    'garage.tileInfo': 'Fiche et entretien',
     'home.title1': 'Votre voiture.',
     'home.title2': 'Les bonnes pièces.',
     'home.recent': 'Vus récemment',
@@ -93,7 +92,6 @@ export const look = {
     'look.tag.eclairage': 'Voir et être vu.',
     'look.tag.default': '{n} pièce(s) dans cette famille',
 
-    'look.garageCount': '{n} véhicule(s)',
     'look.principalVehicle': 'Votre véhicule principal',
     'look.principal': 'Véhicule principal',
     'look.fieldYears': 'Années',
@@ -181,7 +179,6 @@ export const look = {
     'garage.mileage': 'Mileage',
     'garage.emptyTitle': 'What do you drive?',
     'garage.emptyWhy': 'Every part will say whether it fits.',
-    'garage.tileInfo': 'Details and care',
     'home.title1': 'Your car.',
     'home.title2': 'The right parts.',
     'home.recent': 'Recently viewed',
@@ -249,7 +246,6 @@ export const look = {
     'look.tag.eclairage': 'See and be seen.',
     'look.tag.default': '{n} part(s) in this family',
 
-    'look.garageCount': '{n} vehicle(s)',
     'look.principalVehicle': 'Your main vehicle',
     'look.principal': 'Main vehicle',
     'look.fieldYears': 'Years',
@@ -339,7 +335,6 @@ export const look = {
     'garage.mileage': 'عدد الكيلومترات',
     'garage.emptyTitle': 'ما هي سيارتك؟',
     'garage.emptyWhy': 'كل قطعة ستخبرك إن كانت تناسبها.',
-    'garage.tileInfo': 'البطاقة والصيانة',
     'home.title1': 'سيارتك.',
     'home.title2': 'القطع المناسبة.',
     'home.recent': 'شوهدت مؤخرًا',
@@ -405,7 +400,6 @@ export const look = {
     'look.tag.eclairage': 'ترى وتُرى.',
     'look.tag.default': '{n:one=قطعة واحدة;two=قطعتان;few=# قطع;many=# قطعة;other=# قطعة} في هذه العائلة',
 
-    'look.garageCount': '{n:one=سيارة واحدة;two=سيارتان;few=# سيارات;many=# سيارة;other=# سيارة}',
     'look.principalVehicle': 'سيارتك الرئيسية',
     'look.principal': 'السيارة الرئيسية',
     'look.fieldYears': 'السنوات',

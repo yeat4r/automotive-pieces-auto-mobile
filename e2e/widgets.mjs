@@ -50,22 +50,50 @@ const go = async (path, wait = 1800) => {
   await page.goto(`${APP_URL}${path}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(wait);
 };
-const inside = (id) => page.getByTestId(id).last().innerText().then((t) => t.replace(/\u00a0/g, ' ')).catch(() => '');
+// Without the marks that keep a figure left to right.
+const inside = (id) => page.getByTestId(id).last().innerText().then((t) => t.replace(/\u00a0/g, ' ').replace(/[\u2066-\u2069]/g, '')).catch(() => '');
 const kept = () => page.evaluate(() => localStorage.getItem('apa-live-orders') ?? '');
 
 try {
   // The car.
   await addBmw(page);
   await go('/garage');
-  check((await page.getByTestId('care-panel').getAttribute('aria-label')) === 'Ajoutez votre kilométrage et vos dates', 'garage: three empty dials ask for the owner’s numbers');
-  await page.getByTestId('care-panel').click();
+  const dials = await page.locator('[data-testid^="dial-"]').evaluateAll((all) => all.map((d) => d.getAttribute('aria-label')));
+  check(dials.join(' | ') === 'Vidange, Ajouter | Contrôle technique, Ajouter | Assurance, Ajouter', 'garage: three dials at rest, each asking for its own numbers', dials);
+  await page.getByTestId('dial-oil').click();
   await page.waitForTimeout(1200);
   await page.getByLabel('Kilométrage actuel').fill('142300');
   await page.getByLabel('Dernière vidange à (km)').fill('136000');
   await page.getByLabel('Vidange tous les (km)').fill('10000');
   await tap(page, 'Enregistrer');
-  check((await inside('dial-oil')).replace(/\s/g, ' ').includes('3 700'), 'car: the oil’s dial counts from the numbers just typed', await inside('dial-oil'));
-  check((await inside('dial-insurance')).includes('+'), 'car: a date not given is an empty dial, not a guess');
+  await page.waitForTimeout(1500);
+  check(/3 700.*146 000 km/.test((await inside('dial-oil')).replace(/\s+/g, ' ')), 'garage: the oil’s dial counts from the numbers just typed, and says to what', await inside('dial-oil'));
+  check((await page.getByTestId('dial-insurance').getAttribute('aria-label')) === 'Assurance, Ajouter', 'garage: a date not given is a dial at rest, not a guess');
+  // A date, in one field, that says what it comes to before it is kept.
+  await page.getByTestId('dial-insurance').click();
+  await page.waitForTimeout(1200);
+  await page.getByLabel('Échéance de l’assurance').fill('31/02/2027');
+  check((await inside('sheet')).includes('Date au format JJ/MM/AAAA'), 'garage: a day that does not exist is said at once');
+  const due = new Date(Date.now() + 40 * 864e5);
+  await page.getByLabel('Échéance de l’assurance').fill(`${String(due.getDate()).padStart(2, '0')}/${String(due.getMonth() + 1).padStart(2, '0')}/${due.getFullYear()}`);
+  check(/Assurance à renouveler dans (39|40|41) jours/.test(await inside('sheet')), 'garage: and a real one says how long that leaves', await inside('sheet'));
+  await tap(page, 'Enregistrer');
+  await page.waitForTimeout(1500);
+  check(/(39|40|41)\s+jours/.test(await inside('dial-insurance')), 'garage: the dial turns to it', await inside('dial-insurance'));
+  // The car's own form has the same numbers, and they are the ones it would keep.
+  await go(`/garage/vehicule/${await page.evaluate(() => JSON.parse(localStorage.getItem('apa-vehicle')).state.active.engineId)}`);
+  check((await page.getByLabel('Kilométrage actuel').inputValue()) === '142300', 'car: the form knows what the dials were told');
+  // A date given on a dial comes into the form, and what is being typed beside it stays.
+  await page.getByLabel('Kilométrage actuel').fill('142555');
+  await page.getByTestId('dial-inspection').last().click();
+  await page.waitForTimeout(1200);
+  const sheet = page.getByTestId('sheet').last();
+  await sheet.getByLabel('Prochain contrôle technique').fill('15/06/2028');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.waitForTimeout(1500);
+  const form = [await page.getByLabel('Prochain contrôle technique').first().inputValue(), await page.getByLabel('Kilométrage actuel').first().inputValue()];
+  check(form[0] === '15/06/2028' && form[1] === '142555', 'car: a dial fills its own field of the form and no other', form);
+  await page.evaluate(() => { const care = JSON.parse(localStorage.getItem('apa-vehicle-care')); for (const c of Object.values(care.state.byEngine)) { delete c.insuranceDue; delete c.inspectionDue; } localStorage.setItem('apa-vehicle-care', JSON.stringify(care)); });
   await go('/compte/widgets');
   const car = (await inside('widget-CarWidget')).replace(/\s+/g, ' ');
   check(car.includes('BMW Série 1 (E87)') && car.includes('3 700') && !car.includes('Assurance'), 'widget: the car, with the one dial its owner filled', car);
@@ -157,7 +185,7 @@ try {
   await page.evaluate(() => localStorage.setItem('apa-locale', 'ar'));
   await go('/garage');
   const x = async (id) => (await page.getByTestId(id).last().boundingBox()).x;
-  check((await x('garage-tile-info')) > (await x('garage-tile-add')), 'arabic: the first tile stands on the right');
+  check((await x('garage-add')) < 60, 'arabic: the way to add a car stands on the left, across from the title');
   check((await x('dial-oil')) > (await x('dial-insurance')), 'arabic: and so does the first dial');
   check(before.length === 0, 'no console errors', before.slice(0, 3));
 } catch (e) {

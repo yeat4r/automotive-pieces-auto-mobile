@@ -15,6 +15,20 @@ export function canStartReturn(order: Pick<Order, 'returnOptions'>): boolean {
   return Boolean(o && o.reasons.some((r) => r.open) && o.items.some((i) => i.returnable > 0));
 }
 
+/**
+ * The last day something can still be done about an order: to send a part
+ * back while one of those reasons is open, then the guarantee's. Null once
+ * everything is past.
+ */
+export function openUntil(order: Pick<Order, 'returnOptions'>): { kind: 'return' | 'warranty'; date: string } | null {
+  const open = order.returnOptions?.reasons.filter((r) => r.open) ?? [];
+  const last = (list: typeof open) => list.map((r) => r.until).sort().at(-1);
+  const back = last(open.filter((r) => r.cover !== 'warranty'));
+  if (back) return { kind: 'return', date: back };
+  const covered = last(open);
+  return covered ? { kind: 'warranty', date: covered } : null;
+}
+
 /** The steps a request goes through, and how far this one is — -1 once refused or withdrawn. */
 export const RETURN_STEPS = ['REQUESTED', 'APPROVED', 'RECEIVED', 'RESOLVED'] as const;
 export function returnStep(r: Pick<ReturnRequest, 'status'>): number {

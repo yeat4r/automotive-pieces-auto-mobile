@@ -106,15 +106,11 @@ export const reach = {
     'auth.err.ticket': 'Trop de temps a passé. Recommencez avec un nouveau code.',
     'auth.err.phoneTaken': 'Ce numéro vient d’être lié à un autre compte.',
 
-    'security.phoneTitle': 'Connexion par SMS',
-    'security.phoneOn': 'Vous pouvez vous connecter avec un code envoyé au {phone}.',
-    'security.phoneOff': 'Ajoutez votre numéro pour vous connecter avec un code, sans mot de passe.',
     'security.phoneAdd': 'Ajouter mon numéro',
     'security.phoneChange': 'Changer de numéro',
     'security.phoneLinked': 'Numéro vérifié : vous pouvez vous connecter avec un code.',
     'security.phoneTaken': 'Ce numéro est déjà lié à un autre compte.',
     'security.phoneSame': 'C’est déjà le numéro de ce compte.',
-    'security.noPassword': 'Ce compte n’a pas de mot de passe : vous vous connectez avec un code envoyé au {phone}.',
 
     'delete.codeLead': 'Pour confirmer, nous envoyons un code au {phone}.',
     'delete.sendCode': 'Recevoir le code',
@@ -258,15 +254,11 @@ export const reach = {
     'auth.err.ticket': 'Too much time has passed. Start again with a new code.',
     'auth.err.phoneTaken': 'This number was just linked to another account.',
 
-    'security.phoneTitle': 'Sign in by SMS',
-    'security.phoneOn': 'You can sign in with a code sent to {phone}.',
-    'security.phoneOff': 'Add your number to sign in with a code, no password.',
     'security.phoneAdd': 'Add my number',
     'security.phoneChange': 'Change number',
     'security.phoneLinked': 'Number verified: you can sign in with a code.',
     'security.phoneTaken': 'This number is already linked to another account.',
     'security.phoneSame': 'That is already this account’s number.',
-    'security.noPassword': 'This account has no password: you sign in with a code sent to {phone}.',
 
     'delete.codeLead': 'To confirm, we send a code to {phone}.',
     'delete.sendCode': 'Get the code',
@@ -410,15 +402,11 @@ export const reach = {
     'auth.err.ticket': 'مرّ وقت طويل. ابدأ من جديد برمز جديد.',
     'auth.err.phoneTaken': 'رُبط هذا الرقم للتوّ بحساب آخر.',
 
-    'security.phoneTitle': 'الدخول عبر SMS',
-    'security.phoneOn': 'يمكنك الدخول برمز يُرسل إلى {phone}.',
-    'security.phoneOff': 'أضف رقمك لتدخل برمز، دون كلمة مرور.',
     'security.phoneAdd': 'إضافة رقمي',
     'security.phoneChange': 'تغيير الرقم',
     'security.phoneLinked': 'تم التحقق من الرقم: يمكنك الدخول برمز.',
     'security.phoneTaken': 'هذا الرقم مرتبط بحساب آخر.',
     'security.phoneSame': 'هذا هو رقم هذا الحساب بالفعل.',
-    'security.noPassword': 'لا كلمة مرور لهذا الحساب: تدخل برمز يُرسل إلى {phone}.',
 
     'delete.codeLead': 'للتأكيد، نرسل رمزًا إلى {phone}.',
     'delete.sendCode': 'استلام الرمز',

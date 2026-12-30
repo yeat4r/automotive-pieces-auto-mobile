@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -7,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import { familyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { ltr } from '@/lib/format';
 import { HELD } from '@/lib/text-size';
 import { dialArc, dialColours, dialLength } from '@/lib/dashboard-art';
 import { Ease, Spring, timed } from '@/lib/motion';
@@ -23,10 +25,11 @@ const Needle = Animated.createAnimatedComponent(Path);
  * round, then back to what is true — each time its screen is come back to.
  * Still at once for a customer who asked for less motion.
  *
- * No figure (`dial` null): an empty dial, its track dashed, for a date the
- * owner has not given.
+ * No figure (`dial` null): a dial at rest, for a number the owner has not
+ * given. What it would count is drawn in its middle (`icon`), and the plus
+ * stands where a dial opens.
  */
-export function Dial({ dial, size, delay = 0, ignition = false }: { dial: DialFace | null; size: number; delay?: number; ignition?: boolean }) {
+export function Dial({ dial, size, delay = 0, ignition = false, icon }: { dial: DialFace | null; size: number; delay?: number; ignition?: boolean; icon?: React.ComponentProps<typeof Feather>['name'] }) {
   const { C, dark } = useTheme();
   const { rtl } = useI18n();
   const w = size * 0.1;
@@ -36,6 +39,7 @@ export function Dial({ dial, size, delay = 0, ignition = false }: { dial: DialFa
   const tone = dial?.tone ?? 'fine';
   const { track, fill } = dialColours(tone, dark ? 'dark' : 'light');
   const share = dial ? (dial.share > 0 ? Math.max(dial.share, 0.02) : 0) : 0;
+  const badge = Math.round(size * 0.25);
   const drawn = useSharedValue(0);
   const focused = useIsFocused();
   useEffect(() => {
@@ -48,25 +52,33 @@ export function Dial({ dial, size, delay = 0, ignition = false }: { dial: DialFa
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Path d={dialArc(c, r, 1)} fill="none" stroke={track} strokeWidth={dial ? w : w * 0.5} strokeLinecap="round" strokeDasharray={dial ? undefined : [1, w * 0.9]} />
+        <Path d={dialArc(c, r, 1)} fill="none" stroke={track} strokeWidth={w} strokeLinecap="round" />
         {share > 0 ? <Needle d={dialArc(c, r, 1)} fill="none" stroke={fill} strokeWidth={w} strokeLinecap="round" strokeDasharray={[whole, whole * 2]} animatedProps={props} /> : null}
       </Svg>
       <View style={[StyleSheet.absoluteFill, styles.middle]}>
         {dial ? (
           <>
             <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27)), lineHeight: Math.round(size * 0.32), color: tone === 'late' ? C.danger : C.text, textAlign: 'center' }}>
-              {dial.value}
+              {ltr(dial.value)}
             </Text>
             <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('bodyMedium', rtl), fontSize: Math.max(10, Math.round(size * 0.115)), lineHeight: Math.max(13, Math.round(size * 0.15)), color: C.textMuted, textAlign: 'center' }}>
               {dial.unit}
             </Text>
           </>
-        ) : (
-          <Text maxFontSizeMultiplier={1} style={{ fontFamily: familyFor('bodyMedium', false), fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.42), color: C.textMuted, textAlign: 'center' }}>+</Text>
-        )}
+        ) : icon ? (
+          <Feather name={icon} size={Math.round(size * 0.27)} color={C.text} />
+        ) : null}
       </View>
+      {dial ? null : (
+        <View style={[styles.add, { width: badge, height: badge, borderRadius: badge / 2, left: c - badge / 2, backgroundColor: C.ink }]}>
+          <Feather name="plus" size={Math.round(badge * 0.62)} color={C.onInk} />
+        </View>
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ middle: { alignItems: 'center', justifyContent: 'center' } });
+const styles = StyleSheet.create({
+  middle: { alignItems: 'center', justifyContent: 'center' },
+  add: { position: 'absolute', bottom: 0, alignItems: 'center', justifyContent: 'center' },
+});

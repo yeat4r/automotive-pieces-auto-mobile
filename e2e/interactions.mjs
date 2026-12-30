@@ -280,11 +280,19 @@ try {
   // The owner, October 2026: back to the garage, no list of parts on top.
   check(page.url().endsWith('/garage') && !page.url().includes('/pieces-compatibles'), 'picker: a new car lands on the garage, not on a parts list', page.url());
   check((await says(page, 'Renault Clio IV')) && (await page.locator('[style*="width: 18px"]').count()) >= 0, 'garage: shows the new principal');
-  // The main car is the dark card; the others stand side by side under it.
+  // The main car is in front, the other beside it: a push brings it there, and what is under them speaks of it.
   const rest = await page.getByTestId('garage-other').allTextContents();
-  check(((await page.getByTestId('garage-hero').textContent()) ?? '').includes('Clio IV') && rest.length === 1 && rest[0].includes('Série 1'), 'garage: the main car, then the other one under it', rest);
+  check(((await page.getByTestId('garage-hero').textContent()) ?? '').includes('Clio IV') && rest.length === 1 && rest[0].includes('Série 1'), 'garage: the main car, then the other one beside it', rest);
+  const edge = await page.getByTestId('garage-other').boundingBox();
+  check(edge.x > 330 && edge.x < 390, 'garage: the next car shows at the edge', Math.round(edge.x));
+  check((await page.getByTestId('job-rail').last().isVisible()), 'garage: what can be done to the main car, under it');
+  await page.getByTestId('garage-pager').locator('> div').first().evaluate((list) => { list.scrollLeft = list.scrollWidth; });
+  await page.waitForTimeout(900);
+  const second = await page.getByTestId('garage-other').boundingBox();
+  check(second.x < 60 && !(await page.getByTestId('garage-pager').locator('xpath=following::*[@data-testid="job-rail"]').first().isVisible().catch(() => false)), 'garage: pushed, the other car is in front, and nothing is counted for the wrong one', Math.round(second.x));
   await page.getByRole('button', { name: 'Rendre principal' }).first().click();
   await page.waitForTimeout(800);
+  check(((await page.getByTestId('garage-hero').textContent()) ?? '').includes('Série 1') && (await page.getByTestId('garage-hero').boundingBox()).x < 60, 'garage: made the main one, it stays in front');
   await go('/');
   check(await says(page, 'BMW Série 1 (E87)'), 'garage: "Rendre principal" switches the car the app answers for');
 
@@ -363,6 +371,19 @@ try {
   }
   await page.waitForTimeout(800);
   check(await says(page, 'Votre panier est vide'), 'basket: empty state after removing everything');
+  // The families round it are doors, not a drawing.
+  const round = page.getByTestId('basket-scene').getByRole('button');
+  await page.waitForTimeout(1200);
+  check((await round.count()) === 4, 'basket: four families round the empty basket', await round.count());
+  const first = ((await round.first().getAttribute('aria-label')) ?? '').split(',')[0];
+  await round.first().click();
+  await page.waitForTimeout(1500);
+  check(page.url().includes('/famille/') && (await says(page, first)), 'basket: one of them opens its parts', page.url());
+  await page.goBack();
+  await page.waitForTimeout(900);
+  await page.getByTestId('cart-for-car').click();
+  await page.waitForTimeout(1500);
+  check(page.url().includes('/pieces-compatibles'), 'basket: the gold button leads to the parts for the car', page.url());
 } catch (e) {
   check(false, 'interactions', { threw: String(e).split('\n')[0] });
 } finally {
