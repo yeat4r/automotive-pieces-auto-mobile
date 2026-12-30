@@ -103,7 +103,16 @@ try {
   check(!(await says(page, 'Écrire sur WhatsApp')), 'order: no WhatsApp button while the shop has no number');
   await page.getByRole('button', { name: 'Demander à la boutique' }).click();
   await page.waitForTimeout(2000);
-  check(await says(page, `Au sujet de la commande ${ref}`), 'ask: the order is attached on its own');
+  const about = page.getByTestId('ask-about');
+  check((await about.textContent()).includes(`Commande ${ref}`), 'ask: the order is attached on its own', await about.textContent());
+  check((await page.getByTestId('ask-whatsapp').count()) === 0, 'ask: about an order, the message is the only way');
+  // A tap begins the message; it can be changed before it leaves.
+  await page.getByTestId('ask-tries').getByRole('button', { name: 'Où est ma commande' }).click();
+  await page.waitForTimeout(700);
+  const begun = (await page.getByTestId('ask-body').inputValue()).replace(/[\u00a0\u202f]/g, ' ');
+  const left = await page.getByTestId('ask-tries').count();
+  check(begun === 'Bonjour, où en est ma commande ?' && left === 0, 'ask: an opening writes the message, and the openings leave', { begun, left });
+  await page.getByTestId('ask-body').fill('');
   check((await page.getByTestId('ask-who').isVisible()) && (await says(page, 'Question Essai')), 'ask: the account’s name and number, said once rather than asked again');
   await page.getByTestId('ask-send').click();
   await page.waitForTimeout(500);
@@ -155,6 +164,18 @@ try {
   await go(page, '/aide', 3000);
   check(await says(page, 'Écrire sur WhatsApp'), 'help: WhatsApp appears as soon as the shop has a number');
   await shot(page, 'help-with-whatsapp');
+  // Beside the message where it is not about an order, and it takes along what was written.
+  await go(page, '/demande', 2500);
+  await page.getByTestId('ask-body').fill('Avez-vous un alternateur ?');
+  const opened = await page.evaluate(() => {
+    window.__opened = null;
+    window.open = (url) => ((window.__opened = String(url)), null);
+    return true;
+  });
+  await page.getByTestId('ask-whatsapp').click();
+  await page.waitForTimeout(400);
+  const link = decodeURIComponent((await page.evaluate(() => window.__opened)) ?? '').replace(/\+/g, ' ');
+  check(opened && /98765432/.test(link) && link.includes('Avez-vous un alternateur ?'), 'ask: WhatsApp opens with the words already written', link.slice(0, 120));
   await go(page, `/suivi/${ref}`, 3500);
   // The owner, October 2026: on an order, the in-app chat only.
   check((await says(page, 'Demander à la boutique')) && !(await says(page, 'Écrire sur WhatsApp')), 'order: the chat only, no WhatsApp beside it');

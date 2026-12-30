@@ -49,6 +49,7 @@ export function Button({
   disabled = false,
   loading = false,
   icon,
+  mark,
   style,
   testID,
   accessibilityLabel,
@@ -62,6 +63,8 @@ export function Button({
   loading?: boolean;
   /** A leading Feather glyph, for the few buttons whose verb is clearer with one. */
   icon?: React.ComponentProps<typeof Feather>['name'];
+  /** WhatsApp's own mark, in its green, on a quiet button: beside the page's gold one, where two loud colours would shout. */
+  mark?: 'whatsapp';
   style?: ViewStyle;
   testID?: string;
 }) {
@@ -94,6 +97,8 @@ export function Button({
           <ActivityIndicator size="small" color={ink} />
         ) : variant === 'whatsapp' ? (
           <FontAwesome name="whatsapp" size={22} color={ink} />
+        ) : mark ? (
+          <FontAwesome name={mark} size={21} color={C.success} />
         ) : icon ? (
           <Feather name={icon} size={18} color={ink} />
         ) : null}

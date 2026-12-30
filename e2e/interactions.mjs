@@ -224,20 +224,28 @@ try {
     brandPage.families.map((f) => `${f.slug}:${f.productCount}`),
   );
   await go(`/marque/${topBrand.slug}`);
-  const brandTiles = await page.locator('[data-testid="brand-families"] [role="button"]').count();
-  check(brandTiles === brandPage.families.length, 'brand: one tile per family it has parts in', { brandTiles, families: brandPage.families.length });
-  check(await says(page, `Toutes les pièces ${topBrand.name}`), 'brand: then all its parts');
+  const pills = page.locator('[data-testid^="brand-family-"]');
+  const brandTiles = await pills.count();
+  check(brandTiles === (brandPage.families.length > 1 ? brandPage.families.length : 0), 'brand: one pill per family it has parts in, none where there is nothing to choose', { brandTiles, families: brandPage.families.length });
+  // The tiles of the page in front, by what a screen reader hears of each: the shop's own count is what they must add up to.
+  const brandParts = () => page.evaluate(() => [...document.querySelectorAll('[role="button"][aria-label]')].filter((e) => !e.closest('[inert]') && /, (En stock|Sur commande|Indisponible)$/.test(e.getAttribute('aria-label'))).length);
+  const allParts = await brandParts();
+  check(allParts === Math.min(20, brandPage.brand.productCount), 'brand: then all its parts', { allParts, said: brandPage.brand.productCount });
+  const named = await page.evaluate((name) => [...document.querySelectorAll('div[dir]')].filter((e) => !e.closest('[inert]') && e.childElementCount === 0 && e.textContent.trim().toLowerCase() === name.toLowerCase()).length, topBrand.name);
+  check(named === 1, 'brand: its name is written once', named);
   // A family is a filter on the page, not a door to another one.
-  await page.locator('[data-testid="brand-families"] [role="button"]').first().click();
+  const last = brandPage.families.at(-1);
+  await pills.last().click();
   await page.waitForTimeout(2500);
+  const ofFamily = await brandParts();
   check(
-    page.url().includes(`/marque/${topBrand.slug}`) && (await says(page, `${brandPage.families[0].name} · ${topBrand.name}`)),
+    page.url().includes(`/marque/${topBrand.slug}`) && ofFamily === last.productCount && (await pills.last().getAttribute('aria-checked')) === 'true',
     'brand: a family filters the parts in place',
-    page.url(),
+    { ofFamily, said: last.productCount },
   );
-  await page.locator('[data-testid="brand-families"] [role="button"]').first().click();
+  await pills.last().click();
   await page.waitForTimeout(2000);
-  check(await says(page, `Toutes les pièces ${topBrand.name}`), 'brand: the same family again lets go');
+  check((await brandParts()) === allParts, 'brand: the same family again lets go');
 
   // ---- four ways
   await go('/trouver');

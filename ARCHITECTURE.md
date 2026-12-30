@@ -1076,7 +1076,7 @@ real images if needed". The full account is `docs/imagery.md`; the decisions:
   photograph of one part as another. The renders show a *kind* of part,
   branded by nobody.
 - **A product without its own photograph says "Illustration"** on the
-  picture (PartImage `tagIllustration`) and, on its page, "Illustration de
+  picture (PartImage `tagIllustration`; in a list, in the plate's corner) and, on its page, "Illustration de
   la famille … — pas encore de photo de cette pièce". The shop's upload
   replaces it with no release.
 - **A car is its make's mark, not a picture of a car.** A generic hatchback
@@ -1719,14 +1719,10 @@ of Compte, and /compte/parametres redirects to /compte for old links.
   their keys out of sight, and join the account at the next sign-in, which
   claims each one with its own order token.
 
-**The maker's page** (`/marque/[brand]`) shows, from top to bottom:
-1. **The mark:** the one uploaded in the admin, else the real mark on
-   record, else the name set in type.
-2. **The name and how many parts the maker has on sale.**
-3. **Its families:** the catalogue's round pictures, each counting only this
-   maker's parts. A family opens with the maker already chosen
-   (`/famille/[family]?brand=`).
-4. **All its parts,** sortable.
+**The maker's page** (`/marque/[brand]`): its mark — the one uploaded in the
+admin, else the real mark on record, else the name set in type — its name,
+how many parts it has on sale, its families, each counting only this maker's
+parts, and all its parts, sortable. How it is laid out is in §46.
 
 The families come from a new shop endpoint, `GET
 /api/v1/catalogue/brands/[slug]` (lib/data/catalog `getBrandFamilies`). It
@@ -2660,3 +2656,71 @@ text size does the same, which is how `npm run e2e:text` tests it.
 shopper screen at 135 % and 180 % and says what is cut, out of its box or over
 something else. `tests/iphone/arabic.test.js` asks the iPhone's header and tab
 bar which way they were told to read.
+
+## 46. A maker's page, a question to the shop, and the clock (December 30, 2026)
+
+The owner sent two pictures of their iPhone, a maker's page and "Demander à la
+boutique": "make these UI designs so much better".
+
+### A maker's page
+
+It said the maker's name five times, had two titles before the first part, a
+hole beside three round families, their counts floating under two empty lines,
+and the first row of parts cut by the tab bar.
+
+- **The head every page of parts has** (`ui/stage-head`): the name once, how
+  many parts, the car, and in the picture's place the maker's **sign**
+  (`ui/maker-sign`). An uploaded logo throws its own colours on the wall
+  behind it: the same picture again, large and out of focus, falling off into
+  the stage. A maker with no uploaded logo has no colour on record and gets
+  the plain light.
+- **One row of pills**: the order, "Compatibles" (only where it leaves
+  something out), and the families with their picture and count. A family is
+  still a filter in place, and the row still stays where it was scrolled to.
+- No tile names the maker there (`ProductTile maker`). In every grid
+  "Illustration" went from a dark label on the picture to the plate's corner.
+
+The first row of parts is whole on the first screen, and the second is begun.
+
+### "Demander à la boutique"
+
+It had two loud buttons at its two ends (WhatsApp's green, the shop's gold), a
+box and a title for each thing between them, icons on two different lines, and
+photo buttons larger than the question.
+
+- **A message, on one card** (`ui/ask-composer`): what it is about — the
+  order with its parts' pictures, or the part with its own — the words, the
+  photos, and the car. The page takes a part's `name`, `family` and `image`
+  beside its `sku`.
+- **Openings** ("Où est ma commande ?", "Va-t-elle sur ma voiture ?"): a tap
+  writes the message, which can be changed before it leaves. They depend on
+  what the question is about, and go once something is written.
+- **One bar to send it** (`ui/sticky-bar`), over the keyboard when it is up.
+  WhatsApp stands beside "Envoyer" as the quieter of two, and takes along what
+  was written. **Not for an order**: the owner keeps an order's questions with
+  the order (§31).
+- The shop's own hours under the title, when it gives them. Never a time for
+  an answer.
+- "Envoyer une photo" opens with the picture first, on the same card; the gold
+  is on the camera until there is one.
+- **Sent**: the message as "Mes questions" shows it, waiting, and where the
+  answer comes.
+
+### The clock on an iPhone
+
+On both pictures the clock was white on a pale page. The app asked for the
+right colour on each; the phone was not listening. Expo SDK 58 builds with
+`UIViewControllerBasedStatusBarAppearance` on: iOS then asks the screen in
+front (react-native-screens), and `StatusBar` is not heard. A screen told
+nothing takes the appearance of whatever iOS drew last, the phone's or the
+app's, so with the phone in its dark mode and the app kept light it changed
+from page to page: black over the basket, white over the garage.
+
+`components/clock` says it to both: `<Clock style>` in a page is `StatusBar`
+for Android and Expo Go, and the root stack's `statusBarStyle` for an iPhone's
+own build. **Expo Go cannot be put right from here**: it turns "dark" into
+"the phone's own", so an app kept light on a phone in its dark mode still has
+a white clock there, and only there.
+
+`tests/iphone/clock.test.js` asks each screen its colour. The simulated iPhone
+is now a customer's build and not Expo Go (`setup.js`).

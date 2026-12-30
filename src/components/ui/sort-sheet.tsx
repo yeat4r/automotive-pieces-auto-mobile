@@ -26,7 +26,7 @@ export function sortLabel(sort: ProductSort): DictKey {
  * cheapest part is last. It replaced a chip that cycled through three
  * orders on each tap, which nobody discovered past the first.
  */
-export function SortChip({ sort, onPress }: { sort: ProductSort; onPress: () => void }) {
+export function SortChip({ sort, strong = false, onPress }: { sort: ProductSort; /** The size of a `Pill`'s words, in a row of them. */ strong?: boolean; onPress: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -46,7 +46,7 @@ export function SortChip({ sort, onPress }: { sort: ProductSort; onPress: () => 
       ]}
     >
       <Feather name="bar-chart-2" size={IconSize.small} color={changed ? C.onInk : C.text} style={styles.sortIcon} />
-      <Text variant="hint" tone={changed ? C.onInk : C.text} numberOfLines={1}>
+      <Text variant="hint" tone={changed ? C.onInk : C.text} numberOfLines={1} style={strong ? [styles.strong, { fontFamily: familyFor('bodySemi', rtl) }] : undefined}>
         {label}
       </Text>
       <Feather name="chevron-down" size={IconSize.small} color={changed ? C.onInk : C.textMuted} />
@@ -115,6 +115,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   chipOn: { backgroundColor: C.ink },
   chipPressed: { backgroundColor: C.surface },
+  strong: { fontSize: 14, lineHeight: 19 },
   sortIcon: { transform: [{ rotate: '90deg' }] },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   option: { alignItems: 'center', gap: Spacing.three, minHeight: 56, paddingVertical: Spacing.two },

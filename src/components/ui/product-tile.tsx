@@ -38,7 +38,7 @@ const STOCK: Record<Product['availability'], { tone: ThemeColor; key: DictKey }>
 /** The "+" (44) and a gap, kept free at the end of the price and stock lines. */
 const ADD_ROOM = 44 + Spacing.one;
 
-export function ProductTile({ product }: { product: Product }) {
+export function ProductTile({ product, maker = true }: { product: Product; /** Off on a maker's own page, where every part is its. */ maker?: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -64,10 +64,10 @@ export function ProductTile({ product }: { product: Product }) {
           pressedStyle={styles.pressed}
         >
           <ZoomFrom style={[styles.art, product.imageUrl ? styles.photo : null]}>
-            <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration />
+            <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration plate />
           </ZoomFrom>
           <View style={[styles.body, start]}>
-            {product.brand ? (
+            {maker && product.brand ? (
               <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
                 {product.brand.toUpperCase()}
               </Text>

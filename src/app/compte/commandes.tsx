@@ -6,12 +6,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ordersApi, type Order } from '@/api/orders';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OrderRoad } from '@/components/ui/order-road';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
+import { Thumbs } from '@/components/ui/thumbs';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
@@ -169,22 +169,6 @@ function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; de
   );
 }
 
-/** Up to three parts' pictures, overlapping like a small stack of boxes. */
-function Thumbs({ families }: { families: (string | null)[] }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const shown = families.length ? families : [null];
-  return (
-    <View style={[styles.thumbs, { width: 64 + (shown.length - 1) * 14 }]}>
-      {shown.map((f, i) => (
-        <View key={i} style={[styles.thumb, { left: i * 14, zIndex: shown.length - i, transform: [{ scale: 1 - i * 0.08 }] }]}>
-          {f ? <PartImage slug={f} size={52} /> : <Feather name="package" size={24} color={C.textMuted} />}
-        </View>
-      ))}
-    </View>
-  );
-}
-
 function FindRow({ onPress }: { onPress: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -229,20 +213,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   foot: { alignItems: 'flex-end', gap: Spacing.three, paddingTop: Spacing.two, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
   ref: { fontSize: 12, lineHeight: 16, color: C.textMuted, letterSpacing: 0.2 },
   total: { fontSize: 18, lineHeight: 24, color: C.text },
-  thumbs: { height: 64 },
-  thumb: {
-    position: 'absolute',
-    top: 0,
-    width: 64,
-    height: 64,
-    borderRadius: Radius.tile,
-    backgroundColor: C.surface,
-    borderWidth: 2,
-    borderColor: C.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
   find: {
     alignItems: 'center',
     gap: Spacing.three,

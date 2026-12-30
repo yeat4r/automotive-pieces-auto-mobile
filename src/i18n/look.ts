@@ -92,10 +92,6 @@ export const look = {
     'look.tag.moteur': 'Le cœur de votre voiture.',
     'look.tag.eclairage': 'Voir et être vu.',
     'look.tag.default': '{n} pièce(s) dans cette famille',
-    'look.brandParts': '{n} pièce(s) de cette marque',
-    'look.brandFamilies': 'Ses catégories',
-    'look.brandAll': 'Toutes les pièces {brand}',
-    'brand.showAll': 'Tout afficher',
 
     'look.garageCount': '{n} véhicule(s)',
     'look.principalVehicle': 'Votre véhicule principal',
@@ -252,10 +248,6 @@ export const look = {
     'look.tag.moteur': 'The heart of your car.',
     'look.tag.eclairage': 'See and be seen.',
     'look.tag.default': '{n} part(s) in this family',
-    'look.brandParts': '{n} part(s) from this brand',
-    'look.brandFamilies': 'Categories',
-    'look.brandAll': 'All {brand} parts',
-    'brand.showAll': 'Show all',
 
     'look.garageCount': '{n} vehicle(s)',
     'look.principalVehicle': 'Your main vehicle',
@@ -412,10 +404,6 @@ export const look = {
     'look.tag.moteur': 'قلب سيارتك.',
     'look.tag.eclairage': 'ترى وتُرى.',
     'look.tag.default': '{n:one=قطعة واحدة;two=قطعتان;few=# قطع;many=# قطعة;other=# قطعة} في هذه العائلة',
-    'look.brandParts': '{n:one=قطعة واحدة;two=قطعتان;few=# قطع;many=# قطعة;other=# قطعة} من هذه العلامة',
-    'look.brandFamilies': 'الفئات',
-    'look.brandAll': 'كل قطع {brand}',
-    'brand.showAll': 'عرض الكل',
 
     'look.garageCount': '{n:one=سيارة واحدة;two=سيارتان;few=# سيارات;many=# سيارة;other=# سيارة}',
     'look.principalVehicle': 'سيارتك الرئيسية',

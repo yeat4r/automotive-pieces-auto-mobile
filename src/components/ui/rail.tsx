@@ -12,7 +12,7 @@ import { useI18n } from '@/i18n/provider';
  * reader the LAST items first. The rail opens at the end instead, and keeps
  * it there as its content arrives.
  */
-export function Rail({ onContentSizeChange, ...props }: ScrollViewProps) {
+export function Rail({ onContentSizeChange, contentContainerStyle, ...props }: ScrollViewProps) {
   const { rtl } = useI18n();
   const ref = useRef<ScrollViewInstance>(null);
   return (
@@ -21,6 +21,8 @@ export function Rail({ onContentSizeChange, ...props }: ScrollViewProps) {
       horizontal
       showsHorizontalScrollIndicator={false}
       {...props}
+      // A row too short to scroll still starts on the right.
+      contentContainerStyle={rtl ? [{ flexGrow: 1 }, contentContainerStyle] : contentContainerStyle}
       onContentSizeChange={(w, h) => {
         if (rtl) ref.current?.scrollToEnd({ animated: false });
         onContentSizeChange?.(w, h);

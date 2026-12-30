@@ -23,6 +23,7 @@ export function ProductGrid({
   footer,
   onEndReached,
   y,
+  makers = true,
 }: {
   products: Product[];
   header?: React.ReactElement | null;
@@ -30,6 +31,8 @@ export function ProductGrid({
   onEndReached?: () => void;
   /** Follows how far the list has gone, for a screen whose head or bar moves with it. */
   y?: SharedValue<number>;
+  /** Whether each tile names its maker: not on a maker's own page. */
+  makers?: boolean;
 }) {
   const { rtl } = useI18n();
   const refreshControl = usePullRefresh();
@@ -58,7 +61,7 @@ export function ProductGrid({
       contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
       renderItem={({ item: pair }) => (
         <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          {pair.map((p, i) => (p ? <ProductTile key={p.id} product={p} /> : <View key={`gap-${i}`} style={styles.spacer} />))}
+          {pair.map((p, i) => (p ? <ProductTile key={p.id} product={p} maker={makers} /> : <View key={`gap-${i}`} style={styles.spacer} />))}
         </View>
       )}
     />

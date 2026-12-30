@@ -1,24 +1,37 @@
 import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useRef, useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View, type TextInputInstance } from 'react-native';
+import Animated, { FadeInDown, FadeOut, LinearTransition, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
 import { questionsApi } from '@/api/questions';
+import { AskAbout, AskComposer } from '@/components/ui/ask-composer';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
-import { MakeLogo } from '@/components/ui/make-logo';
+import { PartImage } from '@/components/ui/part-image';
+import { Pill } from '@/components/ui/pill';
+import { QuestionThread } from '@/components/ui/question-thread';
+import { Rail } from '@/components/ui/rail';
 import { whatsappUrl } from '@/components/ui/shop-contact';
+import { BAR_CORNER, StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
-import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Thumbs } from '@/components/ui/thumbs';
+import { Brand, familyFor, IconSize, MaxContentWidth, Spacing, studio, Tap } from '@/constants/theme';
+import { useKeyboardUp } from '@/hooks/use-keyboard-up';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
+import { hoursIn } from '@/i18n/data-locale';
+import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
-import { PhotoAdviceArt } from '@/illustrations/ways-art';
-import { tunisianDigits } from '@/lib/checkout';
+import { LogoMark } from '@/illustrations/logo';
+import { shortCarName } from '@/lib/car-name';
+import { phoneText, tunisianDigits } from '@/lib/checkout';
 import { ltr } from '@/lib/format';
+import { feel } from '@/lib/haptics';
+import { Spring } from '@/lib/motion';
 import { appendPhoto, pickPhoto, type PickedPhoto } from '@/lib/photo';
+import { HELD } from '@/lib/text-size';
 import { track } from '@/services/analytics';
 import { pushAvailable, pushToken } from '@/services/notifications';
 import { accountToken, useAccount } from '@/store/account';
@@ -29,36 +42,56 @@ import { useQuestions } from '@/store/questions';
 
 const MAX = 3;
 
+/** Openings for whoever does not know how to begin: a tap writes it, and it can be changed before it leaves. */
+const TRIES = {
+  order: ['where', 'address', 'wrong'],
+  part: ['fits', 'when', 'other'],
+  any: ['part', 'delivery', 'return'],
+} as const;
+
+/** What stands under the card moves with it. */
+const following = LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System);
+
 /**
  * "Demander à la boutique" — the one way to reach the shop that never
  * depends on it having published a phone or WhatsApp number.
  *
- * A question, a photo, or both; the car from the garage, the part or the
- * order it is about; a name and a number to be called back on. It lands in
- * the shop's inbox (POST /api/v1/questions) and the shop answers in writing
- * — shown in "Mes questions", and on the order's page for an order — or
- * calls back. What the customer is told is exactly that, no response time
- * the shop never gave.
+ * It is a message, and looks like one: a card with what it is about, the
+ * words, the photos and the car (ui/ask-composer); who is asking, on a line;
+ * and what sends it, under the thumb. It had two loud buttons at its two
+ * ends and a box for each thing between them.
  *
- * `?order=` from an order's page: the order's own token goes with it, so
- * the shop sees the real order and the answer comes back to that page.
- * `?sku=` from a part; `?photo=1` from "Envoyer une photo" (the old photo
- * request, /demande-photo, now opens this).
+ * It lands in the shop's inbox (POST /api/v1/questions) and the shop answers
+ * in writing — shown in "Mes questions", and on the order's page for an
+ * order — or calls back. What the customer is told is exactly that: the
+ * shop's own hours when it gives them, and no response time it never gave.
+ *
+ * `?order=` from an order's page: the order's own token goes with it, so the
+ * shop sees the real order and the answer comes back to that page. There,
+ * the message is the only way: the owner wants an order's questions kept
+ * with the order. Elsewhere WhatsApp stands beside it, where the shop has a
+ * number, and takes along what was already written.
+ * `?sku=` from a part, with its name and picture; `?photo=1` from "Envoyer
+ * une photo" (the old photo request, /demande-photo, now opens this).
  */
 export default function AskScreen() {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
-  const params = useLocalSearchParams<{ sku?: string; order?: string; photo?: string; q?: string }>();
+  const params = useLocalSearchParams<{ sku?: string; name?: string; family?: string; image?: string; order?: string; photo?: string; q?: string }>();
   const sku = params.sku?.trim() || undefined;
   const orderRef = params.order?.trim().toUpperCase() || undefined;
   const photoFirst = params.photo === '1';
   const active = useGarage((s) => s.active);
+  const vehicles = useGarage((s) => s.vehicles);
+  const order = useOrders((s) => (orderRef ? s.orders.find((o) => o.ref === orderRef) : undefined));
   const account = useAccount((s) => (s.status === 'signedIn' ? s.account : null));
   const saved = useCheckout((s) => s.details);
   const settings = useShopSettings();
-  const whatsapp = settings.status === 'loaded' ? settings.data.contact.whatsapp : null;
+  const contact = settings.status === 'loaded' ? settings.data.contact : null;
+  const whatsapp = orderRef ? null : (contact?.whatsapp ?? null);
+  const hours = contact?.hours ? hoursIn(contact.hours, locale) : null;
 
   // From a search that found nothing: the words they typed, already written.
   const [body, setBody] = useState(() => (params.q?.trim() ? t('search.lookingFor', { q: params.q.trim().slice(0, 80) }) : ''));
@@ -71,7 +104,10 @@ export default function AskScreen() {
   const [touched, setTouched] = useState(false);
   // Signed in with a name and a number: said in one line, not asked again.
   const [editWho, setEditWho] = useState(false);
-  const [sent, setSent] = useState<{ order: string | null } | null>(null);
+  const [sent, setSent] = useState<{ order: string | null; at: string } | null>(null);
+  const input = useRef<TextInputInstance>(null);
+  const headerHeight = useHeaderHeight();
+  const typing = useKeyboardUp();
 
   const car = vehicleLabel(active);
   const nameBad = name.trim().length < 2;
@@ -79,12 +115,12 @@ export default function AskScreen() {
   const nothing = body.trim().length < 3 && photos.length === 0;
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  const tries = orderRef ? TRIES.order : sku ? TRIES.part : TRIES.any;
 
   const whatsappText = [
     body.trim() || t('help.message'),
     car ? t('help.messageVehicle', { vehicle: car }) : null,
     sku ? t('expert.forPart', { sku }) : null,
-    orderRef ? t('ask.aboutOrder', { ref: orderRef }) : null,
   ]
     .filter(Boolean)
     .join('\n');
@@ -106,7 +142,10 @@ export default function AskScreen() {
   async function submit() {
     setTouched(true);
     setError(null);
-    if (nothing) return setError(t('ask.needSomething'));
+    if (nothing) {
+      input.current?.focus();
+      return setError(t('ask.needSomething'));
+    }
     if (nameBad || phoneBad) return;
     setBusy(true);
     try {
@@ -146,7 +185,8 @@ export default function AskScreen() {
       if (sku && car) track('fitment_question_sent', { sku, channel: 'in_app' });
       // Remember who they are for next time, as the checkout does.
       useCheckout.getState().update({ customerName: name.trim(), phone: phone.trim() });
-      setSent({ order: result.order });
+      feel.done();
+      setSent({ order: result.order, at: new Date().toISOString() });
     } catch {
       setError(t('ask.failed'));
     } finally {
@@ -154,229 +194,240 @@ export default function AskScreen() {
     }
   }
 
+  const write = (text: string) => {
+    setError(null);
+    setBody(text);
+  };
+
+  const about = orderRef ? (
+    <AskAbout
+      picture={<Thumbs families={order?.lead?.families ?? []} size={44} />}
+      title={t('questions.order', { ref: orderRef })}
+      line={order ? (order.itemCount > 1 || !order.lead ? t('done.items', { n: order.itemCount }) : order.lead.name) : null}
+    />
+  ) : sku ? (
+    <AskAbout
+      picture={
+        <View style={styles.part}>
+          {params.family ? <PartImage slug={params.family} imageUrl={params.image ?? null} size={38} /> : <Feather name="tag" size={IconSize.medium} color={C.textMuted} />}
+        </View>
+      }
+      title={params.name ?? t('questions.part', { sku })}
+      line={params.name ? t('product.ref', { sku }) : null}
+    />
+  ) : null;
+
+  const title = () => (
+    <View style={Platform.OS === 'web' ? undefined : styles.titleMiddle}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={HELD} accessibilityRole="header" style={[styles.title, align, { fontFamily: familyFor('heading', rtl) }]}>
+        {t('ask.title')}
+      </Text>
+      {hours ? (
+        <Text variant="hint" numberOfLines={1} maxFontSizeMultiplier={HELD} style={align}>
+          {hours}
+        </Text>
+      ) : null}
+    </View>
+  );
+
   if (sent) {
     return (
-      <View style={styles.sentRoot}>
-        <Stack.Screen options={{ title: t('ask.title') }} />
-        <EmptyState
-          art={<PhotoAdviceArt width={112} />}
-          title={t('ask.sentTitle')}
-          body={[t('ask.sentBody', { phone: phone.trim() }), sent.order ? t('ask.sentOrder', { ref: sent.order }) : null].filter(Boolean).join('\n')}
-        >
-          {sent.order ? (
-            <Button label={t('ask.backToOrder')} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/suivi/[ref]', params: { ref: sent.order! } }))} />
-          ) : (
-            <Button label={t('ask.seeQuestions')} onPress={() => router.replace('/compte/questions')} />
-          )}
-          <Button label={t('expert.done')} variant="secondary" onPress={() => router.dismissTo('/')} />
-        </EmptyState>
-      </View>
+      <Sent
+        title={title}
+        phone={ltr(phoneText(phone))}
+        order={sent.order}
+        about={about}
+        question={{ body: body.trim(), createdAt: sent.at, photoCount: photos.length, reply: null, repliedAt: null, handled: false }}
+      />
     );
   }
 
+  const known = account && !editWho && !nameBad && !phoneBad;
+  // One gold button at a time: until there is a picture, it is the one that takes it.
+  const first = photoFirst && photos.length === 0;
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: t('ask.title') }} />
+    // On both phones: where Android has already made the page shorter, there is nothing left to add.
+    <KeyboardAvoidingView style={styles.root} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <Stack.Screen options={{ title: t('ask.title'), headerTitle: title }} />
       <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.column}>
-          {/* WhatsApp first, where the shop has it: the green button with
-              its logo is what most customers reach for, and the message
-              leaves with the car already written. */}
-          {whatsapp ? (
-            <View style={styles.whatsapp}>
-              <Button label={t('help.whatsapp')} variant="whatsapp" onPress={openWhatsapp} testID="ask-whatsapp" />
-              <View style={[row, styles.or]}>
-                <View style={styles.orRule} />
-                <Text variant="hint">{t('ask.orHere')}</Text>
-                <View style={styles.orRule} />
-              </View>
-            </View>
+          <AskComposer
+            about={about}
+            value={body}
+            onChange={write}
+            input={input}
+            photos={photos}
+            most={MAX}
+            onPhoto={(from) => void add(from)}
+            onRemove={(i) => setPhotos((all) => all.filter((_, j) => j !== i))}
+            photoFirst={photoFirst}
+            car={active ? { make: active.makeName, slug: active.makeSlug, name: shortCarName(active, vehicles) } : null}
+            onCar={() => router.push('/garage/ajouter')}
+            wrong={touched && nothing}
+          />
+
+          {!photoFirst && !body.trim() ? (
+            <Animated.View exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}>
+              <Rail style={styles.bleed} contentContainerStyle={[styles.tries, row]} keyboardShouldPersistTaps="handled" testID="ask-tries">
+                {tries.map((id) => (
+                  <Pill
+                    key={id}
+                    label={t(`ask.try.${id}` as DictKey)}
+                    onPress={() => {
+                      feel.tick();
+                      write(t(`ask.try.${id}.body` as DictKey));
+                      input.current?.focus();
+                    }}
+                  />
+                ))}
+              </Rail>
+            </Animated.View>
           ) : null}
 
-          {/* A question needs no preface: the field says it. A photo says
-              what to photograph. */}
-          {photoFirst ? (
-            <Text variant="body" style={align}>
-              {t('ask.leadPhoto')}
-            </Text>
-          ) : null}
-
-          {/* What it is about: the order, the part, the car — attached on their own. */}
-          <View style={styles.context}>
-            {orderRef ? (
-              <View style={[row, styles.contextRow]}>
-                <Feather name="file-text" size={IconSize.medium} color={C.text} />
-                <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                  {t('ask.aboutOrder', { ref: orderRef })}
-                </Text>
-              </View>
-            ) : null}
-            {sku ? (
-              <View style={[row, styles.contextRow]}>
-                <Feather name="tag" size={IconSize.medium} color={C.text} />
-                <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                  {t('ask.aboutPart', { sku })}
-                </Text>
-              </View>
-            ) : null}
-            <View style={[row, styles.contextRow]}>
-              {active ? <MakeLogo name={active.makeName} slug={active.makeSlug} size={36} lifted={false} /> : <Feather name="help-circle" size={IconSize.medium} color={C.textMuted} />}
-              <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                {car ?? t('expert.noCar')}
-              </Text>
-              {!active ? (
-                <Pressable accessibilityRole="button" onPress={() => router.push('/garage/ajouter')} hitSlop={8} style={styles.inlineLink}>
-                  <Text variant="hint" tone={C.text} style={styles.link}>
-                    {t('expert.addCar')}
+          <Animated.View layout={following} style={known ? undefined : styles.fields}>
+            {known ? (
+              <View style={[row, styles.who]} testID="ask-who">
+                <View style={styles.avatar}>
+                  <Text maxFontSizeMultiplier={1} style={[styles.initials, { fontFamily: familyFor('headingStrong', false) }]}>
+                    {name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')}
+                  </Text>
+                </View>
+                <View style={styles.flex}>
+                  <Text style={[styles.whoName, { fontFamily: familyFor('bodySemi', rtl) }, align]} numberOfLines={1}>
+                    {name.trim()}
+                  </Text>
+                  <Text variant="hint" style={align}>
+                    {ltr(phoneText(phone))}
+                  </Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${t('expert.name')}`} onPress={() => setEditWho(true)} style={styles.inlineLink}>
+                  <Text variant="body" tone={C.text} style={styles.link}>
+                    {t('common.edit')}
                   </Text>
                 </Pressable>
-              ) : null}
-            </View>
-          </View>
-
-          {!photoFirst ? (
-            <FormField
-              label={t('ask.question')}
-              value={body}
-              onChangeText={setBody}
-              multiline
-              placeholder={t('ask.questionPlaceholder')}
-              maxLength={1500}
-              testID="ask-body"
-            />
-          ) : null}
-
-          {/* The photos: optional for a question, the point of "Envoyer une photo". */}
-          <Text style={[styles.section, align, { fontFamily: familyFor('heading', rtl) }]}>{t('ask.photos', { n: photos.length })}</Text>
-          {photos.length ? (
-            <View style={[row, styles.slots]}>
-              {photos.map((p, i) => (
-                <View key={p.uri} style={styles.slot}>
-                  <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('expert.remove')}
-                    hitSlop={8}
-                    onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))}
-                    style={styles.removeBtn}
-                  >
-                    <Feather name="x" size={16} color={Brand.white} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {photos.length < MAX ? (
-            <View style={[row, styles.pickers]}>
-              {Platform.OS !== 'web' ? (
-                <Button label={t('expert.camera')} icon="camera" variant={photoFirst ? 'primary' : 'secondary'} onPress={() => void add('camera')} style={styles.flex} />
-              ) : null}
-              <Button label={t('expert.library')} icon="image" variant="secondary" onPress={() => void add('library')} style={styles.flex} />
-            </View>
-          ) : null}
-
-          {photoFirst ? (
-            <FormField label={t('expert.note')} value={body} onChangeText={setBody} multiline placeholder={t('expert.notePlaceholder')} maxLength={1500} />
-          ) : null}
-
-          {account && !editWho && !nameBad && !phoneBad ? (
-            <View style={[row, styles.who]} testID="ask-who">
-              <View style={styles.whoIcon}>
-                <Feather name="user" size={IconSize.medium} color={C.text} />
               </View>
-              <View style={styles.flex}>
-                <Text style={[styles.whoName, { fontFamily: familyFor('bodySemi', rtl) }, align]} numberOfLines={1}>
-                  {name.trim()}
+            ) : (
+              <>
+                <FormField
+                  label={t('expert.name')}
+                  value={name}
+                  onChangeText={setName}
+                  autoComplete="name"
+                  error={touched && nameBad ? t('checkout.err.customerName') : null}
+                />
+                <FormField
+                  label={t('expert.phone')}
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                  prefix="+216"
+                  ltr
+                  placeholder="22 334 455"
+                  error={touched && phoneBad ? t('checkout.err.phone') : null}
+                />
+              </>
+            )}
+            {pushAvailable ? (
+              <View style={[row, styles.notify]}>
+                <Text variant="body" tone={C.text} style={[styles.flex, align]}>
+                  {t('ask.notify')}
                 </Text>
-                <Text variant="hint" style={align}>
-                  {ltr(`+216 ${phone.trim()}`)}
-                </Text>
+                <Switch value={notify} onValueChange={setNotify} trackColor={{ true: C.switchOn, false: C.switchOff }} thumbColor={Brand.white} ios_backgroundColor={C.switchOff} accessibilityLabel={t('ask.notify')} />
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${t('expert.name')}`} onPress={() => setEditWho(true)} style={styles.inlineLink}>
-                <Text variant="body" tone={C.text} style={styles.link}>
-                  {t('common.edit')}
-                </Text>
-              </Pressable>
-            </View>
-          ) : (
-            <>
-              <FormField
-                label={t('expert.name')}
-                value={name}
-                onChangeText={setName}
-                autoComplete="name"
-                error={touched && nameBad ? t('checkout.err.customerName') : null}
-              />
-              <FormField
-                label={t('expert.phone')}
-                value={phone}
-                onChangeText={setPhone}
-                keyboardType="phone-pad"
-                prefix="+216"
-                ltr
-                placeholder="22 334 455"
-                error={touched && phoneBad ? t('checkout.err.phone') : null}
-              />
-            </>
-          )}
-
-          {pushAvailable ? (
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: notify }}
-              onPress={() => setNotify((v) => !v)}
-              style={[row, styles.notify]}
-            >
-              <Feather name={notify ? 'check-square' : 'square'} size={IconSize.large} color={notify ? C.text : C.textMuted} />
-              <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                {t('ask.notify')}
-              </Text>
-            </Pressable>
-          ) : null}
-
-          {error ? (
-            <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
-              {error}
-            </Text>
-          ) : null}
-          <Button label={t('ask.send')} icon="send" loading={busy} onPress={() => void submit()} testID="ask-send" />
-
+            ) : null}
+          </Animated.View>
         </View>
       </ScrollView>
+
+      <StickyBar style={typing ? styles.barUp : undefined}>
+        {error ? (
+          <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
+            {error}
+          </Text>
+        ) : null}
+        <View style={[row, styles.send]}>
+          {whatsapp ? <Button label="WhatsApp" accessibilityLabel={t('help.whatsapp')} variant="secondary" mark="whatsapp" onPress={openWhatsapp} style={styles.flex} testID="ask-whatsapp" /> : null}
+          <Button label={t(whatsapp ? 'ask.sendShort' : 'ask.send')} accessibilityLabel={t('ask.send')} variant={first ? 'secondary' : 'primary'} icon="send" loading={busy} onPress={() => void submit()} style={styles.flex} testID="ask-send" />
+        </View>
+      </StickyBar>
     </KeyboardAvoidingView>
+  );
+}
+
+/**
+ * It has left. The message as "Mes questions" will show it, still without an
+ * answer, under the shop's mark with the tick on it: what was said, and
+ * where the answer comes.
+ */
+function Sent({ title, phone, order, about, question }: { title: () => ReactNode; phone: string; order: string | null; about: ReactNode; question: React.ComponentProps<typeof QuestionThread>['q'] }) {
+  const styles = useStyles();
+  const { t, rtl } = useI18n();
+  const router = useRouter();
+  const body = question.body || t('questions.photos', { n: question.photoCount });
+  return (
+    <View style={styles.root}>
+      <Stack.Screen options={{ title: t('ask.title'), headerTitle: title }} />
+      <ScrollView contentContainerStyle={styles.sentScroll}>
+        <View style={styles.sentHead}>
+          <Animated.View entering={ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={styles.shop}>
+            <LogoMark size={40} />
+            <Animated.View entering={ZoomIn.delay(220).springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={[styles.tick, rtl ? { left: -4 } : { right: -4 }]}>
+              <Feather name="check" size={16} color={Brand.white} />
+            </Animated.View>
+          </Animated.View>
+          <Text accessibilityRole="header" style={[styles.sentTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>
+            {t('ask.sentTitle')}
+          </Text>
+          <Text variant="body" style={styles.sentBody}>
+            {order ? t('ask.sentOrder', { ref: order }) : t('ask.sentBody', { phone })}
+          </Text>
+        </View>
+        <Animated.View entering={FadeInDown.delay(140).springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System)} style={styles.sentCard}>
+          {about}
+          <View style={styles.sentThread}>
+            <QuestionThread q={{ ...question, body, photoCount: question.body ? question.photoCount : 0 }} />
+          </View>
+        </Animated.View>
+      </ScrollView>
+      <StickyBar>
+        {order ? (
+          <Button label={t('ask.backToOrder')} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/suivi/[ref]', params: { ref: order } }))} />
+        ) : (
+          <Button label={t('ask.seeQuestions')} onPress={() => router.replace('/compte/questions')} />
+        )}
+        <Button label={t('expert.done')} variant="secondary" onPress={() => router.dismissTo('/')} />
+      </StickyBar>
+    </View>
   );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  sentRoot: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
-  scroll: { paddingBottom: Spacing.six },
-  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
+  scroll: { flexGrow: 1, paddingBottom: BAR_CORNER + Spacing.three },
+  column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
-  section: { fontSize: 17, lineHeight: 22, color: C.text, marginTop: Spacing.one },
-  context: { borderRadius: Radius.card, ...Elevation.resting, backgroundColor: C.card, paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
-  contextRow: { alignItems: 'center', gap: Spacing.three, minHeight: 52, paddingVertical: Spacing.one },
-  inlineLink: { minHeight: Tap.min, justifyContent: 'center' },
-  who: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one },
-  whoIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
+  titleMiddle: { alignItems: 'center' },
+  title: { fontSize: 17, lineHeight: 22, color: C.text },
+  part: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', ...studio(C) },
+  bleed: { marginHorizontal: -Spacing.three },
+  tries: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.half },
+  fields: { gap: Spacing.three },
+  who: { alignItems: 'center', gap: 12, minHeight: Tap.min, paddingHorizontal: Spacing.one },
+  avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.avatar },
+  initials: { fontSize: 14, lineHeight: 18, color: Brand.white },
   whoName: { fontSize: 15, lineHeight: 20, color: C.text },
-  slots: { gap: Spacing.two, flexWrap: 'wrap' },
-  slot: { width: 96, height: 96, borderRadius: Radius.tile, overflow: 'hidden', backgroundColor: C.card },
-  removeBtn: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.62)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pickers: { gap: Spacing.two },
-  notify: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min },
+  inlineLink: { minHeight: Tap.min, justifyContent: 'center' },
   link: { textDecorationLine: 'underline' },
-  whatsapp: { gap: Spacing.two },
-  or: { alignItems: 'center', gap: Spacing.two, marginTop: Spacing.one },
-  orRule: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
+  notify: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.min, paddingHorizontal: Spacing.one },
+  send: { gap: Spacing.two },
+  // Over the keyboard there is no swipe bar to keep clear of.
+  barUp: { paddingBottom: Spacing.three },
+  sentScroll: { flexGrow: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: BAR_CORNER + Spacing.three, gap: Spacing.four },
+  sentHead: { alignItems: 'center', gap: Spacing.two },
+  shop: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: C.slab, marginBottom: Spacing.two },
+  tick: { position: 'absolute', bottom: -2, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.successFill, borderWidth: 2.5, borderColor: C.background },
+  sentTitle: { fontSize: 24, lineHeight: 30, color: C.text, textAlign: 'center' },
+  sentBody: { maxWidth: 310, textAlign: 'center', color: C.textMuted },
+  sentCard: { padding: 12, gap: Spacing.two, borderRadius: 24, backgroundColor: C.card, ...Elevation.resting },
+  sentThread: { padding: Spacing.two },
 }));

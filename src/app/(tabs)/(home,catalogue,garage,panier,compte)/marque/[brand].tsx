@@ -1,171 +1,157 @@
-import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { catalogueApi, productsApi, type BrandFamily, type ProductSort } from '@/api/catalogue';
+import { catalogueApi, productsApi, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
-import { FAMILY_GROWS, FamilyName } from '@/components/ui/family-name';
-import { findMark, MarkGlyph } from '@/components/ui/make-logo';
+import { MakerSign, SignGlow } from '@/components/ui/maker-sign';
 import { PartImage } from '@/components/ui/part-image';
-import { PressScale } from '@/components/ui/press-scale';
-import { Rail } from '@/components/ui/rail';
+import { Pill } from '@/components/ui/pill';
 import { ProductGrid } from '@/components/ui/product-grid';
+import { Rail } from '@/components/ui/rail';
 import { ProductListSkeleton, Skeleton } from '@/components/ui/skeleton';
 import { SortChip, SortSheet } from '@/components/ui/sort-sheet';
+import { StageDock, StageHead } from '@/components/ui/stage-head';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { API_BASE_URL } from '@/constants/config';
-import { familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
-import { useTextScale } from '@/lib/text-size';
+import { feel } from '@/lib/haptics';
 import { useGarage } from '@/store/garage';
 
 /**
  * One parts maker, from a "Nos marques" tile.
  *
- * The maker first, as the shop shows it: the mark uploaded in
- * /admin/catalogue/marques, else the maker's real mark where one is on
- * record (illustrations/marques), else its name in type — never a logo drawn
- * for it. Then the families it has parts in, on one row that scrolls as on
- * Home, each with how many of this maker's parts it holds; a family is a filter
- * on this page — tap it and the list below keeps only that family, tap it
- * again (or "Tout afficher") and it lets go. Then every one of its parts, judged against the
- * car in the garage, in the order the customer picks, the next page arriving
- * as the end of the grid comes into view.
+ * Its sign in the light, its name once, how many of its parts the shop has,
+ * and the car they are judged for: the head every page of parts has
+ * (ui/stage-head). Then one row of pills — the order, only what fits the
+ * car, each family it has parts in — and the parts, the first of them whole
+ * on the first screen. The page had the name five times over and two titles
+ * before the first part; what is left says it once.
+ *
+ * A family is a filter, not a door: tapped, the list keeps only that family;
+ * tapped again, it lets go. No tile names the maker: every part here is its.
  */
 export default function BrandScreen() {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  // Wider with a larger text setting, by as much as the names grow.
-  const cat = Math.round(84 * Math.min(useTextScale(), FAMILY_GROWS));
+  const router = useRouter();
   const { brand, brandName } = useLocalSearchParams<{ brand: string; brandName?: string }>();
   const engineId = useGarage((s) => s.active?.engineId);
   const [sort, setSort] = useState<ProductSort>('relevance');
   const [sorting, setSorting] = useState(false);
-  const [family, setFamily] = useState<BrandFamily | null>(null);
+  const [family, setFamily] = useState<string | null>(null);
+  const [fitsOnly, setFitsOnly] = useState(false);
+  const fits = fitsOnly && Boolean(engineId);
 
   const loadPageInfo = useCallback((signal: AbortSignal) => catalogueApi.brand(brand, signal), [brand]);
   const info = useResource(loadPageInfo);
   const loadPage = useCallback(
-    (page: number, signal: AbortSignal) => productsApi.ofBrand(brand, { engineId, sort, page, family: family?.slug }, signal),
-    [brand, engineId, sort, family],
+    (page: number, signal: AbortSignal) => productsApi.ofBrand(brand, { engineId, sort, page, family: family ?? undefined, fitsOnly: fits }, signal),
+    [brand, engineId, sort, family, fits],
   );
   const load = useCallback((signal: AbortSignal) => loadPage(1, signal), [loadPage]);
   const products = useResource(load);
-  const more = useMoreProducts(products, [brand, engineId, sort, family?.slug ?? ''].join('|'), loadPage);
+  const more = useMoreProducts(products, [brand, engineId, sort, family ?? '', fits].join('|'), loadPage);
 
   const maker = info.status === 'loaded' ? info.data.brand : null;
-  const title = maker?.name || brandName || (products.status === 'loaded' && products.data.products[0]?.brand) || brand;
+  const families = info.status === 'loaded' ? info.data.families : [];
+  const title = String(maker?.name || brandName || (products.status === 'loaded' && products.data.products[0]?.brand) || brand);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
-  // A filter, not a door: the same family again lets go.
-  const pickFamily = (f: BrandFamily) => setFamily((cur) => (cur?.slug === f.slug ? null : f));
+  // "Compatibles" only where it would leave something out. What the last
+  // whole list said, so that the pill stays while a narrower one loads.
+  const [offer, setOffer] = useState<{ engineId: string; count?: number } | null>(null);
+  const whole = products.status === 'loaded' && !fits && !family ? products.data : null;
+  const fitting = whole ? whole.products.filter((p) => p.fitment === 'FITS').length : 0;
+  const next = whole && engineId && fitting > 0 && fitting < whole.total ? { engineId, count: whole.total <= whole.products.length ? fitting : undefined } : whole ? null : offer;
+  if (next?.engineId !== offer?.engineId || next?.count !== offer?.count) setOffer(next);
+  const filtered = fits || family !== null || sort !== 'relevance';
 
-  const header = (
-    <View style={styles.header}>
-      <View style={styles.hero}>
-        <Mark name={String(title)} slug={brand} logoUrl={maker?.logoUrl ?? null} />
-        <Text style={[styles.name, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
-          {String(title)}
-        </Text>
-        {maker ? (
-          <Text variant="hint" tone={C.textMuted}>
-            {t('look.brandParts', { n: maker.productCount })}
-          </Text>
-        ) : null}
-      </View>
+  const insets = useSafeAreaInsets();
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
+  const [headHeight, setHeadHeight] = useState(300);
+  const y = useSharedValue(0);
 
-      {info.status === 'failed' ? null : (
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-            {t('look.brandFamilies')}
-          </Text>
-          {/* One row that scrolls, as on Home — not a grid that pushes the
-              parts down. */}
-          <Rail style={styles.bleed} contentContainerStyle={[styles.rail, row]} testID="brand-families">
-            {info.status === 'loading'
-              ? Array.from({ length: 5 }, (_, i) => (
-                  <View key={i} style={styles.cell}>
-                    <Skeleton style={styles.discSkeleton} />
-                  </View>
+  const head = (
+    <View style={styles.bleed}>
+      <StageHead
+        title={title}
+        line={maker ? t('catalog.partCount', { n: maker.productCount }) : undefined}
+        // Hung high: the car's pill lies under it and not over it.
+        art={(size) => (
+          <View style={{ height: size }}>
+            <MakerSign name={title} slug={brand} logoUrl={maker?.logoUrl ?? null} size={size} />
+          </View>
+        )}
+        // The sign's middle: under the clock, the title's line and half its own height.
+        behind={<SignGlow logoUrl={maker?.logoUrl ?? null} rtl={rtl} middle={(insets.top + Spacing.two + Tap.min + 47) / headHeight} />}
+        y={y}
+        onBack={back}
+        onHeight={setHeadHeight}
+      />
+      <View style={styles.sheet}>
+        {/* One row that scrolls and stays where it was scrolled to: a family
+            far along it, tapped, no longer sends it back to the first. */}
+        <Rail contentContainerStyle={[styles.pills, row]} testID="brand-families">
+          <SortChip sort={sort} strong onPress={() => setSorting(true)} />
+          {offer && offer.engineId === engineId ? (
+            <Pill
+              label={t('search.fits')}
+              count={offer.count}
+              icon="check-circle"
+              tone={C.success}
+              selected={fits}
+              hint={t('look.onlyFits')}
+              onPress={() => {
+                feel.tick();
+                setFitsOnly((v) => !v);
+              }}
+              testID="brand-fits"
+            />
+          ) : null}
+          {info.status === 'loading'
+            ? [116, 148, 124].map((width) => <Skeleton key={width} style={{ width, height: Tap.min, borderRadius: Radius.pill }} />)
+            : families.length > 1
+              ? families.map((f) => (
+                  <Pill
+                    key={f.id}
+                    label={f.name}
+                    count={f.productCount}
+                    picture={<PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 30 : 24} fit="cover" />}
+                    selected={family === f.slug}
+                    spoken={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                    onPress={() => {
+                      feel.tick();
+                      setFamily((now) => (now === f.slug ? null : f.slug));
+                    }}
+                    testID={`brand-family-${f.slug}`}
+                  />
                 ))
-              : info.data.families.map((f) => {
-                  const on = family?.slug === f.slug;
-                  return (
-                    <PressScale
-                      key={f.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                      onPress={() => pickFamily(f)}
-                      style={[styles.cell, { width: cat }, family && !on && styles.cellDim]}
-                      scaleTo={0.94}
-                    >
-                      <View style={[styles.disc, on && styles.discOn]}>
-                        <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
-                        {on ? (
-                          <View style={styles.discCheck}>
-                            <Feather name="check" size={12} color={C.onInk} />
-                          </View>
-                        ) : null}
-                      </View>
-                      <FamilyName name={f.name} room={cat} style={[styles.familyName, on && { fontFamily: familyFor('bodySemi', rtl) }]} />
-                      <Text variant="hint" tone={C.textFaint} style={styles.count}>
-                        {f.productCount}
-                      </Text>
-                    </PressScale>
-                  );
-                })}
-          </Rail>
-        </View>
-      )}
-
-      {/* With a family picked, its name has the line to itself and the
-          two chips go under it: a long family ("Refroidissement moteur")
-          beside them broke mid-word and pushed "Trier" off the screen. */}
-      <View style={styles.headWrap}>
-        {family ? (
-          <Text style={[styles.sectionTitle, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-            {`${family.name} · ${String(title)}`}
-          </Text>
-        ) : null}
-        <View style={[styles.head, row]}>
-          {family ? (
-            <Pressable accessibilityRole="button" onPress={() => setFamily(null)} hitSlop={8} style={[styles.clear, row]}>
-              <Feather name="x" size={14} color={C.text} />
-              <Text variant="hint" tone={C.text}>
-                {t('brand.showAll')}
-              </Text>
-            </Pressable>
-          ) : (
-            <Text style={[styles.sectionTitle, styles.flex, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-              {t('look.brandAll', { brand: String(title) })}
-            </Text>
-          )}
-          <SortChip sort={sort} onPress={() => setSorting(true)} />
-        </View>
+              : null}
+        </Rail>
       </View>
     </View>
   );
 
   return (
     <View style={styles.root}>
-      <Stack.Screen options={{ title: String(title) }} />
+      <Stack.Screen options={{ headerShown: false, title }} />
       <SortSheet visible={sorting} sort={sort} onChoose={setSort} onClose={() => setSorting(false)} />
-      {/* One list whatever the parts are doing, so the header — and the
-          families' row with it — stays where the customer scrolled it while
-          a family's parts load: a family far along the row, tapped, no
-          longer sends the row back to its first family. */}
+      {/* One list whatever the parts are doing, so the head and its pills
+          stay where they are while a family's parts load. */}
       <ProductGrid
         products={products.status === 'loaded' ? more.products : []}
+        makers={false}
+        y={y}
         onEndReached={products.status === 'loaded' ? more.loadMore : undefined}
-        header={header}
+        header={head}
         footer={
           products.status === 'loading' ? (
             <ProductListSkeleton />
@@ -175,7 +161,22 @@ export default function BrandScreen() {
             </View>
           ) : products.data.products.length === 0 ? (
             <View style={styles.state}>
-              <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
+              {filtered ? (
+                <>
+                  <Empty title={t('catalog.noMatch')} />
+                  <Button
+                    label={t('catalog.clearFilters')}
+                    variant="secondary"
+                    onPress={() => {
+                      setSort('relevance');
+                      setFamily(null);
+                      setFitsOnly(false);
+                    }}
+                  />
+                </>
+              ) : (
+                <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
+              )}
             </View>
           ) : more.loadingMore ? (
             <View style={styles.more}>
@@ -189,80 +190,24 @@ export default function BrandScreen() {
           ) : null
         }
       />
+      <StageDock title={title} y={y} height={headHeight} onBack={back} />
     </View>
   );
 }
 
-/** The maker's mark, large: uploaded, on record, or its name set in type. */
-function Mark({ name, slug, logoUrl }: { name: string; slug: string; logoUrl: string | null }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const mark = findMark('parts', slug) ?? findMark('parts', name);
-  return (
-    <View style={[styles.markCard, logoUrl ? styles.plate : null]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {logoUrl ? (
-        <Image
-          source={{ uri: logoUrl.startsWith('http') ? logoUrl : `${API_BASE_URL}${logoUrl}` }}
-          style={styles.logo}
-          contentFit="contain"
-        />
-      ) : mark ? (
-        <MarkGlyph mark={mark} size={56} color={C.mark} />
-      ) : (
-        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.word}>
-          {name}
-        </Text>
-      )}
-    </View>
-  );
-}
-
-const useStyles = themed(({ C, Elevation }) => ({
-  cellDim: { opacity: 0.55 },
-  discOn: { borderWidth: 2, borderColor: C.ink },
-  discCheck: { position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
-  clear: { alignItems: 'center', gap: 4, minHeight: Tap.min, paddingHorizontal: Spacing.two, borderRadius: Radius.pill, backgroundColor: C.card, ...Elevation.resting },
+const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  state: { minHeight: 280 },
-  header: { gap: Spacing.four, paddingTop: Spacing.three, paddingBottom: Spacing.one },
-  hero: { alignItems: 'center', gap: Spacing.two },
-  markCard: {
-    width: 160,
-    height: 96,
-    borderRadius: Radius.card,
-    backgroundColor: C.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
-    ...Elevation.resting,
-  },
-  // An uploaded logo keeps the white it was made for, day and night.
-  plate: { backgroundColor: C.plate },
-  logo: { width: 128, height: 64 },
-  // A maker's name standing in for a mark: the shop's heavy italic, as on the "Nos marques" tiles.
-  word: { fontFamily: Fonts.headingStrong, fontSize: 26, color: C.mark, fontStyle: 'italic' },
-  name: { fontSize: 24, lineHeight: 30, color: C.text, textAlign: 'center' },
-  section: { gap: Spacing.three },
-  sectionTitle: { fontSize: 19, lineHeight: 25, color: C.text },
-  flex: { flex: 1 },
-  // Home's rail (app/(tabs)/index): 84-wide cells, 72 discs, edge to edge.
+  // The grid pads its content by 16; the head runs edge to edge.
   bleed: { marginHorizontal: -Spacing.three },
-  rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 6, paddingVertical: Spacing.one },
-  cell: { width: 84, alignItems: 'center', gap: 4, paddingVertical: Spacing.one, borderRadius: Radius.tile },
-  disc: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: C.disc,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    ...Elevation.resting,
+  sheet: {
+    marginTop: -Radius.sheet,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.one,
+    backgroundColor: C.background,
+    borderTopLeftRadius: Radius.sheet,
+    borderTopRightRadius: Radius.sheet,
   },
-  discSkeleton: { width: 72, height: 72, borderRadius: 36 },
-  familyName: { textAlign: 'center', fontSize: 12, lineHeight: 15, minHeight: 30 },
-  count: { fontSize: 11, lineHeight: 13 },
-  headWrap: { gap: Spacing.two },
-  head: { alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  pills: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  state: { minHeight: 280, gap: Spacing.three },
   more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
 }));

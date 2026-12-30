@@ -16,6 +16,12 @@ export function tunisianDigits(raw: string): string | null {
   return /^[2-9]\d{7}$/.test(d) ? d : null;
 }
 
+/** The same number as it is written down here, "+216 20 111 222", and never broken at the end of a line; as it was typed when it is not one. */
+export function phoneText(typed: string): string {
+  const d = tunisianDigits(typed);
+  return d ? ['+216', d.slice(0, 2), d.slice(2, 5), d.slice(5)].join('\u00a0') : typed.trim();
+}
+
 export type CheckoutField = 'customerName' | 'phone' | 'email' | 'governorate' | 'delegation' | 'address';
 
 /**

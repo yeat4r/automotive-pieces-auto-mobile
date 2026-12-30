@@ -467,7 +467,7 @@ function ProductBody({
                     <FitAction icon="grid" label={t('look.seeFitsMine', { make: active.makeName })} on={fit.bg} onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' ? (
-                    <FitAction icon="message-circle" label={t('expert.askShop')} on={fit.bg} onPress={() => router.push({ pathname: '/demande', params: { sku: product.sku } })} />
+                    <FitAction icon="message-circle" label={t('expert.askShop')} on={fit.bg} onPress={() => router.push({ pathname: '/demande', params: asked(product) })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' && settings?.contact.whatsapp ? (
                     // A quiet one with the green mark, not a green button: the
@@ -843,7 +843,7 @@ function SystemIsland({ product }: { product: ProductDetail }) {
       <Stack.Toolbar.Button
         icon="camera"
         accessibilityLabel={t('search.sendPhoto')}
-        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', sku: product.sku } })}
+        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...asked(product) } })}
       />
       <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel={t('product.share')} onPress={() => shareProduct(product)} />
       <Stack.Toolbar.Button
@@ -885,7 +885,7 @@ function DrawnIsland({ product, onWidth }: { product: ProductDetail; onWidth: (w
     >
       <IslandButton
         accessibilityLabel={t('search.sendPhoto')}
-        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', sku: product.sku } })}
+        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...asked(product) } })}
         style={styles.islandBtn}
       >
         <Feather name="camera" size={19} color={C.text} />
@@ -964,6 +964,9 @@ function IslandButton({
     </Pressable>
   );
 }
+
+/** The part a question to the shop is about, as that page shows it (app/demande). */
+const asked = (product: ProductDetail) => ({ sku: product.sku, name: product.name, family: product.familySlug, ...(product.imageUrl ? { image: product.imageUrl } : {}) });
 
 function shareProduct(product: ProductDetail) {
   Share.share({ message: `${product.name} — ${API_BASE_URL}/produit/${product.slug}` }).catch(() => undefined);

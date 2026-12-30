@@ -61,3 +61,26 @@ test('a list is sorted from its sheet', async () => {
   expect(screen.getAllByRole('button', { name: /Prix croissant/ }).length).toBeGreaterThan(0);
   nothingWrong();
 });
+
+test('an opening writes the message to the shop, about the order it was opened from', async () => {
+  await open(`/demande?order=${who.coming}`);
+  expect(words()).toContain(`Commande ${who.coming}`);
+  // An order's questions stay with the order.
+  expect(screen.queryByTestId('ask-whatsapp')).toBeNull();
+  await tap(/Où est ma commande/);
+  expect(screen.getByTestId('ask-body').props.value).toMatch(/où en est ma commande/);
+  expect(screen.queryByTestId('ask-tries')).toBeNull();
+  nothingWrong();
+});
+
+test('a family on a maker’s page keeps only its parts, and lets go', async () => {
+  await open('/marque/bosch');
+  const parts = () => screen.getAllByRole('button', { name: /, (En stock|Sur commande|Indisponible)$/ }).length;
+  const all = parts();
+  expect(all).toBeGreaterThan(1);
+  await tap(/^Moteur/, { role: 'switch' });
+  expect(parts()).toBeLessThan(all);
+  await tap(/^Moteur/, { role: 'switch' });
+  expect(parts()).toBe(all);
+  nothingWrong();
+});

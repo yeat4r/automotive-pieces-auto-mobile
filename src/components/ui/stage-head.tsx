@@ -19,7 +19,7 @@ import { Text } from './text';
 const ART = 150;
 
 /**
- * The head of a page of parts — a family, a job: its name, the picture on a
+ * The head of a page of parts — a family, a job, a maker: its name, the picture on a
  * lit studio floor, and the car everything under it is judged against. The
  * white sheet with the parts comes up over its foot.
  *
@@ -35,6 +35,7 @@ export function StageHead({
   title,
   line,
   art,
+  behind,
   action,
   y,
   onBack,
@@ -45,6 +46,8 @@ export function StageHead({
   line?: string;
   /** The picture, given the size it has. */
   art: (size: number) => ReactNode;
+  /** On the wall behind it, over the studio's own light. */
+  behind?: ReactNode;
   /** At the end of the title's line: a 44 square. */
   action?: ReactNode;
   y: SharedValue<number>;
@@ -65,6 +68,7 @@ export function StageHead({
   }));
   return (
     <View style={[styles.hero, rtl ? styles.lightLeft : styles.lightRight, { paddingTop: insets.top + Spacing.two }]} onLayout={(e) => onHeight(Math.round(e.nativeEvent.layout.height))}>
+      {behind}
       <View style={[row, styles.bar]} onLayout={(e) => setBar(Math.round(e.nativeEvent.layout.height))}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('a11y.back')} onPress={onBack} style={styles.back}>
           <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={C.text} />

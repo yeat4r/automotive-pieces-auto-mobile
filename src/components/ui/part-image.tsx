@@ -45,6 +45,7 @@ export function PartImage({
   label,
   fit = 'contain',
   tagIllustration = false,
+  plate = false,
   drawn = false,
 }: {
   /** The family (or category) slug, for the drawing. */
@@ -59,6 +60,8 @@ export function PartImage({
   fit?: 'contain' | 'cover';
   /** A product shown without its own photograph: say so on the picture. */
   tagIllustration?: boolean;
+  /** It stands in the middle of the plate it is put on, and what is said of it goes to the plate's corner. */
+  plate?: boolean;
   /**
    * Skip the studio render for the shop's flat drawing — the catalogue's
    * four-across family grid, where small renders read as grey smudges and
@@ -86,9 +89,9 @@ export function PartImage({
 
   if (render) {
     return (
-      <View style={{ width: size, height: size }}>
+      <View style={plate ? styles.onPlate : { width: size, height: size }}>
         <Image source={render} style={{ width: size, height: size }} contentFit="contain" accessibilityLabel={label} />
-        {tagIllustration && size >= 64 ? <IllustrationTag small={size < 120} /> : null}
+        {!tagIllustration ? null : plate ? <PlateTag /> : <IllustrationTag />}
       </View>
     );
   }
@@ -111,12 +114,23 @@ export function PartImage({
   return <PartArtwork slug={slug} size={size} color={C.text} accent={C.surfacePressed} />;
 }
 
-function IllustrationTag({ small }: { small: boolean }) {
+function IllustrationTag() {
   const { dark } = useTheme();
   const { t, rtl } = useI18n();
   return (
-    <View style={[styles.tag, dark && styles.tagNight, rtl ? { left: 0 } : { right: 0 }, small && styles.tagSmall]} pointerEvents="none">
-      <Text maxFontSizeMultiplier={HELD} style={[styles.tagText, small && styles.tagTextSmall]}>{t('look.illustration')}</Text>
+    <View style={[styles.tag, dark && styles.tagNight, rtl ? { left: 0 } : { right: 0 }]} pointerEvents="none">
+      <Text maxFontSizeMultiplier={HELD} style={styles.tagText}>{t('look.illustration')}</Text>
+    </View>
+  );
+}
+
+/** The same on a small plate, one of many: said in the corner, under the breath. */
+function PlateTag() {
+  const { C } = useTheme();
+  const { t, rtl } = useI18n();
+  return (
+    <View style={[styles.plateTag, rtl ? { left: 9 } : { right: 9 }]} pointerEvents="none">
+      <Text maxFontSizeMultiplier={HELD} tone={C.textMuted} style={styles.plateTagText}>{t('look.illustration')}</Text>
     </View>
   );
 }
@@ -131,7 +145,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(28,28,30,0.62)',
   },
   tagNight: { backgroundColor: 'rgba(0,0,0,0.6)' },
-  tagSmall: { paddingHorizontal: 4, paddingVertical: 1, borderRadius: 4 },
   tagText: { fontSize: 11, lineHeight: 14, color: Brand.white },
-  tagTextSmall: { fontSize: 11, lineHeight: 13 },
+  onPlate: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  plateTag: { position: 'absolute', bottom: 6 },
+  plateTagText: { fontSize: 10, lineHeight: 13 },
 });

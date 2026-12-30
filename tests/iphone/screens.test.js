@@ -19,7 +19,7 @@ const PAGES = [
   ['/recherche?family=freinage&familyName=Freinage', 'Disque de frein'],
   ['/travaux/vidange', 'Cochez ce qu’il vous faut'],
   ['/famille/freinage', 'Nos produits'],
-  ['/marque/bosch', 'Toutes les pièces Bosch'],
+  ['/marque/bosch', 'Sonde lambda BOSCH'],
   [`/produit/${who.part.slug}`, 'Compatible avec votre BMW Série 1'],
   ['/pieces-compatibles', 'pièces confirmées'],
   ['/garage/ajouter', 'Quelle est la marque'],
