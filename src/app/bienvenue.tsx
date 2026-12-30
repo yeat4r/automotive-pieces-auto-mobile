@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Redirect, Stack, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Clock } from '@/components/clock';
 import { RoadPhoto } from '@/components/road-photo';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -91,7 +91,7 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-      <StatusBar style="light" />
+      <Clock style="light" />
       <View style={styles.window} onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}>
         {room > 60 ? <RoadPhoto width={width} height={room + OVERLAP} hour={hour} lit={step === 2} mirrored={rtl} /> : null}
         {/* Dark under the clock and the shop's white name, and the road running into the black the words are on. */}

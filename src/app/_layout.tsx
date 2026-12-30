@@ -2,7 +2,6 @@ import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components/ui/toast';
@@ -14,6 +13,7 @@ import { catalogueApi } from '@/api/catalogue';
 import { promotionsApi } from '@/api/promotions';
 import { shopApi } from '@/api/shop';
 import { AuthMoment } from '@/components/auth-moment';
+import { Clock, useClock } from '@/components/clock';
 import { useStackOptions } from '@/components/stack-options';
 import { NotificationRouter } from '@/components/notification-router';
 import { OrderWatch } from '@/components/order-watch';
@@ -123,6 +123,7 @@ function Shell({ launching }: { launching: boolean }) {
   const stackOptions = useStackOptions();
   const { dark } = useTheme();
   const { rtl } = useI18n();
+  const clock = useClock();
   return (
     <>
       {/* By day headers are white, as in the reference, so the clock is
@@ -130,13 +131,13 @@ function Shell({ launching }: { launching: boolean }) {
           focused. While the launch screen is still over the app, its night
           wins: this one mounts after the launch screen's and would
           otherwise be on top. */}
-      <StatusBar style={launching || dark ? 'light' : 'dark'} />
+      <Clock style={launching || dark ? 'light' : 'dark'} />
       {/* The rows of a page turn themselves for Arabic; its header, and the
           way a page comes in and is pushed back out, are the phone's, and it
           is told here. Without it the way back was on the left of one Arabic
           page and on the right of the next. */}
       <LocaleProvider direction={rtl ? 'rtl' : 'ltr'}>
-        <Stack screenOptions={stackOptions}>
+        <Stack screenOptions={{ ...stackOptions, ...clock }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {/* The staff screens bring their own stack and headers. */}
           <Stack.Screen name="gestion" options={{ headerShown: false }} />

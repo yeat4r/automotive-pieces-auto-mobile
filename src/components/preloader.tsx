@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Appearance, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -14,6 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { Clock } from '@/components/clock';
 import { LaunchGround } from '@/constants/theme';
 import { useScheme } from '@/hooks/use-theme';
 import { Ease, timed } from '@/lib/motion';
@@ -113,7 +113,7 @@ export function Preloader({ ready, onShown, onLeave, onDone }: { ready: boolean;
       accessibilityLabel="Automotive Pièces Auto"
       testID="preloader"
     >
-      <StatusBar style="light" />
+      <Clock style="light" />
       <Animated.View style={[styles.logo, logoStyle]}>
         <View style={styles.window}>
           <Animated.View style={[styles.window, styles.reveal, drawStyle]} testID="preloader-swoosh">

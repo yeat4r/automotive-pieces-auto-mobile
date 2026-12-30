@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -10,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
 import { Arrive, useArrival } from '@/components/arrive';
+import { Clock } from '@/components/clock';
 import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
@@ -143,7 +143,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.root}>
       {/* The clock is on the road, then on the bar that comes down over the page. */}
-      {focused ? <StatusBar style={docked && !dark ? 'dark' : 'light'} /> : null}
+      {focused ? <Clock style={docked && !dark ? 'dark' : 'light'} /> : null}
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
         <View style={[styles.hero, { minHeight: insets.top + 380 }]} onLayout={(e) => setHeroH(Math.round(e.nativeEvent.layout.height))}>
           {/* The owner's photograph: the car on the evening road, its navy

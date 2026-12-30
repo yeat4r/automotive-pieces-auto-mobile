@@ -1,11 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Clock } from '@/components/clock';
 import { RoadPhoto } from '@/components/road-photo';
 import { PressScale } from '@/components/ui/press-scale';
 import { Brand, familyFor, Palettes, Radius, Spacing, Tap } from '@/constants/theme';
@@ -92,7 +92,7 @@ export default function AppearanceScreen() {
     <Animated.View style={[styles.root, page]}>
       <Stack.Screen options={{ headerShown: false }} />
       {/* The clock is on the photograph, which is dark at the top at any hour. */}
-      {focused ? <StatusBar style="light" /> : null}
+      {focused ? <Clock style="light" /> : null}
       <ScrollView bounces={false} contentContainerStyle={{ paddingBottom: insets.bottom + Spacing.four }}>
         <View style={[styles.window, { width: across }]}>
           <RoadPhoto width={across} height={scene} hour={hour} lit={lit} mirrored={rtl} />
