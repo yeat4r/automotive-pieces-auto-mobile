@@ -73,6 +73,14 @@ list shown from memory while the shop is slow and has renamed a part. In
 Arabic, the header turned as the page is, and an address that is gone. `ONLY=`
 runs one of `jobs`, `searches`, `parts`, `photos`, `basket`, `arabic`.
 
+## The room under the clock (`e2e/clock.mjs`)
+
+Gives the browser an iPhone's insets and opens every shopper screen, signed in
+where it takes an account: no word and no button may start above the clock's
+foot. Three pages at a time, about a minute. `ONLY=`, `TOP=`, `LANES=`, and
+`SHOTS=folder` for what failed. The list of screens is `lib/routes.mjs`, which
+the sweep reads too.
+
 ## Larger text (`e2e/big-text.mjs`)
 
 Opens every shopper screen as it is, then at 135 % and 180 %, and says only

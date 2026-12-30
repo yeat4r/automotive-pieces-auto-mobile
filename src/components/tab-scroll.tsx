@@ -18,20 +18,25 @@ import { HELD } from '@/lib/text-size';
  * clock — Catalogue, Mon garage and Mon compte alike.
  *
  * `dock` takes the place of the small name: the catalogue's search box, which
- * is worth more up there than the word "Catalogue".
+ * is worth more up there than the word "Catalogue". `action` stands at the end
+ * of the title's line, a 44 square.
  *
  * The room the floating tab bar needs at the foot is kept here
- * (hooks/use-tab-bar-space), and the one the clock needs at the top.
+ * (hooks/use-tab-bar-space), and the one the clock needs at the top. That one
+ * is the title's own height and not the page's padding: a page with a padding
+ * of its own took it away, and on the owner's iPhone "Mon garage" stood under
+ * the clock (December 30, 2026). A browser has no notch to show it.
  */
 export function TabScroll({
   title,
+  action,
   dock,
   dockAt = 60,
   children,
   contentContainerStyle,
   refreshControl,
   ...rest
-}: Omit<ScrollViewProps, 'children' | 'refreshControl'> & { title: string; dock?: ReactNode; dockAt?: number; refreshControl?: ReactElement<RefreshControlProps>; children: ReactNode }) {
+}: Omit<ScrollViewProps, 'children' | 'refreshControl'> & { title: string; action?: ReactNode; dock?: ReactNode; dockAt?: number; refreshControl?: ReactElement<RefreshControlProps>; children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
@@ -59,14 +64,15 @@ export function TabScroll({
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
-        contentContainerStyle={[{ paddingTop: insets.top, paddingBottom: tabBarSpace }, contentContainerStyle]}
+        contentContainerStyle={[{ paddingBottom: tabBarSpace }, contentContainerStyle]}
       >
-        <View style={styles.head}>
-          <Animated.View style={[{ transformOrigin: rtl ? 'right center' : 'left center' }, large]}>
+        <View style={[styles.head, { height: insets.top + HEAD, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <Animated.View style={[styles.flex, { transformOrigin: rtl ? 'right center' : 'left center' }, large]}>
             <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={HELD} style={[styles.title, { fontFamily: familyFor('headingStrong', rtl), textAlign: rtl ? 'right' : 'left' }]}>
               {title}
             </Text>
           </Animated.View>
+          {action}
         </View>
         {children}
       </Animated.ScrollView>
@@ -94,7 +100,8 @@ const BAR = 46;
 
 const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  head: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', height: HEAD, justifyContent: 'flex-end', paddingHorizontal: Spacing.three, paddingBottom: 6 },
+  head: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', alignItems: 'flex-end', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: 6 },
+  flex: { flex: 1, minWidth: 0 },
   title: { fontSize: 30, lineHeight: 42, letterSpacing: -0.6, color: C.text },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: ZIndex.header, justifyContent: 'flex-end', alignItems: 'center', borderBottomWidth: 0 },
   name: { fontSize: 17, lineHeight: BAR, color: C.text, paddingHorizontal: Spacing.four },

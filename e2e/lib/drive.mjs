@@ -52,6 +52,8 @@ export async function open({ width = 390, height = 844, locale = 'fr-FR', firstL
       } catch {}
     }, token);
   }
+  // The map's streets are drawn here: a suite asks nothing of OpenStreetMap's own servers, and does not fail where they cannot be reached.
+  await context.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f2efe9"/><path d="M0 96H256M160 0V256" stroke="#fff" stroke-width="14"/></svg>' }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
