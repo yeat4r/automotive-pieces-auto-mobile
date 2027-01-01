@@ -30,6 +30,7 @@ import { closeSwiped, SwipeRow } from '@/components/ui/swipe-row';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
 import { familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
+import { useDim } from '@/hooks/use-dim';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
@@ -89,6 +90,8 @@ export default function CartScreen() {
   const toast = useToast((s) => s.show);
   const { state, retry, hydrated } = useCartQuote();
   const quote = quoteOf(state);
+  const stale = state.status === 'loading';
+  const dim = useDim(stale);
   const lines = items.length;
   const [clearing, setClearing] = useState(false);
   // Ordering takes an account: a guest is sent to sign in, and comes back to the checkout.
@@ -120,7 +123,6 @@ export default function CartScreen() {
   if (items.length === 0) return <EmptyCart bottom={tabBarSpace} />;
 
   const lineFor = (productId: string) => quote?.lines.find((l) => l.productId === productId) ?? null;
-  const stale = state.status === 'loading';
   const canCheckout = state.status === 'loaded' && !state.data.blocked;
   const shut = !stale && !canCheckout;
   const count = items.reduce((n, i) => n + i.qty, 0);
@@ -238,12 +240,12 @@ export default function CartScreen() {
           />
         ) : (
           <View style={stacked ? styles.payStacked : [styles.payRow, row]}>
-            <View style={[!stacked && styles.payAmount, stale && styles.staleText]}>
+            <Animated.View style={[!stacked && styles.payAmount, dim]}>
               <Text variant="hint" style={start}>
                 {t('cart.subtotal')}
               </Text>
               <Figure text={quote ? formatDT(quote.subtotal - quote.discount) : '—'} align={rtl ? 'right' : 'left'} style={[styles.payFigure, { fontFamily: familyFor('headingStrong', rtl) }]} />
-            </View>
+            </Animated.View>
             <Key
               accessibilityState={{ disabled: shut, busy: wanted }}
               off={shut}
@@ -357,6 +359,7 @@ function Line({
   const family = product?.familySlug ?? item.familySlug;
   const problem = line && !line.buyable ? (line.product ? t('cart.lineUnavailable') : t('cart.lineGone')) : null;
   const fit = product ? fitState(product) : null;
+  const dim = useDim(stale);
 
   // Taken out, the row closes up and the ones under it come to fill its place.
   const [height, setHeight] = useState(0);
@@ -418,9 +421,9 @@ function Line({
             ) : (
               // The name has the line above to itself; what it costs and how many share this one.
               <View style={[row, styles.lineFoot]}>
-                <View style={[styles.linePriceRoom, stale && styles.staleText]}>
+                <Animated.View style={[styles.linePriceRoom, dim]}>
                   <Figure text={line ? formatDT(line.lineTotal) : '—'} align={rtl ? 'right' : 'left'} style={[styles.linePrice, { fontFamily: familyFor('headingStrong', rtl) }]} />
-                </View>
+                </Animated.View>
                 <QuantityStepper value={item.qty} onChange={onQty} onRemove={takeOut} max={MAX_QTY} size="compact" />
               </View>
             )}
@@ -633,7 +636,6 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   lineFoot: { alignItems: 'center', flexWrap: 'wrap', columnGap: Spacing.two, rowGap: Spacing.one },
   linePriceRoom: { flexGrow: 1, flexShrink: 0 },
   takeOut: { alignSelf: 'flex-start', marginTop: Spacing.one },
-  staleText: { opacity: 0.55 },
   footer: {
     gap: Spacing.three,
     paddingTop: Spacing.three,

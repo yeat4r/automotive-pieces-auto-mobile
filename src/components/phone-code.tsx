@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { ApiError, type ApiFailure } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { phoneAsTyped, tunisianDigits } from '@/lib/checkout';
-import { Ease } from '@/lib/motion';
+import { Move, stepIn, stepOut } from '@/lib/motion';
 
 const RESEND_AFTER_S = 60;
 
@@ -157,7 +157,7 @@ export function PhoneCode<R>({
   const again = step === 'code' && problem?.field === null && entry.code.length === CODE && entry.state === 'typing';
 
   return (
-    <Animated.View key={step} entering={went ? ((went === 'on') === rtl ? FadeInLeft : FadeInRight).duration(420).easing(Ease.settle).reduceMotion(ReduceMotion.System) : undefined} style={styles.root}>
+    <Animated.View key={step} entering={went ? stepIn(went, rtl) : undefined} exiting={step === 'number' ? stepOut('on', rtl) : Move.goes} style={styles.root}>
       {step === 'number' ? (
         <>
           {page ? <PageTitle title={t('auth.numberTitle')} under={page.why} /> : null}

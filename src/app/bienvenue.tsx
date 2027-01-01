@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight, LinearTransition, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Arrive, useArrival } from '@/components/arrive';
@@ -20,7 +20,7 @@ import { localeMeta, locales } from '@/i18n/locales';
 import { useI18n } from '@/i18n/provider';
 import { track } from '@/services/analytics';
 import { useAccount } from '@/store/account';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, Move, stepIn, stepOut, timed } from '@/lib/motion';
 import { useOnboarding } from '@/store/onboarding';
 
 /** The hour of each step: the end of the day, dusk, night with the headlights on. */
@@ -120,7 +120,7 @@ export default function WelcomeScreen() {
         }}
       >
         <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} bounces={false}>
-          <Animated.View key={step} exiting={(rtl ? FadeOutRight : FadeOutLeft).duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System)} style={styles.column}>
+          <Animated.View key={step} entering={step ? stepIn('on', rtl) : undefined} exiting={stepOut('on', rtl)} style={styles.column}>
             {step === 0 ? (
               <>
                 {/* The language before anything else is read. The phone's
@@ -152,14 +152,10 @@ export default function WelcomeScreen() {
               </>
             ) : (
               <>
-                <Animated.View entering={coming(rtl, 90)}>
-                  <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
-                    {t(step === 1 ? 'welcome.accountTitle' : 'welcome.carTitle')}
-                  </Text>
-                </Animated.View>
-                <Animated.View entering={coming(rtl, 150)}>
-                  <Text style={[styles.body, align, { fontFamily: familyFor('body', rtl) }]}>{t(step === 1 ? 'welcome.accountWhy' : 'welcome.carWhy')}</Text>
-                </Animated.View>
+                <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
+                  {t(step === 1 ? 'welcome.accountTitle' : 'welcome.carTitle')}
+                </Text>
+                <Text style={[styles.body, align, { fontFamily: familyFor('body', rtl) }]}>{t(step === 1 ? 'welcome.accountWhy' : 'welcome.carWhy')}</Text>
               </>
             )}
           </Animated.View>
@@ -167,14 +163,14 @@ export default function WelcomeScreen() {
 
         <Arrive by={arrival} order={5} style={[styles.column, styles.actions]}>
           {/* The dots and the gold button are the same ones all along: they make room for what comes under them. */}
-          <Animated.View layout={gliding} style={styles.dots}>
+          <Animated.View layout={Move.glides} style={styles.dots}>
             <StepDots count={3} at={step} color={Brand.gold500} quiet="#48484a" label={t('welcome.step', { n: step + 1 })} />
           </Animated.View>
-          <Animated.View layout={gliding}>
+          <Animated.View layout={Move.glides}>
             <Button label={t(asks ? 'welcome.guest' : last ? 'look.changeVehicle' : 'welcome.start')} onPress={() => (last ? done('picker', 'picker') : setStep(step + 1))} />
           </Animated.View>
           {asks || last ? (
-            <Animated.View layout={gliding} entering={FadeIn.delay(90).duration(260).reduceMotion(ReduceMotion.System)}>
+            <Animated.View layout={Move.glides} entering={Move.follows}>
               <Button
                 label={t(last ? 'welcome.vin' : 'auth.signIn')}
                 variant="secondary"
@@ -188,7 +184,7 @@ export default function WelcomeScreen() {
             </Animated.View>
           ) : null}
           {last ? (
-            <Animated.View entering={FadeIn.delay(150).duration(260).reduceMotion(ReduceMotion.System)}>
+            <Animated.View entering={Move.follows}>
               <Pressable accessibilityRole="button" onPress={() => done('home', 'later')} style={styles.later}>
                 <Text style={[styles.skipText, { fontFamily: familyFor('bodySemi', rtl), textAlign: 'center' }]}>{t('welcome.later')}</Text>
               </Pressable>
@@ -199,11 +195,6 @@ export default function WelcomeScreen() {
     </View>
   );
 }
-
-/** What makes room as the buttons go from one to three. */
-const gliding = LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System);
-/** The next step's words come in from the side the finger would pull them from, as the last one's leave by the other. */
-const coming = (rtl: boolean, after: number) => (rtl ? FadeInLeft : FadeInRight).delay(after).duration(460).easing(Ease.settle).reduceMotion(ReduceMotion.System);
 
 /** The languages, on black whatever the hour. */
 const LANGUAGE = { ground: '#1c1c1e', chosen: Brand.white, words: '#ebebf0', onChosen: '#000000' };

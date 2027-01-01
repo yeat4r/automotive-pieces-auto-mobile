@@ -1,6 +1,8 @@
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Border, Brand, familyFor, Radius, Spacing } from '@/constants/theme';
+import { useDim } from '@/hooks/use-dim';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
@@ -58,9 +60,10 @@ export function OrderSummary({
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const travels = deliveryLabel ?? t('cart.delivery');
   const waived = deliveryFee === 0 && deliveryFeeWaived > 0;
+  const dim = useDim(stale);
 
   return (
-    <View style={[styles.figures, !bare && styles.card, stale && styles.stale]} accessibilityState={{ busy: stale }}>
+    <Animated.View style={[styles.figures, !bare && styles.card, dim]} accessibilityState={{ busy: stale }}>
       <View style={[styles.row, row]}>
         <Text variant="body">{t('cart.subtotal')}</Text>
         <Text variant="body">{formatDT(subtotal)}</Text>
@@ -105,16 +108,13 @@ export function OrderSummary({
         <Text variant="rowTitle">{t('cart.total')}</Text>
         <Figure text={formatDT(total)} align="right" style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 20, lineHeight: 26, color: C.text }} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
   figures: { gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  stale: {
-    opacity: 0.55,
-  },
   row: {
     justifyContent: 'space-between',
     alignItems: 'baseline',

@@ -1,5 +1,5 @@
 import type { ImageTransition } from 'expo-image';
-import { Easing, FadeIn, FadeOut, LinearTransition, ReduceMotion, ZoomIn, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
+import { Easing, FadeIn, FadeInLeft, FadeInRight, FadeOut, FadeOutLeft, FadeOutRight, LinearTransition, ReduceMotion, ZoomIn, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 
 export { between, landing, rubber, sprung } from './curves';
 
@@ -51,6 +51,9 @@ export const CHOICE_SEEN = 210;
 /** An answer that comes sooner than this was there already, as far as anybody can see: it makes no entrance. */
 export const AT_ONCE = 90;
 
+/** A wait that is not the customer's own doing (a basket priced again) is only shown once it has lasted this long: shorter, and it is a flicker. */
+export const LASTING = 280;
+
 /** A picture read from the shop comes up on its plate. One the phone has in hand is simply there. */
 export const PICTURE: ImageTransition = { duration: 220, effect: 'cross-dissolve', skipOnCacheHit: 'memory' };
 
@@ -66,11 +69,23 @@ export const timed = (duration: number, easing: WithTimingConfig['easing'] = Eas
 export const Move = {
   /** Gives way to what comes or goes beside it. */
   glides: LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System),
-  /** A word in the place of another. */
+  /** Words where there were none. */
   comes: FadeIn.duration(240).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
+  /** Words in the place of others: they wait for those to have all but gone (`goes`), so the two are never read one through the other. */
+  follows: FadeIn.delay(90).duration(220).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
   goes: FadeOut.duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
   /** What stood for a page, under the page as it comes up over it: it holds until that one is there. */
   melts: FadeOut.duration(300).easing(Ease.leave).reduceMotion(ReduceMotion.System),
   /** One more in a row of them. */
   pops: ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System),
 };
+
+/**
+ * One step after another in the same place: the one that is done goes off to
+ * the side it was read from, and the next slides in from the side that
+ * reading goes to; the other way round, if it is gone back to. A step that
+ * can be left both ways only goes out (`Move.goes`): what leaves a page is
+ * what it was when it was last drawn, before it knew which.
+ */
+export const stepIn = (way: 'on' | 'back', rtl: boolean) => ((way === 'on') === rtl ? FadeInLeft : FadeInRight).delay(90).duration(440).easing(Ease.settle).reduceMotion(ReduceMotion.System);
+export const stepOut = (way: 'on' | 'back', rtl: boolean) => ((way === 'on') === rtl ? FadeOutRight : FadeOutLeft).duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System);

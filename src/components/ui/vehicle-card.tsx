@@ -5,9 +5,11 @@ import { familyFor, NoShadow, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { CarKey } from '@/illustrations/car-key';
 import { useI18n } from '@/i18n/provider';
-import { yearSpan } from '@/lib/format';
+import { ltr, yearSpan } from '@/lib/format';
 import type { SavedVehicle } from '@/store/garage';
 
+import { Fold } from './fold';
+import { Layer } from './layer';
 import { MakeLogo } from './make-logo';
 import { PressScale } from './press-scale';
 import { Text } from './text';
@@ -15,7 +17,10 @@ import { Text } from './text';
 /** "116i · 2004–2011", or just the engine when the shop recorded no years. */
 export function useVehicleLine() {
   const { t } = useI18n();
-  return (v: SavedVehicle) => [v.engineName, yearSpan(v.yearFrom ?? null, v.yearTo ?? null, t)].filter(Boolean).join(' · ');
+  return (v: SavedVehicle) => {
+    const years = yearSpan(v.yearFrom ?? null, v.yearTo ?? null, t);
+    return [ltr(v.engineName), years ? ltr(years) : null].filter(Boolean).join(' · ');
+  };
 }
 
 /**
@@ -100,22 +105,25 @@ export function VehicleCard({
             {sub}
           </Text>
         ) : null}
-        {principal ? (
+        {/* Another is made the main one: it makes room for saying so, and the first gives its room back. */}
+        <Fold open={principal} gap={2}>
           <View style={[styles.pill, row]}>
             <Feather name="check-circle" size={12} color={C.success} />
             <Text style={[styles.pillText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.principal')}</Text>
           </View>
-        ) : null}
+        </Fold>
       </View>
     </>
   );
+  const outline = <Layer on={selected} style={styles.outline} />;
   const a11y = [label, title, sub, principal ? t('look.principal') : null, action].filter(Boolean).join(', ');
 
   // With a "…" the card is two buttons side by side — never one inside the
   // other, which is invalid on the web and ambiguous to a screen reader.
   if (onMore) {
     return (
-      <View style={[styles.card, flat && styles.flat, row, selected && styles.selected, style]}>
+      <View style={[styles.card, flat && styles.flat, row, style]}>
+        {outline}
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={a11y}
@@ -139,14 +147,18 @@ export function VehicleCard({
       accessibilityLabel={a11y}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.card, flat && styles.flat, row, selected && styles.selected, style]}
+      style={[styles.card, flat && styles.flat, row, style]}
       pressedStyle={styles.pressed}
     >
+      {outline}
       {body}
       {action ? null : <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.textMuted} />}
     </PressScale>
   );
 }
+
+/** Round the car being acted on. Its room is kept on all of them, so that nothing moves as it goes from one to another. */
+const LINE = 1.5;
 
 const useStyles = themed(({ C, Elevation }) => ({
   card: {
@@ -155,12 +167,12 @@ const useStyles = themed(({ C, Elevation }) => ({
     padding: Spacing.three,
     borderRadius: Radius.card,
     backgroundColor: C.card,
-    borderWidth: 1.5,
+    borderWidth: LINE,
     borderColor: 'transparent',
     ...Elevation.resting,
   },
   flat: NoShadow,
-  selected: { borderColor: C.ink },
+  outline: { margin: -LINE, borderWidth: LINE, borderRadius: Radius.card, borderColor: C.ink },
   more: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   main: { flex: 1, minWidth: 0, alignItems: 'center', gap: Spacing.three },
   labelRow: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },

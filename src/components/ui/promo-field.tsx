@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { AccessibilityInfo, Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import type { PromoProblem } from '@/api/orders';
@@ -17,6 +17,7 @@ import { track } from '@/services/analytics';
 import { useCart } from '@/store/cart';
 import { Button } from './button';
 import { Fold, Plus } from './fold';
+import { Layer } from './layer';
 import { Spark } from './spark';
 import { Text } from './text';
 import { Tick } from './tick';
@@ -139,10 +140,11 @@ export function PromoField({ state }: { state: QuoteState }) {
   return (
     <View>
       <View style={styles.line}>
+        <Layer on={Boolean(said?.reason)} style={{ backgroundColor: C.cautionSurface }} />
+        <Layer on={Boolean(applied)} style={{ backgroundColor: C.successSurface }} />
         <LayoutAnimationConfig skipEntering>
-          {said ? <Animated.View key={said.reason ? 'caution' : 'ok'} entering={Move.comes} exiting={Move.goes} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: said.reason ? C.cautionSurface : C.successSurface }]} /> : null}
           {held ? (
-            <Animated.View key={said ? (said.reason ?? 'ok') : 'checking'} entering={Move.comes} exiting={Move.goes} style={[styles.held, row]}>
+            <Animated.View key={said ? (said.reason ?? 'ok') : 'checking'} entering={Move.follows} exiting={Move.goes} style={[styles.held, row]}>
               {applied ? (
                 <View style={styles.seal}>
                   <Tick size={SEAL} after={60} there={!yes} style={styles.tick} />
@@ -166,7 +168,7 @@ export function PromoField({ state }: { state: QuoteState }) {
               </Pressable>
             </Animated.View>
           ) : (
-            <Animated.View key="ask" entering={Move.comes} exiting={Move.goes}>
+            <Animated.View key="ask" entering={Move.follows} exiting={Move.goes}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ expanded: form }}

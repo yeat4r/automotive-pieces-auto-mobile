@@ -50,7 +50,8 @@ function Ask({ engineId, onClose }: { engineId: string; onClose: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, locale } = useI18n();
-  const care = useVehicleCare((s) => s.byEngine[engineId]);
+  // As it was when this was asked: once saved, the new reading is the page's to show, not this sheet's on its way down.
+  const [care] = useState(() => useVehicleCare.getState().byEngine[engineId]);
   const save = useVehicleCare((s) => s.set);
   const last = care?.mileageKm ?? null;
   const [km, setKm] = useState(last ?? 0);

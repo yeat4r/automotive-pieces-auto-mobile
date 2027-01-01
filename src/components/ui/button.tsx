@@ -1,9 +1,13 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { familyFor, Spacing, Tap, Type, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useLasting } from '@/hooks/use-waited';
 import { useMaybeI18n } from '@/i18n/provider';
+import { Ease, timed } from '@/lib/motion';
 import { Dots } from './dots';
 import { Key, type KeyTone } from './key';
 import { Text } from './text';
@@ -43,10 +47,10 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'whatsapp';
  *
  * `loading` keeps the label and adds the wait beside it rather than swapping
  * the label out. "Confirmer la commande" turning into a bare spinner leaves
- * the customer unsure what is being waited on; the words staying put, dimmed
- * a little, says "this is happening". It is also not pressable while loading,
- * which is what stops a second tap from placing a second order: the key stays
- * down until the shop has answered.
+ * the customer unsure what is being waited on; the words staying, and gliding
+ * aside for the wait, says "this is happening". It is also not pressable while
+ * loading, which is what stops a second tap from placing a second order: the
+ * key stays down until the shop has answered.
  */
 export function Button({
   label,
@@ -80,15 +84,16 @@ export function Button({
 }) {
   const { C } = useTheme();
   const rtl = useMaybeI18n()?.rtl ?? false;
-  const waits = loading || working;
-  const off = disabled && !waits;
+  const busy = loading || working;
+  const waits = useLasting(working) || loading;
+  const off = disabled && !busy;
   const ink = off ? C.textFaint : C[LABEL[variant]];
 
   return (
     <Key
       testID={testID}
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: disabled || waits, busy: waits }}
+      accessibilityState={{ disabled: disabled || busy, busy }}
       tone={TONE[variant]}
       off={off}
       held={loading}
@@ -98,15 +103,9 @@ export function Button({
       face={styles.face}
     >
       <View style={[styles.inner, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        {waits ? (
-          <Dots color={ink} />
-        ) : variant === 'whatsapp' ? (
-          <FontAwesome name="whatsapp" size={22} color={ink} />
-        ) : mark ? (
-          <FontAwesome name={mark} size={21} color={off ? ink : C.success} />
-        ) : icon ? (
-          <Feather name={icon} size={18} color={ink} />
-        ) : null}
+        <Lead waits={waits} ink={ink} rtl={rtl}>
+          {variant === 'whatsapp' ? <FontAwesome name="whatsapp" size={22} color={ink} /> : mark ? <FontAwesome name={mark} size={21} color={off ? ink : C.success} /> : icon ? <Feather name={icon} size={18} color={ink} /> : null}
+        </Lead>
         <Text
           grow={1.4}
           style={{
@@ -114,7 +113,6 @@ export function Button({
             fontFamily: familyFor('display', rtl),
             color: ink,
             textAlign: 'center',
-            opacity: waits ? 0.75 : 1,
             flexShrink: 1,
           }}
         >
@@ -124,6 +122,45 @@ export function Button({
     </Key>
   );
 }
+
+/**
+ * What stands before the words: the button's own mark, and the wait in its
+ * place. Where there is no mark, the wait has room made for it and given
+ * back, so that the words glide and are never pushed.
+ */
+function Lead({ waits, ink, rtl, children }: { waits: boolean; ink: string; rtl: boolean; children: React.ReactNode }) {
+  // Here as long as there is something of it to be seen.
+  const [shown, setShown] = useState(waits);
+  if (waits && !shown) setShown(true);
+  const on = useSharedValue(waits ? 1 : 0);
+  useEffect(() => {
+    on.set(
+      withTiming(waits ? 1 : 0, timed(waits ? 240 : 180, Ease.inOut), (done) => {
+        if (done && !waits) runOnJS(setShown)(false);
+      }),
+    );
+  }, [waits, on]);
+  const marked = Boolean(children);
+  const room = useAnimatedStyle(() => ({ width: marked ? MARK + Spacing.two : on.get() * (MARK + Spacing.two) }));
+  const wait = useAnimatedStyle(() => ({ opacity: on.get() }));
+  const mark = useAnimatedStyle(() => ({ opacity: 1 - on.get() }));
+  if (!marked && !shown) return null;
+  return (
+    <Animated.View style={[styles.lead, room]}>
+      <View style={[styles.slot, rtl ? { left: Spacing.two } : { right: Spacing.two }]}>
+        {marked ? <Animated.View style={mark}>{children}</Animated.View> : null}
+        {shown ? (
+          <Animated.View style={[StyleSheet.absoluteFill, styles.middle, wait]}>
+            <Dots color={ink} />
+          </Animated.View>
+        ) : null}
+      </View>
+    </Animated.View>
+  );
+}
+
+/** As wide as the three dots, and as the marks that stand there. */
+const MARK = 22;
 
 const TONE: Record<Variant, KeyTone> = { primary: 'gold', secondary: 'grey', danger: 'red', whatsapp: 'green' };
 
@@ -140,6 +177,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.two,
   },
+  lead: { height: MARK, flexShrink: 0 },
+  slot: { position: 'absolute', top: 0, width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' },
+  middle: { alignItems: 'center', justifyContent: 'center' },
 });

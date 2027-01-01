@@ -75,7 +75,7 @@ export default function EnginesScreen() {
       engines.filter((engine) => !fuel || engine.fuel === fuel).map((engine) => ({
         key: engine.id,
         title: engine.name,
-        detail: engineDetail(engine),
+        detail: engineDetail(engine, t),
         // A tile that is already in the garage says so instead of repeating
         // the part count — "déjà dans votre garage" is the more useful fact
         // at the moment of choosing, and the count is on the row behind it.

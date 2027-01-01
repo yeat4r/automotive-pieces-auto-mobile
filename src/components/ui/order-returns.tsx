@@ -9,7 +9,7 @@ import { familyFor, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
-import { formatDT, shortDate } from '@/lib/format';
+import { formatDT, ltr, shortDate } from '@/lib/format';
 import { canStartReturn, coverCopy, openUntil, RETURN_STEPS, returnStep } from '@/lib/returns';
 import { track } from '@/services/analytics';
 import { useOrders } from '@/store/orders';
@@ -89,7 +89,7 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
   const step = returnStep(r);
   const tone = TONE[r.status];
   const figures = settings.status === 'loaded' ? settings.data : null;
-  const cover = coverCopy(r.cover, r.reason, order.vehicleLabel, figures);
+  const cover = coverCopy(r.cover, r.reason, order.vehicleLabel && ltr(order.vehicleLabel), figures);
   const address = figures?.pickup?.address ?? null;
   const next = r.status === 'REQUESTED' || r.status === 'APPROVED' || r.status === 'RECEIVED' ? t(`returns.next.${r.status}`) : null;
 

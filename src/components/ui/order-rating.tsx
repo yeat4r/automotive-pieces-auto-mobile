@@ -62,7 +62,7 @@ export function OrderRating({ order, onRated }: { order: Order; onRated: (order:
   // One card, and its parts give way to each other: what was asked folds up as the thanks come.
   return (
     <View style={styles.card}>
-      <Swap of={editing}>
+      <Swap of={editing} glides>
         <Text variant="rowTitle" style={styles.centred} accessibilityLiveRegion="polite">
           {editing ? t('rating.title') : t('rating.thanks')}
         </Text>

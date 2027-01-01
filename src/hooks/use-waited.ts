@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { AT_ONCE } from '@/lib/motion';
+import { AT_ONCE, LASTING } from '@/lib/motion';
 
 /**
  * Whether there was a wait to speak of. What was here all along, or as good
@@ -14,4 +14,16 @@ export function useWaited(waiting: boolean): boolean {
     return () => clearTimeout(timer);
   }, [waiting]);
   return waited;
+}
+
+/** Whether a wait has gone on long enough to be worth showing (lib/motion `LASTING`), and until it is over. */
+export function useLasting(waiting: boolean): boolean {
+  const [long, setLong] = useState(false);
+  if (!waiting && long) setLong(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setLong(true), LASTING);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return waiting && long;
 }

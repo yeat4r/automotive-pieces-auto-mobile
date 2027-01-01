@@ -51,7 +51,8 @@ function Ask({ vehicle, kind, onClose }: { vehicle: SavedVehicle; kind: CareDue[
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const toast = useToast((s) => s.show);
-  const care = useVehicleCare((s) => s.byEngine[vehicle.engineId]);
+  // As it was when this was asked: what is saved is the dial's to show, not this sheet's on its way down.
+  const [care] = useState(() => useVehicleCare.getState().byEngine[vehicle.engineId]);
   const said = (n?: number) => (n == null ? '' : String(n));
   const [mileage, setMileage] = useState(said(care?.mileageKm));
   const [oilKm, setOilKm] = useState(said(care?.oilChangeKm));

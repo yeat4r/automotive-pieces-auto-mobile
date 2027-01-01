@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, {
+  interpolate,
   runOnJS,
   useAnimatedStyle,
   useReducedMotion,
@@ -74,7 +75,8 @@ export function AuthMoment() {
     words.value = 0;
     written.value = 0;
     pop.value = withDelay(IN_MS * 0.6, withSpring(1, Spring.bouncy));
-    ring.value = withDelay(IN_MS, withTiming(1, timed(1000)));
+    // Out from under the disc once it is there: before, it would be a circle round nothing.
+    ring.value = withDelay(IN_MS + 140, withTiming(1, timed(900)));
     written.value = withDelay(IN_MS + 90, withTiming(1, timed(320, Ease.inOut)));
     words.value = withDelay(IN_MS + 120, withTiming(1, timed(520)));
     // `at` makes a second sign-in in a row a new moment; t and clear are stable enough.
@@ -88,7 +90,7 @@ export function AuthMoment() {
   }));
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: 1 + ring.value * 1.1 }],
-    opacity: (1 - ring.value) * 0.55,
+    opacity: interpolate(ring.value, [0, 0.06, 1], [0, 0.55, 0]),
   }));
   const wordsStyle = useAnimatedStyle(() => ({
     opacity: words.value,
@@ -98,10 +100,10 @@ export function AuthMoment() {
   if (!moment) return null;
   const signedIn = moment.kind === 'in';
   const accent = signedIn ? C.accent : C.ink;
-  const veil = { backgroundColor: C.veilSolid };
+  const ground = { backgroundColor: C.background };
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.wash, veil, washStyle]} testID="auth-moment">
+    <Animated.View pointerEvents="none" style={[styles.wash, ground, washStyle]} testID="auth-moment">
       <View style={styles.stage}>
         <Animated.View style={[styles.ring, { borderColor: accent }, ringStyle]} />
         <Animated.View style={[styles.disc, { backgroundColor: accent }, discStyle]}>

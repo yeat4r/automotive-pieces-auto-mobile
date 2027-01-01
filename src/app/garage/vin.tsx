@@ -1,14 +1,16 @@
 import { Feather } from '@expo/vector-icons';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { engineDetail, vehiclesApi, type Engine, type Model, type VinAnswer } from '@/api/vehicles';
+import { Arrive, useMoment } from '@/components/arrive';
 import { Button } from '@/components/ui/button';
+import { Fold } from '@/components/ui/fold';
 import { FormField } from '@/components/ui/form-field';
 import { MakeLogo } from '@/components/ui/make-logo';
+import { Swap } from '@/components/ui/swap';
 import { Text } from '@/components/ui/text';
 import { Tick } from '@/components/ui/tick';
 import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -17,7 +19,7 @@ import { useSaveVehicle } from '@/hooks/use-save-vehicle';
 import { CarteGrise } from '@/illustrations/carte-grise';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
-import { Spring } from '@/lib/motion';
+import { feel } from '@/lib/haptics';
 import { track } from '@/services/analytics';
 
 /** 17 characters; I, O and Q never appear in a VIN, so they are refused as typed. */
@@ -77,10 +79,12 @@ export default function VinScreen() {
       const answer = await vehiclesApi.vin(vin);
       track('vin_completed', { identified: Boolean(answer.make), model: Boolean(answer.models?.length) });
       if (!answer.make) {
+        feel.no();
         setMessage('vin.unknown');
         setBusy(false);
         return;
       }
+      feel.done();
       setFound(answer);
       setBusy(false);
     } catch (err) {
@@ -121,19 +125,22 @@ export default function VinScreen() {
             ltr
           />
 
-          {message && message !== 'vin.invalid' ? (
-            <View style={styles.notice}>
-              <Text variant="body" tone={C.text}>
-                {t(message)}
-              </Text>
-              {message === 'vin.unknown' ? (
-                <Button label={t('picker.allMakes')} variant="secondary" onPress={() => router.dismissTo('/garage/ajouter')} />
-              ) : null}
-            </View>
-          ) : null}
+          <Fold open={Boolean(message && message !== 'vin.invalid')} gap={Spacing.three}>
+            {message && message !== 'vin.invalid' ? (
+              <View style={styles.notice}>
+                <Text variant="body" tone={C.text}>
+                  {t(message)}
+                </Text>
+                {message === 'vin.unknown' ? (
+                  <Button label={t('picker.allMakes')} variant="secondary" onPress={() => router.dismissTo('/garage/ajouter')} />
+                ) : null}
+              </View>
+            ) : null}
+          </Fold>
 
-          {found?.make ? (
-            <Animated.View entering={FadeInDown.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System)}>
+          {/* What was asked, and then the answer where it was asked. */}
+          <Swap of={found?.make ? 'found' : 'ask'} style={styles.ask}>
+            {found?.make ? (
               <VinResult
                 answer={found}
                 onEngine={(model, engine) =>
@@ -155,12 +162,13 @@ export default function VinScreen() {
                   })
                 }
               />
-            </Animated.View>
-          ) : (
-            <Button label={t('vin.submit')} onPress={identify} loading={busy} disabled={!valid} />
-          )}
-
-          <Text variant="hint">{t('vin.scope')}</Text>
+            ) : (
+              <>
+                <Button label={t('vin.submit')} onPress={identify} loading={busy} disabled={!valid} />
+                <Text variant="hint">{t('vin.scope')}</Text>
+              </>
+            )}
+          </Swap>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -192,13 +200,14 @@ function VinResult({
   const models = answer.models ?? [];
   const engines = answer.engines ?? [];
   const model = models.length === 1 ? models[0]! : null;
+  const come = useMoment();
 
   // The make alone: as before, the picker opens on it.
   if (!models.length) {
     return (
       <View style={styles.success}>
-        <View style={[styles.successHead, row]}>
-          <Tick size={32} style={styles.successTick} />
+        <Arrive by={come} order={0.8} rise={14} style={[styles.successHead, row]}>
+          <Tick size={32} after={260} style={styles.inLine} />
           <View style={styles.infoText}>
             <Text variant="rowTitle" accessibilityLiveRegion="polite" style={align}>
               {t('look.vinOk', { make: make.name })}
@@ -207,8 +216,10 @@ function VinResult({
               {answer.year ? `${t('vin.modelYear', { year: answer.year })} · ${t('look.vinOkWhy')}` : t('look.vinOkWhy')}
             </Text>
           </View>
-        </View>
-        <Button label={t('look.vinNext')} icon={rtl ? 'arrow-left' : 'arrow-right'} onPress={onMake} />
+        </Arrive>
+        <Arrive by={come} order={1.6} rise={14}>
+          <Button label={t('look.vinNext')} icon={rtl ? 'arrow-left' : 'arrow-right'} onPress={onMake} />
+        </Arrive>
       </View>
     );
   }
@@ -216,11 +227,11 @@ function VinResult({
   return (
     <View style={styles.result}>
       {/* The car, as far as the VIN names it. */}
-      <View style={[styles.carHead, row]}>
+      <Arrive by={come} order={0.8} rise={14} style={[styles.carHead, row]}>
         <MakeLogo name={make.name} slug={make.slug} size={52} lifted={false} />
         <View style={styles.infoText}>
           <View style={[row, styles.foundLine]}>
-            <Feather name="check-circle" size={14} color={C.success} />
+            <Tick size={17} after={420} style={styles.inLine} />
             <Text variant="hint" tone={C.success} style={{ fontFamily: familyFor('bodySemi', rtl) }}>
               {t('vin.found')}
             </Text>
@@ -234,33 +245,46 @@ function VinResult({
             </Text>
           ) : null}
         </View>
-      </View>
+      </Arrive>
 
-      <Text style={[styles.pickTitle, align, { fontFamily: familyFor('heading', rtl) }]}>
-        {model && engines.length ? t('vin.pickEngine') : t('vin.pickModel')}
-      </Text>
-      {model && engines.length ? (
-        <Text variant="hint" style={align}>
-          {t('vin.pickEngineWhy')}
+      <Arrive by={come} order={1.7} rise={14} style={styles.ask}>
+        <Text style={[styles.pickTitle, align, { fontFamily: familyFor('heading', rtl) }]}>
+          {model && engines.length ? t('vin.pickEngine') : t('vin.pickModel')}
         </Text>
-      ) : null}
+        {model && engines.length ? (
+          <Text variant="hint" style={align}>
+            {t('vin.pickEngineWhy')}
+          </Text>
+        ) : null}
+      </Arrive>
 
       <View style={styles.choices}>
         {model && engines.length
-          ? engines.map((e) => (
-              <Choice key={e.id} title={e.name} sub={engineDetail(e)} onPress={() => onEngine(model, e)} />
+          ? engines.map((e, i) => (
+              <Arrive key={e.id} by={come} order={inTurn(i)} rise={14}>
+                <Choice title={e.name} sub={engineDetail(e, t)} onPress={() => onEngine(model, e)} />
+              </Arrive>
             ))
-          : models.map((m) => <Choice key={m.id} title={m.name} sub={null} onPress={() => onModel(m)} />)}
+          : models.map((m, i) => (
+              <Arrive key={m.id} by={come} order={inTurn(i)} rise={14}>
+                <Choice title={m.name} sub={null} onPress={() => onModel(m)} />
+              </Arrive>
+            ))}
       </View>
 
-      <Pressable accessibilityRole="button" onPress={onMake} style={({ pressed }) => [styles.notMine, pressed && { opacity: 0.6 }]}>
-        <Text variant="hint" tone={C.text} style={styles.underline}>
-          {t('vin.notMine')}
-        </Text>
-      </Pressable>
+      <Arrive by={come} order={inTurn((model && engines.length ? engines : models).length)} rise={14}>
+        <Pressable accessibilityRole="button" onPress={onMake} style={({ pressed }) => [styles.notMine, pressed && { opacity: 0.6 }]}>
+          <Text variant="hint" tone={C.text} style={styles.underline}>
+            {t('vin.notMine')}
+          </Text>
+        </Pressable>
+      </Arrive>
     </View>
   );
 }
+
+/** One after the other under the question; past the fourth there is nobody to see it come. */
+const inTurn = (i: number) => 2.3 + Math.min(i, 4) * 0.5;
 
 function Choice({ title, sub, onPress }: { title: string; sub: string | null; onPress: () => void }) {
   const { C } = useTheme();
@@ -296,6 +320,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   foundLine: { alignItems: 'center', gap: 6 },
   carName: { fontSize: 22, lineHeight: 28, color: C.text },
   pickTitle: { fontSize: 17, lineHeight: 22, color: C.text, marginTop: Spacing.one },
+  ask: { gap: Spacing.three },
   choices: { gap: Spacing.two },
   choice: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 8, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.surface },
   choicePressed: { backgroundColor: C.surfacePressed },
@@ -303,7 +328,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   underline: { textDecorationLine: 'underline' },
   success: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.successSurface },
   successHead: { alignItems: 'flex-start', gap: Spacing.three },
-  successTick: { position: 'relative', borderWidth: 0 },
+  inLine: { position: 'relative', borderWidth: 0 },
   infoText: { flex: 1, gap: 2 },
   scroll: { paddingBottom: Spacing.six },
   column: {

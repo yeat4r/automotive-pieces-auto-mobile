@@ -1,12 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View, type TextInputInstance } from 'react-native';
-import Animated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { questionsApi } from '@/api/questions';
-import { Arrive } from '@/components/arrive';
+import { Arrive, useMoment } from '@/components/arrive';
 import { AskAbout, AskComposer } from '@/components/ui/ask-composer';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -31,7 +31,7 @@ import { shortCarName } from '@/lib/car-name';
 import { phoneText, tunisianDigits } from '@/lib/checkout';
 import { ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
-import { Move, timed } from '@/lib/motion';
+import { Move } from '@/lib/motion';
 import { appendPhoto, pickPhoto, type PickedPhoto } from '@/lib/photo';
 import { HELD } from '@/lib/text-size';
 import { track } from '@/services/analytics';
@@ -39,7 +39,6 @@ import { pushAvailable, pushToken } from '@/services/notifications';
 import { accountToken, useAccount } from '@/store/account';
 import { useCheckout } from '@/store/checkout';
 import { useGarage, vehicleLabel } from '@/store/garage';
-import { COMING } from '@/store/launch';
 import { useOrders } from '@/store/orders';
 import { useQuestions } from '@/store/questions';
 
@@ -233,127 +232,129 @@ export default function AskScreen() {
     </View>
   );
 
-  if (sent) {
-    return (
-      <Sent
-        title={title}
-        phone={ltr(phoneText(phone))}
-        order={sent.order}
-        about={about}
-        question={{ body: body.trim(), createdAt: sent.at, photoCount: photos.length, reply: null, repliedAt: null, handled: false }}
-      />
-    );
-  }
-
   const known = account && !editWho && !nameBad && !phoneBad;
   // One gold button at a time: until there is a picture, it is the one that takes it.
   const first = photoFirst && photos.length === 0;
   return (
-    // On both phones: where Android has already made the page shorter, there is nothing left to add.
-    <KeyboardAvoidingView style={styles.root} behavior="padding" keyboardVerticalOffset={headerHeight}>
+    <View style={styles.root}>
       <Stack.Screen options={{ title: t('ask.title'), headerTitle: title }} />
-      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.column}>
-          <AskComposer
-            about={about}
-            value={body}
-            onChange={write}
-            input={input}
-            photos={photos}
-            most={MAX}
-            onPhoto={(from) => void add(from)}
-            onRemove={(i) => setPhotos((all) => all.filter((_, j) => j !== i))}
-            photoFirst={photoFirst}
-            car={other ? undefined : active ? { make: active.makeName, slug: active.makeSlug, name: shortCarName(active, vehicles) } : null}
-            onCar={() => router.push('/garage/ajouter')}
-            wrong={touched && nothing}
-          />
+      {sent ? (
+        <Sent
+          key="sent"
+          phone={ltr(phoneText(phone))}
+          order={sent.order}
+          about={about}
+          question={{ body: body.trim(), createdAt: sent.at, photoCount: photos.length, reply: null, repliedAt: null, handled: false }}
+        />
+      ) : (
+        <Animated.View key="form" exiting={Move.goes} style={styles.whole}>
+          {/* On both phones: where Android has already made the page shorter, there is nothing left to add. */}
+          <KeyboardAvoidingView style={styles.whole} behavior="padding" keyboardVerticalOffset={headerHeight}>
+            <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              <View style={styles.column}>
+                <AskComposer
+                  about={about}
+                  value={body}
+                  onChange={write}
+                  input={input}
+                  photos={photos}
+                  most={MAX}
+                  onPhoto={(from) => void add(from)}
+                  onRemove={(i) => setPhotos((all) => all.filter((_, j) => j !== i))}
+                  photoFirst={photoFirst}
+                  car={other ? undefined : active ? { make: active.makeName, slug: active.makeSlug, name: shortCarName(active, vehicles) } : null}
+                  onCar={() => router.push('/garage/ajouter')}
+                  wrong={touched && nothing}
+                />
 
-          {!photoFirst && !body.trim() ? (
-            <Animated.View exiting={Move.goes}>
-              <Rail style={styles.bleed} contentContainerStyle={[styles.tries, row]} keyboardShouldPersistTaps="handled" testID="ask-tries">
-                {tries.map((id) => (
-                  <Pill
-                    key={id}
-                    label={t(`ask.try.${id}` as DictKey)}
-                    onPress={() => {
-                      feel.tick();
-                      write(t(`ask.try.${id}.body` as DictKey));
-                      input.current?.focus();
-                    }}
-                  />
-                ))}
-              </Rail>
-            </Animated.View>
-          ) : null}
+                {!photoFirst && !body.trim() ? (
+                  <Animated.View exiting={Move.goes}>
+                    <Rail style={styles.bleed} contentContainerStyle={[styles.tries, row]} keyboardShouldPersistTaps="handled" testID="ask-tries">
+                      {tries.map((id) => (
+                        <Pill
+                          key={id}
+                          label={t(`ask.try.${id}` as DictKey)}
+                          onPress={() => {
+                            feel.tick();
+                            write(t(`ask.try.${id}.body` as DictKey));
+                            input.current?.focus();
+                          }}
+                        />
+                      ))}
+                    </Rail>
+                  </Animated.View>
+                ) : null}
 
-          <Animated.View layout={Move.glides} style={known ? undefined : styles.fields}>
-            {known ? (
-              <View style={[row, styles.who]} testID="ask-who">
-                <View style={styles.avatar}>
-                  <Text maxFontSizeMultiplier={1} style={[styles.initials, { fontFamily: familyFor('headingStrong', false) }]}>
-                    {name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')}
-                  </Text>
-                </View>
-                <View style={styles.flex}>
-                  <Text style={[styles.whoName, { fontFamily: familyFor('bodySemi', rtl) }, align]} numberOfLines={1}>
-                    {name.trim()}
-                  </Text>
-                  <Text variant="hint" style={align}>
-                    {ltr(phoneText(phone))}
-                  </Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${t('expert.name')}`} onPress={() => setEditWho(true)} style={styles.inlineLink}>
-                  <Text variant="body" tone={C.text} style={styles.link}>
-                    {t('common.edit')}
-                  </Text>
-                </Pressable>
+                <Animated.View layout={Move.glides} style={known ? undefined : styles.fields}>
+                  {known ? (
+                    <View style={[row, styles.who]} testID="ask-who">
+                      <View style={styles.avatar}>
+                        <Text maxFontSizeMultiplier={1} style={[styles.initials, { fontFamily: familyFor('headingStrong', false) }]}>
+                          {name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('')}
+                        </Text>
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={[styles.whoName, { fontFamily: familyFor('bodySemi', rtl) }, align]} numberOfLines={1}>
+                          {name.trim()}
+                        </Text>
+                        <Text variant="hint" style={align}>
+                          {ltr(phoneText(phone))}
+                        </Text>
+                      </View>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`${t('common.edit')} ${t('expert.name')}`} onPress={() => setEditWho(true)} style={styles.inlineLink}>
+                        <Text variant="body" tone={C.text} style={styles.link}>
+                          {t('common.edit')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <>
+                      <FormField
+                        label={t('expert.name')}
+                        value={name}
+                        onChangeText={setName}
+                        autoComplete="name"
+                        error={touched && nameBad ? t('checkout.err.customerName') : null}
+                      />
+                      <FormField
+                        label={t('expert.phone')}
+                        value={phone}
+                        onChangeText={setPhone}
+                        keyboardType="phone-pad"
+                        prefix="+216"
+                        ltr
+                        placeholder="22 334 455"
+                        error={touched && phoneBad ? t('checkout.err.phone') : null}
+                      />
+                    </>
+                  )}
+                  {pushAvailable ? (
+                    <View style={[row, styles.notify]}>
+                      <Text variant="body" tone={C.text} style={[styles.flex, align]}>
+                        {t('ask.notify')}
+                      </Text>
+                      <Switch value={notify} onValueChange={setNotify} trackColor={{ true: C.switchOn, false: C.switchOff }} thumbColor={Brand.white} ios_backgroundColor={C.switchOff} accessibilityLabel={t('ask.notify')} />
+                    </View>
+                  ) : null}
+                </Animated.View>
               </View>
-            ) : (
-              <>
-                <FormField
-                  label={t('expert.name')}
-                  value={name}
-                  onChangeText={setName}
-                  autoComplete="name"
-                  error={touched && nameBad ? t('checkout.err.customerName') : null}
-                />
-                <FormField
-                  label={t('expert.phone')}
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  prefix="+216"
-                  ltr
-                  placeholder="22 334 455"
-                  error={touched && phoneBad ? t('checkout.err.phone') : null}
-                />
-              </>
-            )}
-            {pushAvailable ? (
-              <View style={[row, styles.notify]}>
-                <Text variant="body" tone={C.text} style={[styles.flex, align]}>
-                  {t('ask.notify')}
+            </ScrollView>
+
+            <StickyBar style={typing ? styles.barUp : undefined}>
+              {error ? (
+                <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
+                  {error}
                 </Text>
-                <Switch value={notify} onValueChange={setNotify} trackColor={{ true: C.switchOn, false: C.switchOff }} thumbColor={Brand.white} ios_backgroundColor={C.switchOff} accessibilityLabel={t('ask.notify')} />
+              ) : null}
+              <View style={[row, styles.send]}>
+                {whatsapp ? <Button label="WhatsApp" accessibilityLabel={t('help.whatsapp')} variant="secondary" mark="whatsapp" onPress={openWhatsapp} style={styles.flex} testID="ask-whatsapp" /> : null}
+                <Button label={t(whatsapp ? 'ask.sendShort' : 'ask.send')} accessibilityLabel={t('ask.send')} variant={first ? 'secondary' : 'primary'} icon="send" loading={busy} onPress={() => void submit()} style={styles.flex} testID="ask-send" />
               </View>
-            ) : null}
-          </Animated.View>
-        </View>
-      </ScrollView>
-
-      <StickyBar style={typing ? styles.barUp : undefined}>
-        {error ? (
-          <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
-            {error}
-          </Text>
-        ) : null}
-        <View style={[row, styles.send]}>
-          {whatsapp ? <Button label="WhatsApp" accessibilityLabel={t('help.whatsapp')} variant="secondary" mark="whatsapp" onPress={openWhatsapp} style={styles.flex} testID="ask-whatsapp" /> : null}
-          <Button label={t(whatsapp ? 'ask.sendShort' : 'ask.send')} accessibilityLabel={t('ask.send')} variant={first ? 'secondary' : 'primary'} icon="send" loading={busy} onPress={() => void submit()} style={styles.flex} testID="ask-send" />
-        </View>
-      </StickyBar>
-    </KeyboardAvoidingView>
+            </StickyBar>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      )}
+    </View>
   );
 }
 
@@ -362,52 +363,55 @@ export default function AskScreen() {
  * answer, under the shop's mark with the tick on it: what was said, and
  * where the answer comes.
  */
-function Sent({ title, phone, order, about, question }: { title: () => ReactNode; phone: string; order: string | null; about: ReactNode; question: React.ComponentProps<typeof QuestionThread>['q'] }) {
+function Sent({ phone, order, about, question }: { phone: string; order: string | null; about: ReactNode; question: React.ComponentProps<typeof QuestionThread>['q'] }) {
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const body = question.body || t('questions.photos', { n: question.photoCount });
-  const come = useSharedValue(0);
-  useEffect(() => {
-    come.set(withTiming(1, timed(COMING, Easing.linear)));
-  }, [come]);
+  const come = useMoment();
   return (
-    <View style={styles.root}>
-      <Stack.Screen options={{ title: t('ask.title'), headerTitle: title }} />
+    <View style={styles.whole}>
       <ScrollView contentContainerStyle={styles.sentScroll}>
         <View style={styles.sentHead}>
           <Animated.View entering={Move.pops} style={styles.shop}>
             <LogoMark size={40} />
             <Tick size={30} after={240} style={[styles.tick, rtl ? { left: -5 } : { right: -5 }]} />
           </Animated.View>
-          <Text accessibilityRole="header" style={[styles.sentTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>
-            {t('ask.sentTitle')}
-          </Text>
-          <Text variant="body" style={styles.sentBody}>
-            {order ? t('ask.sentOrder', { ref: order }) : t('ask.sentBody', { phone })}
-          </Text>
+          <Arrive by={come} order={0.4} rise={14}>
+            <Text accessibilityRole="header" style={[styles.sentTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>
+              {t('ask.sentTitle')}
+            </Text>
+          </Arrive>
+          <Arrive by={come} order={0.9} rise={14}>
+            <Text variant="body" style={styles.sentBody}>
+              {order ? t('ask.sentOrder', { ref: order }) : t('ask.sentBody', { phone })}
+            </Text>
+          </Arrive>
         </View>
-        <Arrive by={come} order={1.4} style={styles.sentCard}>
+        <Arrive by={come} order={1.5} style={styles.sentCard}>
           {about}
           <View style={styles.sentThread}>
             <QuestionThread q={{ ...question, body, photoCount: question.body ? question.photoCount : 0 }} />
           </View>
         </Arrive>
       </ScrollView>
-      <StickyBar>
-        {order ? (
-          <Button label={t('ask.backToOrder')} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/suivi/[ref]', params: { ref: order } }))} />
-        ) : (
-          <Button label={t('ask.seeQuestions')} onPress={() => router.replace('/compte/questions')} />
-        )}
-        <Button label={t('expert.done')} variant="secondary" onPress={() => router.dismissTo('/')} />
-      </StickyBar>
+      <Arrive by={come} order={2.2} style={styles.sentBar}>
+        <StickyBar style={styles.sentBarIn}>
+          {order ? (
+            <Button label={t('ask.backToOrder')} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/suivi/[ref]', params: { ref: order } }))} />
+          ) : (
+            <Button label={t('ask.seeQuestions')} onPress={() => router.replace('/compte/questions')} />
+          )}
+          <Button label={t('expert.done')} variant="secondary" onPress={() => router.dismissTo('/')} />
+        </StickyBar>
+      </Arrive>
     </View>
   );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
+  whole: { flex: 1 },
   scroll: { flexGrow: 1, paddingBottom: BAR_CORNER + Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.three },
   flex: { flex: 1, minWidth: 0 },
@@ -427,6 +431,9 @@ const useStyles = themed(({ C, Elevation }) => ({
   send: { gap: Spacing.two },
   // Over the keyboard there is no swipe bar to keep clear of.
   barUp: { paddingBottom: Spacing.three },
+  // What the bar covers is covered by what moves it: a finger reaches nothing outside of that on Android.
+  sentBar: { marginTop: -BAR_CORNER },
+  sentBarIn: { marginTop: 0 },
   sentScroll: { flexGrow: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: BAR_CORNER + Spacing.three, gap: Spacing.four },
   sentHead: { alignItems: 'center', gap: Spacing.two },
   shop: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: C.slab, marginBottom: Spacing.two },

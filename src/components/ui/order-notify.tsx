@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { View } from 'react-native';
 
 import { ordersApi } from '@/api/orders';
 import { Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
-import { Move } from '@/lib/motion';
 import { mayNotify, pushAvailable, pushToken } from '@/services/notifications';
 import { useNotify } from '@/store/notify';
 import { registerAccountPush } from '@/store/account';
@@ -15,6 +13,7 @@ import { useOrders } from '@/store/orders';
 import { Bell } from './bell';
 import { Button } from './button';
 import { Fold } from './fold';
+import { Layer } from './layer';
 import { Swap } from './swap';
 import { Text } from './text';
 
@@ -92,14 +91,14 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
 
   return (
     <View style={styles.card}>
-      <LayoutAnimationConfig skipEntering>{on ? <Animated.View entering={Move.comes} exiting={Move.goes} style={[StyleSheet.absoluteFill, styles.on]} /> : null}</LayoutAnimationConfig>
+      <Layer on={on} style={styles.on} />
       <View style={[row, styles.head]}>
         <Bell on={on} />
         <View style={styles.flex}>
           <Text variant="rowTitle" style={align}>
             {t('notify.order.title')}
           </Text>
-          <Swap of={on}>
+          <Swap of={on} glides>
             <Text variant="hint" style={align} accessibilityLiveRegion="polite">
               {on ? t('notify.order.active') : t('notify.order.body')}
             </Text>

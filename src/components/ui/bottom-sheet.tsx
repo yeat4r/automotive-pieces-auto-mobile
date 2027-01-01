@@ -37,7 +37,9 @@ const FAR = 4000;
  * All of it on the UI thread.
  *
  * A sheet whose content changes size (the address, one question after
- * another) slides to its new height instead of jumping to it.
+ * another) slides to its new height instead of jumping to it. What it showed
+ * stays on it as it goes down: by then the page has moved on, and has nothing
+ * left to ask.
  *
  * Built on React Native's own `Modal`: the platform's modal traps focus,
  * closes on the Android back button and announces itself to VoiceOver and
@@ -77,6 +79,8 @@ export function BottomSheet({
 
   // Opening mounts it at once (adjusted during render, not in an effect).
   if (visible && !shown) setShown(true);
+  const [held, setHeld] = useState({ title, children });
+  if (visible && (children !== held.children || title !== held.title)) setHeld({ title, children });
 
   const rise = useCallback(() => {
     leaving.set(false);
@@ -172,7 +176,7 @@ export function BottomSheet({
       <View style={styles.grabber} />
       <View style={[styles.head, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
         <Text variant="rowTitle" style={styles.title} numberOfLines={2}>
-          {title}
+          {visible ? title : held.title}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t('garage.cancel')} onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.closePressed]}>
           <View style={styles.closeDisc}>
@@ -189,7 +193,7 @@ export function BottomSheet({
       {/* What is under its foot when it is pulled up, or grows. */}
       <View style={styles.tail} />
       {byHead ? <GestureDetector gesture={pan}>{head}</GestureDetector> : head}
-      {children}
+      {visible ? children : held.children}
     </Animated.View>
   );
 

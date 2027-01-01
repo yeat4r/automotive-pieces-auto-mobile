@@ -7,6 +7,7 @@ import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanima
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type ReturnReason, type ReturnWish } from '@/api/orders';
+import { useMoment } from '@/components/arrive';
 import { Awaited } from '@/components/ui/awaited';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -28,9 +29,9 @@ import { useOrder } from '@/hooks/use-order';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
 import { ParcelArt } from '@/illustrations/milestone';
-import { formatDate } from '@/lib/format';
+import { formatDate, ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
-import { Ease } from '@/lib/motion';
+import { Ease, Move } from '@/lib/motion';
 import { appendPhoto, pickPhoto, type PickedPhoto } from '@/lib/photo';
 import { coverCopy, MAX_RETURN_PHOTOS, returnErrorKey } from '@/lib/returns';
 import { track } from '@/services/analytics';
@@ -113,6 +114,7 @@ function ReturnForm({ order }: { order: Order }) {
   const tokenFor = useOrders((s) => s.tokenFor);
   const notified = useNotify((s) => s.orders.includes(order.ref));
   const options = order.returnOptions ?? null;
+  const car = order.vehicleLabel && ltr(order.vehicleLabel);
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
@@ -203,159 +205,173 @@ function ReturnForm({ order }: { order: Order }) {
     }
   }
 
-  if (sent) {
-    return (
-      <View style={styles.centre}>
-        <EmptyState
-          scene
-          art={
-            <View>
-              <ParcelArt width={132} />
-              <Tick size={44} after={260} style={styles.sentTick} />
-            </View>
-          }
-          title={t('returns.sent.title')}
-          body={[t('returns.sent.body', { ref: sent }), notified ? t('returns.sent.push') : null].filter(Boolean).join('\n')}
-        >
-          <Button label={t('returns.sent.back')} onPress={() => router.back()} />
-        </EmptyState>
-      </View>
-    );
-  }
-
   const pick = (id: string, n: number) => {
     setQty((q) => ({ ...q, [id]: n }));
     setError(null);
   };
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.column}>
-          {/* Which part: the only one is already picked. */}
-          <View style={styles.block}>
-            <Section title={t('returns.form.which')} under={[t('returns.form.order', { ref: order.ref }), order.vehicleLabel].filter(Boolean).join(' · ')} />
-            <Group inset={Spacing.three + 52 + 12}>
-              {lines.map((l) => {
-                const n = qty[l.id] ?? 0;
-                const single = l.returnable === 1;
-                const fixed = single && lines.length === 1;
-                return (
-                  <Pressable
-                    key={l.id}
-                    accessibilityRole={single && !fixed ? 'checkbox' : undefined}
-                    accessibilityState={single && !fixed ? { checked: n > 0 } : undefined}
-                    aria-checked={single && !fixed ? n > 0 : undefined}
-                    disabled={!single || fixed}
-                    onPress={() => {
-                      feel.tick();
-                      pick(l.id, n ? 0 : 1);
-                    }}
-                    style={({ pressed }) => [row, styles.line, pressed && styles.pressed]}
-                  >
-                    <View style={styles.art}>{l.familySlug ? <PartImage slug={l.familySlug} size={42} /> : <Feather name="package" size={IconSize.large} color={C.textMuted} />}</View>
-                    <View style={styles.flex}>
-                      <Text numberOfLines={3} style={[styles.part, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>
-                        {l.name}
-                      </Text>
-                      <Text variant="hint" style={align}>
-                        {l.returnable < l.qty ? `${l.sku} · ${t('returns.form.alreadyIn', { n: l.qty - l.returnable })}` : l.sku}
-                      </Text>
+    <View style={styles.root}>
+      {sent ? (
+        <Sent key="sent" said={[t('returns.sent.body', { ref: sent }), notified ? t('returns.sent.push') : null].filter(Boolean).join('\n')} />
+      ) : (
+        <Animated.View key="form" exiting={Move.goes} style={styles.whole}>
+          <KeyboardAvoidingView style={styles.whole} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <ScrollView keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+              <View style={styles.column}>
+                {/* Which part: the only one is already picked. */}
+                <View style={styles.block}>
+                  <Section title={t('returns.form.which')} under={[t('returns.form.order', { ref: order.ref }), car].filter(Boolean).join(' · ')} />
+                  <Group inset={Spacing.three + 52 + 12}>
+                    {lines.map((l) => {
+                      const n = qty[l.id] ?? 0;
+                      const single = l.returnable === 1;
+                      const fixed = single && lines.length === 1;
+                      return (
+                        <Pressable
+                          key={l.id}
+                          accessibilityRole={single && !fixed ? 'checkbox' : undefined}
+                          accessibilityState={single && !fixed ? { checked: n > 0 } : undefined}
+                          aria-checked={single && !fixed ? n > 0 : undefined}
+                          disabled={!single || fixed}
+                          onPress={() => {
+                            feel.tick();
+                            pick(l.id, n ? 0 : 1);
+                          }}
+                          style={({ pressed }) => [row, styles.line, pressed && styles.pressed]}
+                        >
+                          <View style={styles.art}>{l.familySlug ? <PartImage slug={l.familySlug} size={42} /> : <Feather name="package" size={IconSize.large} color={C.textMuted} />}</View>
+                          <View style={styles.flex}>
+                            <Text numberOfLines={3} style={[styles.part, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>
+                              {l.name}
+                            </Text>
+                            <Text variant="hint" style={align}>
+                              {l.returnable < l.qty ? `${l.sku} · ${t('returns.form.alreadyIn', { n: l.qty - l.returnable })}` : l.sku}
+                            </Text>
+                          </View>
+                          {l.returnable === 0 ? (
+                            <Text variant="hint">{t('returns.form.none')}</Text>
+                          ) : single ? (
+                            <Mark on={n > 0} size={26} />
+                          ) : (
+                            <QuantityStepper value={n} min={0} max={l.returnable} size="compact" onChange={(next) => pick(l.id, next)} />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </Group>
+                </View>
+
+                {/* What is wrong. The one that is chosen says its deadline, what it asks for and who pays. */}
+                <View style={styles.block}>
+                  <Section title={t('returns.form.what')} />
+                  <View style={styles.reasons} accessibilityRole="radiogroup">
+                    {options.reasons.map((r) => {
+                      const cover = coverCopy(r.cover, r.reason, car, figures);
+                      return (
+                        <GrowingChoice
+                          key={r.reason}
+                          icon={REASON_ICON[r.reason]}
+                          title={t(`returns.reason.${r.reason}`)}
+                          closed={r.open ? null : t('returns.closed')}
+                          selected={reason === r.reason}
+                          onPress={() => {
+                            setReason(r.reason);
+                            setError(null);
+                          }}
+                        >
+                          <Fact icon="clock" text={t('returns.until', { date: formatDate(r.until, locale, soon(r.until)) })} />
+                          {r.photo === 'required' ? <Fact icon="camera" text={t('returns.photoNeeded')} /> : null}
+                          {cover ? <Fact icon={r.cover === 'standard' ? 'info' : 'shield'} text={t(cover.key, cover.vars)} good={r.cover === 'shop'} /> : null}
+                        </GrowingChoice>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                {/* What that reason asks for. */}
+                {rule ? (
+                  <Animated.View key="details" entering={FadeInDown.duration(420).easing(Ease.settle).reduceMotion(ReduceMotion.System)} style={styles.block}>
+                    <Section title={t('returns.form.photos', { n: photos.length })} under={t(rule.photo === 'required' ? 'returns.form.photosRequired' : 'returns.form.photosOptional')} />
+                    <View style={[row, styles.slots]}>
+                      {photos.map((p, i) => (
+                        <Animated.View key={p.uri} entering={ZoomIn.springify().duration(420).reduceMotion(ReduceMotion.System)} style={styles.slot}>
+                          <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+                          <Pressable accessibilityRole="button" accessibilityLabel={t('expert.remove')} hitSlop={10} onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))} style={styles.removeBtn}>
+                            <Feather name="x" size={14} color={Brand.white} />
+                          </Pressable>
+                        </Animated.View>
+                      ))}
+                      {photos.length < MAX_RETURN_PHOTOS ? (
+                        <>
+                          {Platform.OS !== 'web' ? <AddPhoto icon="camera" label={t('expert.camera')} short={t('expert.cameraShort')} onPress={() => void add('camera')} /> : null}
+                          <AddPhoto icon="image" label={t('expert.library')} short={t('expert.libraryShort')} onPress={() => void add('library')} />
+                        </>
+                      ) : null}
                     </View>
-                    {l.returnable === 0 ? (
-                      <Text variant="hint">{t('returns.form.none')}</Text>
-                    ) : single ? (
-                      <Mark on={n > 0} size={26} />
-                    ) : (
-                      <QuantityStepper value={n} min={0} max={l.returnable} size="compact" onChange={(next) => pick(l.id, next)} />
-                    )}
-                  </Pressable>
-                );
-              })}
-            </Group>
-          </View>
 
-          {/* What is wrong. The one that is chosen says its deadline, what it asks for and who pays. */}
-          <View style={styles.block}>
-            <Section title={t('returns.form.what')} />
-            <View style={styles.reasons} accessibilityRole="radiogroup">
-              {options.reasons.map((r) => {
-                const cover = coverCopy(r.cover, r.reason, order.vehicleLabel, figures);
-                return (
-                  <GrowingChoice
-                    key={r.reason}
-                    icon={REASON_ICON[r.reason]}
-                    title={t(`returns.reason.${r.reason}`)}
-                    closed={r.open ? null : t('returns.closed')}
-                    selected={reason === r.reason}
-                    onPress={() => {
-                      setReason(r.reason);
-                      setError(null);
-                    }}
-                  >
-                    <Fact icon="clock" text={t('returns.until', { date: formatDate(r.until, locale, soon(r.until)) })} />
-                    {r.photo === 'required' ? <Fact icon="camera" text={t('returns.photoNeeded')} /> : null}
-                    {cover ? <Fact icon={r.cover === 'standard' ? 'info' : 'shield'} text={t(cover.key, cover.vars)} good={r.cover === 'shop'} /> : null}
-                  </GrowingChoice>
-                );
-              })}
-            </View>
-          </View>
+                    <FormField
+                      label={t('returns.form.note')}
+                      value={note}
+                      onChangeText={setNote}
+                      multiline
+                      maxLength={1000}
+                      placeholder={t('returns.form.notePlaceholder')}
+                    />
 
-          {/* What that reason asks for. */}
-          {rule ? (
-            <Animated.View key="details" entering={FadeInDown.duration(420).easing(Ease.settle).reduceMotion(ReduceMotion.System)} style={styles.block}>
-              <Section title={t('returns.form.photos', { n: photos.length })} under={t(rule.photo === 'required' ? 'returns.form.photosRequired' : 'returns.form.photosOptional')} />
-              <View style={[row, styles.slots]}>
-                {photos.map((p, i) => (
-                  <Animated.View key={p.uri} entering={ZoomIn.springify().duration(420).reduceMotion(ReduceMotion.System)} style={styles.slot}>
-                    <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-                    <Pressable accessibilityRole="button" accessibilityLabel={t('expert.remove')} hitSlop={10} onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))} style={styles.removeBtn}>
-                      <Feather name="x" size={14} color={Brand.white} />
-                    </Pressable>
+                    <Section title={t('returns.form.wish')} />
+                    <Segmented answers value={wish} onChange={setWish} options={WISHES.map((w) => ({ key: w, label: t(`returns.wish.${w}`) }))} />
+                    <Text variant="hint" style={styles.centred}>
+                      {t('returns.form.honest')}
+                    </Text>
                   </Animated.View>
-                ))}
-                {photos.length < MAX_RETURN_PHOTOS ? (
-                  <>
-                    {Platform.OS !== 'web' ? <AddPhoto icon="camera" label={t('expert.camera')} short={t('expert.cameraShort')} onPress={() => void add('camera')} /> : null}
-                    <AddPhoto icon="image" label={t('expert.library')} short={t('expert.libraryShort')} onPress={() => void add('library')} />
-                  </>
                 ) : null}
               </View>
+            </ScrollView>
+            {/* Always under the thumb: the part (picked when there is one), the reason, send — three taps. */}
+            <StickyBar>
+              {error ? (
+                <Text variant="body" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
+                  {error}
+                </Text>
+              ) : null}
+              {rule?.unmounted ? (
+                <Text variant="hint" tone={C.text} style={align}>
+                  {t('returns.form.unmountedImplied')}
+                </Text>
+              ) : null}
+              <Button label={t('returns.form.send')} icon="send" loading={busy} onPress={() => void send()} testID="return-send" />
+            </StickyBar>
+          </KeyboardAvoidingView>
+        </Animated.View>
+      )}
+    </View>
+  );
+}
 
-              <FormField
-                label={t('returns.form.note')}
-                value={note}
-                onChangeText={setNote}
-                multiline
-                maxLength={1000}
-                placeholder={t('returns.form.notePlaceholder')}
-              />
-
-              <Section title={t('returns.form.wish')} />
-              <Segmented answers value={wish} onChange={setWish} options={WISHES.map((w) => ({ key: w, label: t(`returns.wish.${w}`) }))} />
-              <Text variant="hint" style={styles.centred}>
-                {t('returns.form.honest')}
-              </Text>
-            </Animated.View>
-          ) : null}
-        </View>
-      </ScrollView>
-      {/* Always under the thumb: the part (picked when there is one), the reason, send — three taps. */}
-      <StickyBar>
-        {error ? (
-          <Text variant="body" tone={C.danger} accessibilityLiveRegion="polite" style={align}>
-            {error}
-          </Text>
-        ) : null}
-        {rule?.unmounted ? (
-          <Text variant="hint" tone={C.text} style={align}>
-            {t('returns.form.unmountedImplied')}
-          </Text>
-        ) : null}
-        <Button label={t('returns.form.send')} icon="send" loading={busy} onPress={() => void send()} testID="return-send" />
-      </StickyBar>
-    </KeyboardAvoidingView>
+/** Arrived at the shop: the box with its tick, and where the answer will be. */
+function Sent({ said }: { said: string }) {
+  const styles = useStyles();
+  const { t } = useI18n();
+  const router = useRouter();
+  const come = useMoment();
+  return (
+    <View style={styles.middle}>
+      <EmptyState
+        scene
+        by={come}
+        art={
+          <View>
+            <ParcelArt width={132} />
+            <Tick size={44} after={440} style={styles.sentTick} />
+          </View>
+        }
+        title={t('returns.sent.title')}
+        body={said}
+      >
+        <Button label={t('returns.sent.back')} onPress={() => router.back()} />
+      </EmptyState>
+    </View>
   );
 }
 
@@ -419,6 +435,9 @@ function Section({ title, under }: { title: string; under?: string }) {
 const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   centre: { flex: 1, justifyContent: 'center', backgroundColor: C.background },
+  // No ground of its own: the form is still going out under it.
+  middle: { flex: 1, justifyContent: 'center' },
+  whole: { flex: 1 },
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.four },
   block: { gap: 12 },

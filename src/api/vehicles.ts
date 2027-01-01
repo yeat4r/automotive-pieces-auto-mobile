@@ -1,5 +1,6 @@
 import { get } from './client';
 import { fuelName } from '@/i18n/data-locale';
+import { ltr } from '@/lib/format';
 
 /**
  * The vehicle tables, as `/api/v1/vehicles/*` returns them.
@@ -75,7 +76,7 @@ export const vehiclesApi = {
     get<Engine[]>(
       `/api/v1/vehicles/engines?make=${encodeURIComponent(makeSlug)}&model=${encodeURIComponent(modelSlug)}`,
       { signal },
-    ).then((list) => list.map((e) => ({ ...e, fuel: fuelName(e.fuel) }))),
+    ).then(named),
 
   /**
    * The make a VIN belongs to, from its first three characters — or null.
@@ -86,8 +87,11 @@ export const vehiclesApi = {
    */
   /** What the shop reads from a VIN (an older shop sends `make` alone). */
   vin: (vin: string, signal?: AbortSignal) =>
-    get<VinAnswer>(`/api/v1/vehicles/vin?vin=${encodeURIComponent(vin)}`, { signal }),
+    get<VinAnswer>(`/api/v1/vehicles/vin?vin=${encodeURIComponent(vin)}`, { signal }).then((a) => ({ ...a, engines: a.engines && named(a.engines) })),
 };
+
+/** Their fuel in the customer's language: the shop records it in French. */
+const named = (engines: Engine[]): Engine[] => engines.map((e) => ({ ...e, fuel: fuelName(e.fuel) }));
 
 /**
  * "2012 – 2019", "depuis 2012", or nothing at all.
@@ -99,7 +103,7 @@ export const vehiclesApi = {
  * exactly the shape of gap the shop's rules say to leave empty.
  */
 export function yearRange(model: Pick<Model, 'yearFrom' | 'yearTo'>, since: string): string | null {
-  if (model.yearFrom && model.yearTo) return `${model.yearFrom} – ${model.yearTo}`;
+  if (model.yearFrom && model.yearTo) return ltr(`${model.yearFrom} – ${model.yearTo}`);
   if (model.yearFrom) return `${since} ${model.yearFrom}`;
   return null;
 }
@@ -114,12 +118,12 @@ export function yearRange(model: Pick<Model, 'yearFrom' | 'yearTo'>, since: stri
  * number on the screen that nobody at the shop has recorded, which is the one
  * thing this app does not do.
  */
-export function engineDetail(engine: Engine): string | null {
+export function engineDetail(engine: Engine, t: (key: 'common.power', vars: { hp: number }) => string): string | null {
   const parts = [
     engine.fuel,
-    engine.powerHp ? `${engine.powerHp} ch` : null,
+    engine.powerHp ? t('common.power', { hp: engine.powerHp }) : null,
     engine.engineCode,
-    engine.displacementCc ? `${engine.displacementCc} cm³` : null,
+    engine.displacementCc ? ltr(`${engine.displacementCc} cm³`) : null,
   ].filter((p): p is string => Boolean(p));
 
   return parts.length ? parts.join(' · ') : null;

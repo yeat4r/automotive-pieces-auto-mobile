@@ -691,7 +691,7 @@ function Compatibility({ product, activeEngineId }: { product: ProductDetail; ac
       {vehicles.map((v) => {
         const mine = v.engineId === activeEngineId;
         const years = yearSpan(v.yearFrom, v.yearTo, t);
-        const meta = [v.fuel, v.powerHp ? t('common.power', { hp: v.powerHp }) : null, v.engineCode, years]
+        const meta = [v.fuel, v.powerHp ? t('common.power', { hp: v.powerHp }) : null, v.engineCode, years && ltr(years)]
           .filter(Boolean)
           .join(' · ');
         return (

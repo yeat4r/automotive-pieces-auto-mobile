@@ -1,7 +1,7 @@
 import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
-import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountApi } from '@/api/account';
@@ -22,7 +22,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { fieldProblem, isEmail, signupProblems, type SignupField } from '@/lib/account';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, Move, Spring, timed } from '@/lib/motion';
 import { useAccount } from '@/store/account';
 
 type Mode = 'signin' | 'signup' | 'forgot';
@@ -168,102 +168,104 @@ export default function SignInScreen() {
           <Road below={below} />
           <View style={styles.panel}>
             <View style={[styles.column, { paddingBottom: insets.bottom + Spacing.three }]} onLayout={(e) => setBelow(Math.round(e.nativeEvent.layout.height))}>
-              <Animated.View key={method === 'phone' ? 'phone' : mode} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)} style={styles.step}>
-                {method === 'phone' ? (
-                  <PhoneSignIn onDone={done} page={{ why, foot: <TextLink label={t('auth.byEmail')} onPress={() => choose('email')} testID="auth-method-email" /> }} />
-                ) : (
-                  <>
-                    <PageTitle title={title} under={mode === 'forgot' ? t('auth.forgotWhy') : why} />
-                    {mode === 'signup' ? (
-                      <FormField
-                        label={t('auth.name')}
-                        value={name}
-                        onChangeText={setName}
-                        autoCapitalize="words"
-                        autoComplete="name"
-                        textContentType="name"
-                        maxLength={80}
-                        error={err('name')}
-                      />
-                    ) : null}
+              <LayoutAnimationConfig skipEntering>
+                <Animated.View key={method === 'phone' ? 'phone' : mode} entering={Move.follows} exiting={Move.goes} style={styles.step}>
+                  {method === 'phone' ? (
+                    <PhoneSignIn onDone={done} page={{ why, foot: <TextLink label={t('auth.byEmail')} onPress={() => choose('email')} testID="auth-method-email" /> }} />
+                  ) : (
+                    <>
+                      <PageTitle title={title} under={mode === 'forgot' ? t('auth.forgotWhy') : why} />
+                      {mode === 'signup' ? (
+                        <FormField
+                          label={t('auth.name')}
+                          value={name}
+                          onChangeText={setName}
+                          autoCapitalize="words"
+                          autoComplete="name"
+                          textContentType="name"
+                          maxLength={80}
+                          error={err('name')}
+                        />
+                      ) : null}
 
-                    <FormField
-                      label={t('auth.email')}
-                      placeholder="nom@exemple.tn"
-                      value={email}
-                      onChangeText={setEmail}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="email"
-                      textContentType={mode === 'signup' ? 'emailAddress' : 'username'}
-                      maxLength={200}
-                      error={err('email')}
-                      ltr
-                      onSubmitEditing={() => (mode === 'forgot' ? submit() : passwordRef.current?.focus())}
-                    />
-
-                    {mode === 'signup' ? (
                       <FormField
-                        label={t('auth.phone')}
-                        placeholder="22 334 455"
-                        value={phone}
-                        onChangeText={setPhone}
-                        keyboardType="phone-pad"
-                        autoComplete="tel"
-                        textContentType="telephoneNumber"
-                        maxLength={30}
-                        error={err('phone')}
-                        ltr
-                      />
-                    ) : null}
-
-                    {mode !== 'forgot' ? (
-                      <FormField
-                        ref={passwordRef}
-                        label={t('auth.password')}
-                        hint={mode === 'signup' ? t('auth.passwordHint') : null}
-                        value={password}
-                        onChangeText={setPassword}
-                        secret
+                        label={t('auth.email')}
+                        placeholder="nom@exemple.tn"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
                         autoCapitalize="none"
                         autoCorrect={false}
-                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                        textContentType={mode === 'signup' ? 'newPassword' : 'password'}
-                        maxLength={72}
-                        error={err('password')}
+                        autoComplete="email"
+                        textContentType={mode === 'signup' ? 'emailAddress' : 'username'}
+                        maxLength={200}
+                        error={err('email')}
                         ltr
-                        onSubmitEditing={submit}
+                        onSubmitEditing={() => (mode === 'forgot' ? submit() : passwordRef.current?.focus())}
                       />
-                    ) : null}
-                    {mode === 'signin' ? <TextLink label={t('auth.forgot')} onPress={() => switchTo('forgot')} style={[styles.forgot, { alignSelf: rtl ? 'flex-start' : 'flex-end' }]} /> : null}
 
-                    {error ? (
-                      <Text variant="hint" tone={C.danger} accessibilityLiveRegion="assertive" style={{ textAlign: rtl ? 'right' : 'left' }}>
-                        {t(error)}
-                      </Text>
-                    ) : null}
-                    {sent ? (
-                      <Text variant="body" tone={C.success} accessibilityLiveRegion="polite" style={{ textAlign: rtl ? 'right' : 'left' }}>
-                        {t('auth.forgotSent')}
-                      </Text>
-                    ) : null}
+                      {mode === 'signup' ? (
+                        <FormField
+                          label={t('auth.phone')}
+                          placeholder="22 334 455"
+                          value={phone}
+                          onChangeText={setPhone}
+                          keyboardType="phone-pad"
+                          autoComplete="tel"
+                          textContentType="telephoneNumber"
+                          maxLength={30}
+                          error={err('phone')}
+                          ltr
+                        />
+                      ) : null}
 
-                    <Button label={mode === 'signup' ? t('auth.signUp') : mode === 'forgot' ? t('auth.forgotSend') : t('auth.signIn')} onPress={submit} loading={busy} />
+                      {mode !== 'forgot' ? (
+                        <FormField
+                          ref={passwordRef}
+                          label={t('auth.password')}
+                          hint={mode === 'signup' ? t('auth.passwordHint') : null}
+                          value={password}
+                          onChangeText={setPassword}
+                          secret
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                          textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+                          maxLength={72}
+                          error={err('password')}
+                          ltr
+                          onSubmitEditing={submit}
+                        />
+                      ) : null}
+                      {mode === 'signin' ? <TextLink label={t('auth.forgot')} onPress={() => switchTo('forgot')} style={[styles.forgot, { alignSelf: rtl ? 'flex-start' : 'flex-end' }]} /> : null}
 
-                    <View style={styles.links}>
-                      {mode === 'signin' ? (
-                        <TextLink label={t('auth.noAccount')} onPress={() => switchTo('signup')} />
-                      ) : mode === 'signup' ? (
-                        <TextLink label={t('auth.haveAccount')} onPress={() => switchTo('signin')} />
-                      ) : (
-                        <TextLink label={t('auth.back')} onPress={() => switchTo('signin')} />
-                      )}
-                      {phoneCode ? <TextLink label={t('auth.sendCode')} onPress={() => choose('phone')} testID="auth-method-phone" /> : null}
-                    </View>
-                  </>
-                )}
-              </Animated.View>
+                      {error ? (
+                        <Text variant="hint" tone={C.danger} accessibilityLiveRegion="assertive" style={{ textAlign: rtl ? 'right' : 'left' }}>
+                          {t(error)}
+                        </Text>
+                      ) : null}
+                      {sent ? (
+                        <Text variant="body" tone={C.success} accessibilityLiveRegion="polite" style={{ textAlign: rtl ? 'right' : 'left' }}>
+                          {t('auth.forgotSent')}
+                        </Text>
+                      ) : null}
+
+                      <Button label={mode === 'signup' ? t('auth.signUp') : mode === 'forgot' ? t('auth.forgotSend') : t('auth.signIn')} onPress={submit} loading={busy} />
+
+                      <View style={styles.links}>
+                        {mode === 'signin' ? (
+                          <TextLink label={t('auth.noAccount')} onPress={() => switchTo('signup')} />
+                        ) : mode === 'signup' ? (
+                          <TextLink label={t('auth.haveAccount')} onPress={() => switchTo('signin')} />
+                        ) : (
+                          <TextLink label={t('auth.back')} onPress={() => switchTo('signin')} />
+                        )}
+                        {phoneCode ? <TextLink label={t('auth.sendCode')} onPress={() => choose('phone')} testID="auth-method-phone" /> : null}
+                      </View>
+                    </>
+                  )}
+                </Animated.View>
+              </LayoutAnimationConfig>
             </View>
           </View>
         </ScrollView>

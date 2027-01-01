@@ -47,6 +47,7 @@ export function useCartQuote(deliveryMethod?: DeliveryMethod) {
   // changed basket reads "loading" from its first render with the previous
   // total kept beside it — derived here, not reset inside the effect.
   const question = `${JSON.stringify(request)}#${attempt}`;
+  const withoutCode = `${JSON.stringify({ ...request, promoCode: undefined })}#${attempt}`;
   const [answer, setAnswer] = useState<{
     for: string;
     value: { status: 'loaded'; data: CartQuote } | { status: 'failed'; failure: ApiFailure };
@@ -54,21 +55,26 @@ export function useCartQuote(deliveryMethod?: DeliveryMethod) {
   const [last, setLast] = useState<CartQuote | null>(() => remembered);
   const empty = !hydrated || request.items.length === 0;
   const answered = useRef(false);
+  const codeAsked = useRef(promoCode);
 
   useEffect(() => {
-    if (empty) return;
+    // Answered already: a code the shop does not know is taken out, and the basket was priced without it.
+    if (empty || answer?.for === question) return;
     const controller = new AbortController();
-    // The first question of a screen goes at once; only changes wait.
+    // The first question of a screen goes at once, and so does a code, which is pressed once; only counting up waits.
+    const counting = answered.current && codeAsked.current === promoCode;
+    codeAsked.current = promoCode;
     const timer = setTimeout(() => {
       ordersApi
         .quote(request, controller.signal)
         .then((data) => {
           if (controller.signal.aborted) return;
-          setAnswer({ for: question, value: { status: 'loaded', data } });
+          const reason = data.promoError?.reason;
+          const gone = reason === 'unknown' || reason === 'too_many' ? reason : null;
+          setAnswer({ for: gone ? withoutCode : question, value: { status: 'loaded', data } });
           setLast(data);
           remembered = data;
-          const reason = data.promoError?.reason;
-          if (reason === 'unknown' || reason === 'too_many') useCart.getState().dropPromo(reason);
+          if (gone) useCart.getState().dropPromo(gone);
         })
         .catch((err: unknown) => {
           if (controller.signal.aborted) return;
@@ -78,7 +84,7 @@ export function useCartQuote(deliveryMethod?: DeliveryMethod) {
             value: { status: 'failed', failure: err instanceof ApiError ? err.failure : { kind: 'offline' } },
           });
         });
-    }, answered.current ? DEBOUNCE_MS : 0);
+    }, counting ? DEBOUNCE_MS : 0);
     answered.current = true;
     return () => {
       clearTimeout(timer);

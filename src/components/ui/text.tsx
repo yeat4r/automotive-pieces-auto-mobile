@@ -19,9 +19,9 @@ import { growth, textScale } from '@/lib/text-size';
  * And `writingDirection` has to be stated. React Native infers direction from
  * the string's own characters, so a French model name inside an Arabic screen
  * ("Clio IV" in a right-to-left list) laid itself out left-aligned in a
- * right-aligned row and the punctuation ended up on the wrong side. One that
- * may be cut to fit is read its own way, and still stands on the right
- * (lib/format `reading`): what is cut is then its end.
+ * right-aligned row and the punctuation ended up on the wrong side. Such a
+ * name is read its own way, and still stands on the right (lib/format
+ * `reading`): "1.4 TSI" keeps its order, and what is cut of it is its end.
  *
  * It grows with the phone's own "larger text", the small ones the furthest
  * (lib/text-size), and takes the lines it needs to stay whole.
@@ -74,7 +74,7 @@ export function Text({ variant = 'body', tone, style, numberOfLines, grow, maxFo
     ...Type[variant],
     fontFamily: familyFor(ROLE[variant], rtl),
     color: tone ?? C[TONE[variant]],
-    writingDirection: !rtl ? 'ltr' : numberOfLines && typeof rest.children === 'string' ? reading(rest.children) : 'rtl',
+    writingDirection: !rtl ? 'ltr' : typeof rest.children === 'string' ? reading(rest.children) : 'rtl',
     textAlign: rtl ? 'right' : 'left',
     // Android pads a font above and below its line by default, so the same
     // label sat a pixel or two low in every pill and button. Off, it sits

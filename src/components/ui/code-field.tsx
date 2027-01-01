@@ -95,7 +95,7 @@ export function CodeField({ label, entry, error, autoFocus = false, onFull, onSu
   const field = useRef<TextInputInstance>(null);
   useEffect(() => {
     if (!autoFocus || Platform.OS !== 'web') return;
-    const id = setTimeout(() => field.current?.focus(), 80);
+    const id = setTimeout(() => field.current?.focus(), 200);
     return () => clearTimeout(id);
   }, [autoFocus]);
 

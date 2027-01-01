@@ -34,6 +34,15 @@ export function useArrival(name: string): SharedValue<number> {
   return opening ? launchClock : own;
 }
 
+/** The same clock for what has just happened on a page that was there already: sent, found, done. It starts as the piece it is for is drawn. */
+export function useMoment(): SharedValue<number> {
+  const come = useSharedValue(0);
+  useEffect(() => {
+    come.set(withTiming(1, timed(COMING, Easing.linear)));
+  }, [come]);
+  return come;
+}
+
 /** How much of the clock there is between one piece and the next. */
 export const APART = 0.09;
 
