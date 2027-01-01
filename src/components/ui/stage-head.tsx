@@ -10,7 +10,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { shortCarName } from '@/lib/car-name';
-import { useGarage } from '@/store/garage';
+import { useGarage, type SavedVehicle } from '@/store/garage';
 import { Dock, DOCK } from './dock';
 import { MakeLogo } from './make-logo';
 import { Text } from './text';
@@ -38,6 +38,7 @@ export function StageHead({
   art,
   behind,
   action,
+  car,
   y,
   onBack,
   onHeight,
@@ -51,6 +52,8 @@ export function StageHead({
   behind?: ReactNode;
   /** At the end of the title's line: a 44 square. */
   action?: ReactNode;
+  /** The car it is about, when that is not the one being driven. */
+  car?: SavedVehicle | null;
   y: SharedValue<number>;
   onBack: () => void;
   onHeight: (height: number) => void;
@@ -89,7 +92,7 @@ export function StageHead({
       </Animated.View>
       <View style={{ minHeight: size - Spacing.one, justifyContent: 'space-between' }}>
         <Text style={[styles.line, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start', maxWidth: Math.min(width, MaxContentWidth) - Spacing.three * 3 - size }]}>{line ?? ' '}</Text>
-        <ForCar />
+        <ForCar car={car ?? null} />
       </View>
     </View>
   );
@@ -100,13 +103,13 @@ export function StageHead({
  * shopping for"): its maker's mark and its name, and the way to change it.
  * Without one, the way to choose it.
  */
-function ForCar() {
+function ForCar({ car }: { car: SavedVehicle | null }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
-  const active = useGarage((s) => s.active);
-  const name = useGarage((s) => shortCarName(s.active, s.vehicles));
+  const active = useGarage((s) => car ?? s.active);
+  const name = useGarage((s) => shortCarName(car ?? s.active, s.vehicles));
   const words = active ? t('look.shoppingForShort', { car: name }) : t('look.noVehicleLine');
   return (
     <Pressable

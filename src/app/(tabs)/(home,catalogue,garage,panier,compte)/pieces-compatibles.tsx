@@ -1,42 +1,53 @@
-import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { SectionList, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { productsApi, type ProductPage } from '@/api/catalogue';
+import { catalogueApi, productsApi, type Product, type ProductPage } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
-import { ProductCard } from '@/components/ui/product-card';
-import { Screen } from '@/components/ui/screen';
+import { EmptyState } from '@/components/ui/empty-state';
+import { PartImage } from '@/components/ui/part-image';
+import { ProductGrid } from '@/components/ui/product-grid';
+import { ProductTile } from '@/components/ui/product-tile';
+import { Rail } from '@/components/ui/rail';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
+import { StageDock, StageHead } from '@/components/ui/stage-head';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { IconSize, Radius, Spacing } from '@/constants/theme';
-import { themed, useTheme } from '@/hooks/use-theme';
-import { useResource } from '@/hooks/use-resource';
-import { EmptyBay } from '@/illustrations/vehicle';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
-import { useI18n } from '@/i18n/provider';
-import { useGarage, vehicleLabel } from '@/store/garage';
+import { Tick } from '@/components/ui/tick';
+import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { useMoreProducts } from '@/hooks/use-more-products';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { useResource } from '@/hooks/use-resource';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
+import { themed, useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n/provider';
+import { CarKey } from '@/illustrations/car-key';
 import { track } from '@/services/analytics';
-import { ltr } from '@/lib/format';
+import { useGarage } from '@/store/garage';
+
+const NONE: ProductPage = { products: [], total: 0, page: 1, perPage: 0, hasMore: false };
 
 /**
  * What the shop has confirmed fits this car.
  *
  * The narrowest and most valuable list in the app, and the one that has to be
- * most careful about what it claims. Every row here has a real
- * `ProductFitment` joining that part to that engine — somebody at the shop
- * recorded it. Parts with no fitment data are not in this list, even though
- * plenty of them would fit, because "compatible avec votre véhicule" is a
- * promise and the database can only back it for the rows it actually holds.
+ * most careful about what it claims. Every part here has a real
+ * `ProductFitment` joining it to that engine — somebody at the shop recorded
+ * it. Parts with no fitment data are not in this list, even though plenty of
+ * them would fit, because "compatible avec votre véhicule" is a promise and
+ * the database can only back it for the rows it actually holds.
  *
- * That makes the empty state the common one for now, and it is written to say
+ * That makes the empty state a common one for now, and it is written to say
  * so plainly: not "aucun résultat", which reads as the shop having nothing,
  * but that fitment is recorded part by part and is still partial, with the
- * catalogue one tap away. `BRIEF.md` §8 calls thin fitment coverage out as
- * the honest state of the data; this screen is where a customer meets it, so
- * this is where it gets said rather than designed around.
+ * catalogue one tap away (`BRIEF.md` §8).
+ *
+ * Laid out as a family's page is, two parts to a row under the same head, and
+ * what is true of all of them is said once, at the top, rather than on each.
+ * The leads still to be confirmed come after, under their own name: they are
+ * another promise.
  *
  * The engine arrives as a route param rather than being read from the store,
  * so the screen is about one specific car and survives the customer switching
@@ -47,6 +58,7 @@ export default function CompatiblePartsScreen() {
   const { C } = useTheme();
   const styles = useStyles();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { t, rtl } = useI18n();
   const tabBarSpace = useTabBarSpace();
   const { engine } = useLocalSearchParams<{ engine?: string }>();
@@ -54,34 +66,47 @@ export default function CompatiblePartsScreen() {
   const active = useGarage((s) => s.active);
   const vehicles = useGarage((s) => s.vehicles);
   const hydrated = useGarage((s) => s.hydrated);
-
   const engineId = engine ?? active?.engineId;
   const vehicle = vehicles.find((v) => v.engineId === engineId) ?? active;
 
-  const load = useCallback(
-    (signal: AbortSignal) => {
-      // The screen is never rendered without an engine (see the guard below);
-      // this keeps `useResource`'s contract honest rather than firing a
-      // request with "undefined" in the query string.
-      const none: ProductPage = { products: [], total: 0, page: 1, perPage: 0, hasMore: false };
-      if (!engineId) return Promise.resolve({ fits: none, likely: none });
-      // Both lists at once: the confirmed parts, and the leads still to be
-      // confirmed. Never merged — they are two different promises.
-      return Promise.all([productsApi.fitsEngine(engineId, {}, signal), productsApi.likelyForEngine(engineId, signal)]).then(
-        ([fits, likely]) => ({ fits, likely }),
-      );
-    },
-    [engineId],
+  const [family, setFamily] = useState<string | null>(null);
+  const loadPage = useCallback(
+    (page: number, signal: AbortSignal) =>
+      !engineId ? Promise.resolve(NONE) : family ? productsApi.inFamily(family, { engineId, fitsOnly: true, page }, signal) : productsApi.fitsEngine(engineId, { page }, signal),
+    [engineId, family],
   );
-  const parts = useResource(load);
-  const fitCounts = parts.status === 'loaded' ? `${parts.data.fits.total}|${parts.data.likely.total}` : null;
+  const loadFirst = useCallback((signal: AbortSignal) => loadPage(1, signal), [loadPage]);
+  const fits = useResource(loadFirst);
+  const more = useMoreProducts(fits, `${engineId}|${family}`, loadPage);
+  const loadLikely = useCallback((signal: AbortSignal) => (engineId ? productsApi.likelyForEngine(engineId, signal) : Promise.resolve(NONE)), [engineId]);
+  const likely = useResource(loadLikely);
+  const loadFamilies = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
+  const families = useResource(loadFamilies);
+
+  // The families there are confirmed parts in, as they come; they stay while one of them is looked at.
+  const [found, setFound] = useState<{ engine: string | undefined; slugs: string[]; total: number }>({ engine: engineId, slugs: [], total: 0 });
+  const all = family === null && fits.status === 'loaded' ? more.products : null;
+  const slugs = all ? [...new Set(all.map((p) => p.familySlug))] : found.slugs;
+  if (fits.status === 'loaded' && family === null && (found.engine !== engineId || found.total !== fits.data.total || slugs.length !== found.slugs.length)) setFound({ engine: engineId, slugs, total: fits.data.total });
+  const named = families.status === 'loaded' ? families.data.filter((f) => slugs.includes(f.slug)) : [];
+
+  const leads = likely.status === 'loaded' ? likely.data : null;
+  const counted = found.engine === engineId && leads ? `${found.total}|${leads.total}` : null;
   useEffect(() => {
-    if (!fitCounts || !engineId) return;
-    const [confirmed, toConfirm] = fitCounts.split('|').map(Number);
+    if (!counted || !engineId) return;
+    const [confirmed, toConfirm] = counted.split('|').map(Number);
     track('fitment_summary_seen', { engineId, confirmed, toConfirm });
-  }, [fitCounts, engineId]);
-  const refreshControl = usePullRefresh();
+  }, [counted, engineId]);
+
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
+  const [headHeight, setHeadHeight] = useState(260);
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  const back = () => (router.canGoBack() ? router.back() : router.navigate('/garage'));
   // The shop's inbox, with the car attached by the request screen.
   const ask = () => router.push('/demande');
 
@@ -90,133 +115,166 @@ export default function CompatiblePartsScreen() {
   // rather than showing an empty list that blames the catalogue.
   if (hydrated && !engineId) {
     return (
-      <>
-        <Stack.Screen options={{ title: t('fits.title') }} />
-        <Screen edges={['left', 'right', 'bottom']} style={styles.centre}>
-          <EmptyBay width={160} />
-          <Text variant="sectionTitle" style={styles.centred}>
-            {t('home.noVehicle')}
-          </Text>
-          <Text variant="hint" style={styles.centred}>
-            {t('home.noVehicleWhy')}
-          </Text>
+      <View style={[styles.root, styles.centre]}>
+        <Stack.Screen options={{ headerShown: true, title: t('fits.title') }} />
+        <EmptyState scene art={<CarKey size={150} />} title={t('home.noVehicle')} body={t('home.noVehicleWhy')}>
           <Button label={t('home.chooseCar')} onPress={() => router.push('/garage/ajouter')} />
-        </Screen>
-      </>
+        </EmptyState>
+      </View>
     );
   }
 
+  const known = found.engine === engineId && (fits.status === 'loaded' || family !== null);
+  const first = found.slugs[0] ?? null;
+  const nothing = fits.status === 'loaded' && family === null && fits.data.total === 0;
+
+  const head = (
+    <View>
+      <StageHead
+        title={t('fits.title')}
+        line={known ? t('fits.count', { n: found.total }) : undefined}
+        car={vehicle}
+        art={(size) =>
+          first ? (
+            <View>
+              <PartImage slug={first} imageUrl={null} size={size} label="" />
+              <Tick size={40} after={420} style={styles.confirmed} />
+            </View>
+          ) : (
+            <CarKey size={Math.round(size * 0.86)} />
+          )
+        }
+        y={y}
+        onBack={back}
+        onHeight={setHeadHeight}
+      />
+      <View style={styles.sheet}>
+        {named.length > 1 ? (
+          <Rail style={styles.chipBar} contentContainerStyle={[styles.chips, row]}>
+            {[{ slug: null, name: t('catalog.allOf') }, ...named].map((f) => {
+              const on = family === f.slug;
+              return (
+                <Pressable key={f.slug ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setFamily(f.slug)} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && !on && styles.chipPressed]}>
+                  <Text variant="hint" tone={on ? C.onInk : C.text} numberOfLines={1}>
+                    {f.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </Rail>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const toConfirm = leads && leads.products.length > 0 && family === null && !more.hasMore ? (
+    <View style={styles.likely}>
+      <View style={styles.likelyWords}>
+        <Text accessibilityRole="header" style={[styles.section, align, { fontFamily: familyFor('heading', rtl) }]}>
+          {t('fits.likelyTitle')}
+        </Text>
+        <Text variant="hint" style={align}>
+          {t('fits.likelyWhy')}
+        </Text>
+      </View>
+      <Pairs products={leads.products} />
+      <Button label={t('fits.ask')} icon="message-circle" variant="secondary" onPress={ask} />
+    </View>
+  ) : null;
+
   return (
-    <>
-      <Stack.Screen options={{ title: t('fits.title') }} />
-      <Screen edges={['left', 'right', 'bottom']}>
-        {parts.status === 'loading' ? (
-          <View style={styles.body}>
-            <ProductListSkeleton />
-          </View>
-        ) : parts.status === 'failed' ? (
-          <Failed failure={parts.failure} onRetry={parts.retry} />
-        ) : (
-          <SectionList
-            sections={[
-              { key: 'fits', data: parts.data.fits.products },
-              { key: 'likely', data: parts.data.likely.products },
-            ].filter((section) => section.data.length > 0)}
-            keyExtractor={(product) => product.id}
-            contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
-            showsVerticalScrollIndicator={false}
-            refreshControl={refreshControl}
-            stickySectionHeadersEnabled={false}
-            ItemSeparatorComponent={Gap}
-            ListHeaderComponent={
-              <View style={styles.head}>
-                {/* Which car this page answers for, and what it found — the
-                    tick only when there is something confirmed to tick. */}
-                {vehicle ? (
-                  <View
-                    style={[
-                      styles.context,
-                      { flexDirection: rtl ? 'row-reverse' : 'row' },
-                      parts.data.fits.total > 0 ? styles.contextYes : styles.contextNeutral,
-                    ]}
-                  >
-                    <Feather
-                      name={parts.data.fits.total > 0 ? 'check-circle' : 'truck'}
-                      size={IconSize.medium}
-                      color={parts.data.fits.total > 0 ? C.success : C.textMuted}
-                    />
-                    <View style={styles.contextText}>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={align}>
-                        {t('fits.forCar', { vehicle: ltr(vehicleLabel(vehicle) ?? '') })}
-                      </Text>
-                      <Text variant="hint" tone={C.textMuted} style={align}>
-                        {`${t('fits.count', { n: parts.data.fits.total })} · ${t('fits.likelyCount', { n: parts.data.likely.total })}`}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-                {parts.data.fits.total === 0 && parts.data.likely.total === 0 ? (
-                  <View style={styles.emptyBlock}>
-                    <Text variant="sectionTitle" style={styles.centred}>
-                      {t('fits.empty')}
-                    </Text>
-                    <Text variant="hint" style={styles.centred}>
-                      {t('fits.emptyWhy')}
-                    </Text>
-                    <Button label={t('fits.ask')} icon="message-circle" onPress={ask} />
-                    <Button label={t('fits.browse')} variant="secondary" onPress={() => router.dismissTo('/catalogue')} />
-                  </View>
-                ) : null}
+    <View style={styles.root}>
+      <Stack.Screen options={{ headerShown: false, title: t('fits.title') }} />
+      {fits.status === 'loaded' && more.products.length > 0 ? (
+        <ProductGrid
+          products={more.products}
+          verdicts={false}
+          y={y}
+          header={<View style={styles.bleed}>{head}</View>}
+          onEndReached={more.loadMore}
+          footer={
+            more.loadingMore ? (
+              <View style={styles.more} accessibilityLiveRegion="polite">
+                <ActivityIndicator color={C.textMuted} />
               </View>
-            }
-            renderSectionHeader={({ section }) =>
-              section.key === 'likely' ? (
-                <View style={styles.likelyHead}>
-                  <Text variant="sectionTitle" style={align}>
-                    {t('fits.likelyTitle')}
+            ) : more.failedMore ? (
+              <View style={styles.more}>
+                <Button label={t('catalog.moreRetry')} variant="secondary" onPress={more.loadMore} />
+              </View>
+            ) : (
+              toConfirm
+            )
+          }
+        />
+      ) : (
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: tabBarSpace }} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+          {head}
+          <View style={styles.pad}>
+            {fits.status === 'loading' ? (
+              <ProductListSkeleton />
+            ) : fits.status === 'failed' ? (
+              <Failed failure={fits.failure} onRetry={fits.retry} />
+            ) : nothing ? (
+              <>
+                <View style={styles.empty}>
+                  <Text variant="sectionTitle" style={styles.centred}>
+                    {t('fits.empty')}
                   </Text>
-                  <Text variant="hint" style={align}>
-                    {t('fits.likelyWhy')}
+                  <Text variant="hint" style={styles.centred}>
+                    {t('fits.emptyWhy')}
                   </Text>
-                  <Button label={t('fits.ask')} icon="message-circle" variant="secondary" onPress={ask} />
+                  {toConfirm ? null : <Button label={t('fits.ask')} icon="message-circle" onPress={ask} />}
+                  <Button label={t('fits.browse')} variant="secondary" onPress={() => router.navigate('/catalogue')} />
                 </View>
-              ) : null
-            }
-            renderItem={({ item }) => <ProductCard product={item} />}
-          />
-        )}
-      </Screen>
-    </>
+                {toConfirm}
+              </>
+            ) : null}
+          </View>
+        </Animated.ScrollView>
+      )}
+      {fits.status === 'loaded' && more.products.length > 0 ? null : gauge}
+      <StageDock title={t('fits.title')} y={y} height={headHeight} onBack={back} />
+    </View>
   );
 }
 
-function Gap() {
+/** Two to a row, for the few that are not a list of their own. */
+function Pairs({ products }: { products: Product[] }) {
   const styles = useStyles();
-  return <View style={styles.gap} />;
+  const { rtl } = useI18n();
+  const rows: (Product | null)[][] = [];
+  for (let i = 0; i < products.length; i += 2) rows.push([products[i], products[i + 1] ?? null]);
+  return (
+    <View style={styles.pairs}>
+      {rows.map((pair) => (
+        <View key={pair[0]!.id} style={[styles.pair, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          {pair.map((p, i) => (p ? <ProductTile key={p.id} product={p} /> : <View key={i} style={styles.spacer} />))}
+        </View>
+      ))}
+    </View>
+  );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  head: { gap: Spacing.three, paddingBottom: Spacing.three },
-  context: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
-  },
-  contextYes: { backgroundColor: C.successSurface },
-  contextNeutral: { backgroundColor: C.card, ...Elevation.resting },
-  likelyHead: { gap: Spacing.two, paddingTop: Spacing.five, paddingBottom: Spacing.three },
-  contextText: { flex: 1 },
-  body: { flex: 1, paddingTop: Spacing.three },
-  list: { paddingTop: Spacing.three, paddingBottom: Spacing.six },
-  gap: { height: Spacing.two },
-  centre: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    paddingBottom: Spacing.six,
-  },
-  emptyBlock: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.five },
+  root: { flex: 1, backgroundColor: C.background },
+  centre: { justifyContent: 'center' },
+  // The grid pads its content by 16; the head runs edge to edge.
+  bleed: { marginHorizontal: -Spacing.three },
+  confirmed: { right: 6, bottom: 10, borderColor: C.raised },
+  sheet: { marginTop: -Radius.sheet, minHeight: Radius.sheet, backgroundColor: C.background, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, paddingTop: Spacing.three, paddingHorizontal: Spacing.three },
+  chipBar: { flexGrow: 0, flexShrink: 0 },
+  chips: { gap: Spacing.two, paddingBottom: Spacing.two },
+  chip: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.three, borderRadius: Radius.chip, backgroundColor: C.card, ...Elevation.resting },
+  chipOn: { backgroundColor: C.ink },
+  chipPressed: { backgroundColor: C.surface },
+  section: { fontSize: 19, lineHeight: 25, color: C.text },
+  pad: { padding: Spacing.three },
+  more: { paddingVertical: Spacing.four },
+  likely: { gap: Spacing.three, paddingTop: Spacing.five, paddingBottom: Spacing.three },
+  likelyWords: { gap: Spacing.one },
+  pairs: { gap: Spacing.two },
+  pair: { gap: Spacing.two, alignItems: 'stretch' },
+  spacer: { flex: 1 },
+  empty: { gap: Spacing.three, paddingTop: Spacing.three },
   centred: { textAlign: 'center' },
 }));

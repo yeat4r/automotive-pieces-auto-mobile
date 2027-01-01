@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { jobsApi, type JobDetail, type Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
@@ -94,11 +95,12 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const router = useRouter();
-  const refreshControl = usePullRefresh();
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
     y.set(e.contentOffset.y);
   });
+  const insets = useSafeAreaInsets();
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
   const [head, setHead] = useState(260);
   const active = useGarage((s) => s.active);
   const car = useGarage((s) => shortCarName(s.active, s.vehicles));
@@ -185,6 +187,7 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
           </View>
         </View>
       </Animated.ScrollView>
+      {gauge}
 
       {detail && !failed ? (
         <StickyBar inTabs>

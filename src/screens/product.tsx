@@ -219,7 +219,6 @@ function ProductBody({
           ? tr('product.shipIn', { t: (settings.delivery.grandTunis ?? settings.delivery.regions)! })
           : null;
   const shipShort = delay ?? (settings ? delaySpan(settings.delivery.grandTunis, settings.delivery.regions) : null);
-  const refreshControl = usePullRefresh();
   const { t, rtl } = useI18n();
   const router = useRouter();
   const addToCart = useAddToCart();
@@ -232,6 +231,8 @@ function ProductBody({
   // (the owner, October 2026) — no jump down the page to find them.
   const [fitsOpen, setFitsOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  // Under the header, which floats over the picture.
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top + 44 });
   // In a tab's stack (components/tab-header) the button sits above the tab
   // bar; opened over the tabs (/piece, from an order) above the home bar.
   const inTabs = useSegments()[0] === '(tabs)';
@@ -633,6 +634,7 @@ function ProductBody({
           </View>
         </View>
       </Animated.ScrollView>
+      {gauge}
 
       <View onLayout={(e) => setBarTall(Math.round(e.nativeEvent.layout.height))} style={[styles.bar, { paddingBottom: bottom + Spacing.three }]}>
         <View style={[styles.barInner, row]}>

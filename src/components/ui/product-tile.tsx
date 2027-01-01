@@ -48,7 +48,7 @@ const IN = 6;
 /** How long it is held before it comes up. */
 export const HOLD = 320;
 
-export function ProductTile({ product, maker = true }: { product: Product; /** Off on a maker's own page, where every part is its. */ maker?: boolean }) {
+export function ProductTile({ product, maker = true, verdict = true }: { product: Product; /** Off on a maker's own page, where every part is its. */ maker?: boolean; /** Off on the page of the parts that fit, which says so once: a screen reader still hears it on each. */ verdict?: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -90,7 +90,7 @@ export function ProductTile({ product, maker = true }: { product: Product; /** O
             <Text style={[styles.name, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={3}>
               {product.name}
             </Text>
-            {fit ? (
+            {fit && verdict ? (
               <View style={[row, styles.line]}>
                 <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
                 <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>

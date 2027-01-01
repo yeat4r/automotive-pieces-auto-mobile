@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { ordersApi, type Order } from '@/api/orders';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,11 @@ export default function OrdersScreen() {
   const signedIn = useAccount((s) => s.status) === 'signedIn';
   const orders = useOrders((s) => s.orders);
   const tokenFor = useOrders((s) => s.tokenFor);
-  const refreshControl = usePullRefresh();
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  const { refreshControl, gauge } = usePullRefresh(y);
 
   const refs = orders.map((o) => o.ref).join(',');
   const load = useCallback(
@@ -76,32 +81,35 @@ export default function OrdersScreen() {
   const details = live.status === 'loaded' ? live.data : null;
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.scroll} refreshControl={refreshControl}>
+    <View style={styles.root}>
       <Stack.Screen options={{ title: t('account.orders') }} />
-      <View style={styles.column}>
-        {!signedIn ? (
-          // Orders are the account's; signed out there are none to show.
-          <EmptyState scene art={<NoOrdersArt width={240} />} title={t('orders.signInTitle')} body={t('orders.signInBody')}>
-            <Button label={t('auth.row')} icon="log-in" onPress={() => router.push('/compte/connexion')} />
-          </EmptyState>
-        ) : orders.length === 0 ? (
-          <EmptyState scene art={<NoOrdersArt width={240} />} title={t('orders.emptyTitle')} body={t('orders.emptyBody')}>
-            <Button label={t('orders.shop')} onPress={() => router.navigate('/catalogue')} />
-          </EmptyState>
-        ) : (
-          orders.map((o) => (
-            <OrderCard
-              key={o.ref}
-              order={o}
-              detail={details?.[o.ref] ?? null}
-              loading={live.status === 'loading'}
-            />
-          ))
-        )}
-        {/* Recovering an order puts it on this phone: an account's thing. */}
-        {signedIn ? <FindRow onPress={() => router.push('/compte/retrouver')} /> : null}
-      </View>
-    </ScrollView>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.scroll} refreshControl={refreshControl}>
+        <View style={styles.column}>
+          {!signedIn ? (
+            // Orders are the account's; signed out there are none to show.
+            <EmptyState scene art={<NoOrdersArt width={240} />} title={t('orders.signInTitle')} body={t('orders.signInBody')}>
+              <Button label={t('auth.row')} icon="log-in" onPress={() => router.push('/compte/connexion')} />
+            </EmptyState>
+          ) : orders.length === 0 ? (
+            <EmptyState scene art={<NoOrdersArt width={240} />} title={t('orders.emptyTitle')} body={t('orders.emptyBody')}>
+              <Button label={t('orders.shop')} onPress={() => router.navigate('/catalogue')} />
+            </EmptyState>
+          ) : (
+            orders.map((o) => (
+              <OrderCard
+                key={o.ref}
+                order={o}
+                detail={details?.[o.ref] ?? null}
+                loading={live.status === 'loading'}
+              />
+            ))
+          )}
+          {/* Recovering an order puts it on this phone: an account's thing. */}
+          {signedIn ? <FindRow onPress={() => router.push('/compte/retrouver')} /> : null}
+        </View>
+      </Animated.ScrollView>
+      {gauge}
+    </View>
   );
 }
 

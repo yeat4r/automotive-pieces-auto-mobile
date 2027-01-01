@@ -20,7 +20,6 @@ import { Text } from '@/components/ui/text';
 import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
-import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { useTextScale } from '@/lib/text-size';
@@ -73,7 +72,6 @@ export default function CatalogueScreen() {
   const families = useResource(load);
   const loadDeals = useCallback((signal: AbortSignal) => productsApi.onSale(engineId, signal), [engineId]);
   const deals = useResource(loadDeals);
-  const refreshControl = usePullRefresh();
 
   const byStock = useMemo<Family[]>(
     () => (families.status === 'loaded' ? [...families.data].sort((a, b) => b.productCount - a.productCount) : []),
@@ -91,7 +89,7 @@ export default function CatalogueScreen() {
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled"
-      refreshControl={refreshControl}
+      refreshes
     >
       <View style={[styles.column, styles.top]}>
         <SearchLauncher />

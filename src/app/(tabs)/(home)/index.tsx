@@ -109,7 +109,6 @@ export default function HomeScreen() {
 
   const load = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
   const families = useResource(load);
-  const refreshControl = usePullRefresh();
   const fadeY = useSvgId('fadeY');
 
   const arrival = useArrival('home');
@@ -117,6 +116,7 @@ export default function HomeScreen() {
   const onScroll = useAnimatedScrollHandler((e) => {
     y.set(e.contentOffset.y);
   });
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top, onPicture: true });
   const [heroH, setHeroH] = useState(insets.top + 440);
   const [docked, setDocked] = useState(false);
   // The road is further away than the words on it; pulled down, it comes closer.
@@ -321,6 +321,7 @@ export default function HomeScreen() {
           </View>
         </View>
       </Animated.ScrollView>
+      {gauge}
 
       {/* The search and the bell again, once theirs have gone up under the clock. */}
       <Dock y={y} at={heroH - insets.top - DOCK - Spacing.four} onDocked={setDocked}>

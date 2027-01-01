@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Product } from '@/api/catalogue';
 import { Spacing } from '@/constants/theme';
@@ -24,6 +25,7 @@ export function ProductGrid({
   onEndReached,
   y,
   makers = true,
+  verdicts = true,
 }: {
   products: Product[];
   header?: React.ReactElement | null;
@@ -33,13 +35,17 @@ export function ProductGrid({
   y?: SharedValue<number>;
   /** Whether each tile names its maker: not on a maker's own page. */
   makers?: boolean;
+  /** Whether each tile says if it fits: not where the page is about the ones that do. */
+  verdicts?: boolean;
 }) {
   const { rtl } = useI18n();
-  const refreshControl = usePullRefresh();
   // Inside a tab's stack: the list ends above the tab bar (components/tab-header).
   const tabBarSpace = useTabBarSpace();
   const own = useSharedValue(0);
   const at = y ?? own;
+  const insets = useSafeAreaInsets();
+  // Its pages open on a head of their own, under the clock (ui/stage-head).
+  const { refreshControl, gauge } = usePullRefresh(at, { top: insets.top });
   const onScroll = useAnimatedScrollHandler((e) => {
     at.set(e.contentOffset.y);
   });
@@ -47,24 +53,27 @@ export function ProductGrid({
   for (let i = 0; i < products.length; i += 2) rows.push([products[i], products[i + 1] ?? null]);
 
   return (
-    <Animated.FlatList
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      data={rows}
-      keyExtractor={(pair) => pair[0]!.id}
-      ListHeaderComponent={header ?? undefined}
-      ListFooterComponent={footer ?? undefined}
-      onEndReached={onEndReached}
-      onEndReachedThreshold={0.6}
-      refreshControl={refreshControl}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
-      renderItem={({ item: pair }) => (
-        <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          {pair.map((p, i) => (p ? <ProductTile key={p.id} product={p} maker={makers} /> : <View key={`gap-${i}`} style={styles.spacer} />))}
-        </View>
-      )}
-    />
+    <>
+      <Animated.FlatList
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        data={rows}
+        keyExtractor={(pair) => pair[0]!.id}
+        ListHeaderComponent={header ?? undefined}
+        ListFooterComponent={footer ?? undefined}
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.6}
+        refreshControl={refreshControl}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.list, { paddingBottom: tabBarSpace }]}
+        renderItem={({ item: pair }) => (
+          <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+            {pair.map((p, i) => (p ? <ProductTile key={p.id} product={p} maker={makers} verdict={verdicts} /> : <View key={`gap-${i}`} style={styles.spacer} />))}
+          </View>
+        )}
+      />
+      {gauge}
+    </>
   );
 }
 

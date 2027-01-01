@@ -1,5 +1,5 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { View, type RefreshControlProps, type ScrollViewProps } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View, type ScrollViewProps } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { Veil } from '@/components/ui/veil';
 import { familyFor, MaxContentWidth, Spacing, ZIndex } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { useI18n } from '@/i18n/provider';
 import { HELD } from '@/lib/text-size';
@@ -19,7 +20,8 @@ import { HELD } from '@/lib/text-size';
  *
  * `dock` takes the place of the small name: the catalogue's search box, which
  * is worth more up there than the word "Catalogue". `action` stands at the end
- * of the title's line, a 44 square.
+ * of the title's line, a 44 square. `refreshes`: pulled down, it reads the
+ * shop again (hooks/use-pull-refresh).
  *
  * The room the floating tab bar needs at the foot is kept here
  * (hooks/use-tab-bar-space), and the one the clock needs at the top. That one
@@ -34,9 +36,9 @@ export function TabScroll({
   dockAt = 60,
   children,
   contentContainerStyle,
-  refreshControl,
+  refreshes = false,
   ...rest
-}: Omit<ScrollViewProps, 'children' | 'refreshControl'> & { title: string; action?: ReactNode; dock?: ReactNode; dockAt?: number; refreshControl?: ReactElement<RefreshControlProps>; children: ReactNode }) {
+}: Omit<ScrollViewProps, 'children' | 'refreshControl'> & { title: string; action?: ReactNode; dock?: ReactNode; dockAt?: number; refreshes?: boolean; children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
@@ -45,6 +47,7 @@ export function TabScroll({
   const onScroll = useAnimatedScrollHandler((e) => {
     y.set(e.contentOffset.y);
   });
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
   // Where the page starts is read once: a rotated phone re-reads it with the screen.
   const [from] = useState(HEAD - 20);
 
@@ -63,7 +66,7 @@ export function TabScroll({
         onScroll={onScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        refreshControl={refreshControl}
+        refreshControl={refreshes ? refreshControl : undefined}
         contentContainerStyle={[{ paddingBottom: tabBarSpace }, contentContainerStyle]}
       >
         <View style={[styles.head, { height: insets.top + HEAD, flexDirection: rtl ? 'row-reverse' : 'row' }]}>
@@ -76,6 +79,7 @@ export function TabScroll({
         </View>
         {children}
       </Animated.ScrollView>
+      {refreshes ? gauge : null}
       {dock ? (
         <Dock y={y} at={dockAt}>
           {dock}

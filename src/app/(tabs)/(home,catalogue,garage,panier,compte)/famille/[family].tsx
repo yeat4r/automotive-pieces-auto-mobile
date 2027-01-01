@@ -1,7 +1,8 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
 import { PartImage } from '@/components/ui/part-image';
@@ -98,7 +99,6 @@ export default function FamilyScreen() {
   const [brands, setBrands] = useState<{ name: string; slug: string; count: number }[]>([]);
   const loadedBrands = products.status === 'loaded' ? (products.data.facets?.brands ?? []) : null;
   if (loadedBrands && loadedBrands !== brands && JSON.stringify(loadedBrands) !== JSON.stringify(brands)) setBrands(loadedBrands);
-  const refreshControl = usePullRefresh();
   useEffect(() => {
     track('category_viewed', { family, subcategory, vehicle: Boolean(engineId) });
   }, [family, subcategory, engineId]);
@@ -115,6 +115,11 @@ export default function FamilyScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
   const [heroHeight, setHeroHeight] = useState(260);
   const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  const insets = useSafeAreaInsets();
+  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
 
   const search = () => router.push({ pathname: '/recherche', params: { family, familyName: name } });
   const searchLabel = t('search.inside', { family: name });
@@ -218,7 +223,7 @@ export default function FamilyScreen() {
           }
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.fill} refreshControl={refreshControl}>
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.fill} refreshControl={refreshControl}>
           {head}
           <View style={styles.pad}>
             {products.status === 'loading' ? (
@@ -245,8 +250,9 @@ export default function FamilyScreen() {
               )
             )}
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       )}
+      {products.status === 'loaded' && products.data.products.length > 0 ? null : gauge}
       <StageDock title={name} y={y} height={heroHeight} onBack={back} action={<StageAction icon="search" label={searchLabel} onPress={search} />} />
     </View>
   );
