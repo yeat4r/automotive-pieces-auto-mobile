@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
+import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
@@ -119,6 +120,7 @@ export default function FamilyScreen() {
     y.set(e.contentOffset.y);
   });
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace();
   const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
 
   const search = () => router.push({ pathname: '/recherche', params: { family, familyName: name } });
@@ -223,7 +225,7 @@ export default function FamilyScreen() {
           }
         />
       ) : (
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.fill} refreshControl={refreshControl}>
+        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[styles.fill, { paddingBottom: tabBarSpace }]} refreshControl={refreshControl}>
           {head}
           <View style={styles.pad}>
             {products.status === 'loading' ? (

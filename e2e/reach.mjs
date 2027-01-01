@@ -219,7 +219,7 @@ try {
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   check(await shows(page, 'Bienvenue, Sami'), 'sign-in: account opened, welcomed by name');
   await go(page, '/compte', 3000);
-  check((await says(page, 'Sami Texto')) && (await says(page, `+216 ${digits}`)), 'compte: the account, by its number');
+  check((await says(page, 'Sami Texto')) && (await says(page, `+216 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`)), 'compte: the account, by its number');
   check(!(await says(page, 'Espace boutique')), 'compte: no "Espace boutique" for a customer');
 
   await go(page, '/compte/securite', 3000);

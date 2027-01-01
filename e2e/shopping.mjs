@@ -89,7 +89,8 @@ const jobs = () =>
     const wanted = sure.filter((k) => k.slug !== off.slug).map((k) => (k.slug === many.slug ? k.products[1] : k.products[0]).id);
     const inside = await basket();
     check(inside.length === wanted.length && wanted.every((id) => inside.includes(id)), 'job: one button puts in what is ticked, and only that', { inside: inside.length, wanted: wanted.length });
-    check((await says('au panier')) && (await says('Voir le panier')), 'job: says so, with the way to the basket');
+    const bar = plain(await page.getByTestId('basket-bar').innerText());
+    check(bar.startsWith(String(wanted.length)) && / DT/.test(bar), 'job: the basket comes up with its number and what it comes to', bar);
   });
 
 const searches = () =>

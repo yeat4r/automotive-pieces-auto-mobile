@@ -7,6 +7,9 @@ import { API_BASE_URL, APP_ENV } from '@/constants/config';
 import { Spacing } from '@/constants/theme';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
+import { ShopFront, StoppedVan } from '@/illustrations/delivery-art';
+import { LockedPhoneArt } from '@/illustrations/lock-art';
+import { ReferenceArt } from '@/illustrations/ways-art';
 import { Button } from './button';
 import { Gauge } from './gauge';
 import { Text } from './text';
@@ -41,6 +44,9 @@ export function Loading() {
 export function Empty({ title, body }: { title: string; body?: string | null }) {
   return (
     <View style={styles.centre}>
+      <View style={styles.art}>
+        <ReferenceArt width={104} />
+      </View>
       <Text variant="sectionTitle" style={styles.centred}>
         {title}
       </Text>
@@ -63,7 +69,8 @@ export function Empty({ title, body }: { title: string; body?: string | null }) 
  *
  * The HTTP status is never printed. "Erreur 503" tells a customer nothing and
  * tells a developer nothing either, because the one who needs it is reading
- * the server's logs.
+ * the server's logs. The drawing says which of the three it is before a word
+ * is read: the van stopped on the way, the shop, a phone with a lock on it.
  */
 export function Failed({ failure, onRetry }: { failure: ApiFailure; onRetry: () => void }) {
   const { t } = useI18n();
@@ -80,6 +87,7 @@ export function Failed({ failure, onRetry }: { failure: ApiFailure; onRetry: () 
 
   return (
     <View style={styles.centre}>
+      <View style={styles.art}>{signedOut ? <LockedPhoneArt width={104} /> : title === 'state.offlineTitle' ? <StoppedVan width={168} /> : <ShopFront width={124} />}</View>
       <Text variant="sectionTitle" style={styles.centred}>
         {t(title)}
       </Text>
@@ -113,6 +121,7 @@ const styles = StyleSheet.create({
   centred: {
     textAlign: 'center',
   },
+  art: { marginBottom: Spacing.three },
   retry: {
     marginTop: Spacing.three,
     minWidth: 180,

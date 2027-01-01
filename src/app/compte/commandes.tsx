@@ -128,6 +128,7 @@ function OrderCard({ order, detail, loading }: { order: PlacedOrder; detail: Ord
   const known = useLiveOrders((s) => s.byRef[order.ref]);
   const face = detail && !FINAL.includes(detail.status) ? orderFace({ orders: [order], live: { [order.ref]: known?.status === detail.status ? known : liveFrom(detail) }, t, locale }) : null;
   const moving = face?.on ? face : null;
+  const placed = t('orders.placed', { date: formatDate(order.placedAt, locale) });
 
   return (
     <ZoomLink href={{ pathname: '/suivi/[ref]', params: { ref: order.ref } }}>
@@ -169,9 +170,12 @@ function OrderCard({ order, detail, loading }: { order: PlacedOrder; detail: Ord
             ) : null}
             <View style={[row, styles.foot]}>
               <View style={styles.flex}>
-                <Text variant="hint" style={align}>
-                  {t('orders.placed', { date: formatDate(order.placedAt, locale) })}
-                </Text>
+                {/* Already said over the road when nothing is known of the arrival. */}
+                {moving?.line === placed ? null : (
+                  <Text variant="hint" style={align}>
+                    {placed}
+                  </Text>
+                )}
                 <Text style={[styles.ref, align, { fontFamily: familyFor('body', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
               </View>
               <Text style={[styles.total, { fontFamily: familyFor('headingStrong', rtl) }]}>{formatDT(order.total)}</Text>

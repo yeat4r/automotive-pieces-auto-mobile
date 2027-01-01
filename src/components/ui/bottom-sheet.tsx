@@ -131,7 +131,11 @@ export function BottomSheet({
     if (!before) {
       if (!flat) y.set(h + 40);
       rise();
-    } else if (!flat && !leaving.get()) {
+    } else if (!flat && leaving.get()) {
+      // Taller as it goes: it has further to go, or it would stop short of
+      // being gone and lie there unseen, over a page nobody could touch.
+      y.set(withSpring(h + 40, Spring.leave));
+    } else if (!flat) {
       // Its top stays where it was, and slides to where it goes.
       y.set(y.get() + h - before);
       y.set(withSpring(0, Spring.smooth));
@@ -158,7 +162,10 @@ export function BottomSheet({
   });
 
   const backdrop = useAnimatedStyle(() => ({ opacity: flat ? fade.get() : tall.get() ? Math.min(1, Math.max(0, 1 - y.get() / tall.get())) : 0 }));
-  const place = useAnimatedStyle(() => (flat ? { opacity: fade.get() } : { transform: [{ translateY: y.get() }] }));
+  // Both, always: the phone's wish about motion is known a moment after the
+  // page, and a style that loses its transform keeps the last one it had —
+  // four thousand points down, for a sheet that should only have faded in.
+  const place = useAnimatedStyle(() => ({ opacity: flat ? fade.get() : 1, transform: [{ translateY: flat ? 0 : y.get() }] }));
 
   const head = (
     <View>

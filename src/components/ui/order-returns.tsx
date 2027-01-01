@@ -1,21 +1,23 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type ReturnRequest, type ReturnStatus } from '@/api/orders';
-import { IconSize, Radius, Spacing, Tap, type ThemeColor } from '@/constants/theme';
+import { familyFor, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
-import { formatDT } from '@/lib/format';
-import { canStartReturn, coverCopy, RETURN_STEPS, returnStep } from '@/lib/returns';
+import { formatDT, shortDate } from '@/lib/format';
+import { canStartReturn, coverCopy, openUntil, RETURN_STEPS, returnStep } from '@/lib/returns';
 import { track } from '@/services/analytics';
 import { useOrders } from '@/store/orders';
 import { useToast } from '@/store/toast';
 import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
+import { DetailRow } from './detail-row';
+import { Group } from './group';
 import { Text } from './text';
 
 const TONE: Record<ReturnStatus, { bg: ThemeColor; fg: ThemeColor }> = {
@@ -37,57 +39,37 @@ const TONE: Record<ReturnStatus, { bg: ThemeColor; fg: ThemeColor }> = {
  * draws them. Nothing shows before delivery unless a request exists.
  */
 export function OrderReturns({ order, onChanged }: { order: Order; onChanged: () => void }) {
-  const { C } = useTheme();
   const styles = useStyles();
-  const { t, rtl } = useI18n();
+  const { t, locale, rtl } = useI18n();
   const router = useRouter();
   const requests = order.returns ?? [];
   if (!requests.length && !order.returnOptions) return null;
   const canStart = canStartReturn(order);
+  const open = openUntil(order);
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <View style={styles.card} testID="order-returns">
-      <View style={[row, styles.head]}>
-        <View style={styles.headIcon}>
-          <Feather name="rotate-ccw" size={IconSize.medium} color={C.text} />
-        </View>
-        <Text variant="rowTitle" style={[styles.flex, align]}>
-          {t('returns.title')}
-        </Text>
-      </View>
-
+    <View style={styles.root} testID="order-returns">
+      <Text accessibilityRole="header" style={[styles.title, align, { fontFamily: familyFor('heading', rtl) }]}>
+        {t('returns.title')}
+      </Text>
       {requests.map((r) => (
         <RequestCard key={r.ref} request={r} order={order} onChanged={onChanged} />
       ))}
-
-      {order.returnOptions ? (
-        canStart ? (
-          <View style={styles.start}>
-            <Text variant="body" style={align}>
-              {t('returns.lead')}
-            </Text>
-            <Button
-              label={t('returns.start')}
-              icon="rotate-ccw"
-              variant={requests.length ? 'secondary' : 'primary'}
-              onPress={() => router.push({ pathname: '/retour/[ref]', params: { ref: order.ref } })}
-            />
-          </View>
-        ) : (
-          <Text variant="hint" style={align}>
-            {t('returns.closedAll')}
-          </Text>
-        )
-      ) : null}
-
-      <Pressable accessibilityRole="link" onPress={() => router.push('/garanties')} style={[row, styles.policy]} hitSlop={4}>
-        <Feather name="shield" size={16} color={C.textMuted} />
-        <Text variant="hint" tone={C.text} style={styles.underline}>
-          {t('returns.policy')}
-        </Text>
-      </Pressable>
+      <Group>
+        {[
+          ...(order.returnOptions
+            ? [
+                canStart ? (
+                  <DetailRow key="start" icon="rotate-ccw" title={t('returns.start')} sub={open ? t(open.kind === 'return' ? 'guarantee.until' : 'guarantee.warrantyUntil', { date: shortDate(open.date, locale, open.kind === 'warranty') }) : null} onPress={() => router.push({ pathname: '/retour/[ref]', params: { ref: order.ref } })} />
+                ) : (
+                  <DetailRow key="closed" icon="rotate-ccw" title={t('returns.closedAll')} />
+                ),
+              ]
+            : []),
+          <DetailRow key="policy" icon="shield" title={t('returns.policy')} onPress={() => router.push('/garanties')} />,
+        ]}
+      </Group>
     </View>
   );
 }
@@ -216,12 +198,11 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  card: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  head: { alignItems: 'center', gap: Spacing.two },
-  headIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  root: { gap: Spacing.two },
+  title: { fontSize: 18, lineHeight: 24, color: C.text, paddingTop: Spacing.three, paddingBottom: Spacing.one },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: '600' },
-  request: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.tile, backgroundColor: C.surface },
+  request: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   requestHead: { alignItems: 'flex-start', gap: Spacing.two },
   pill: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   steps: { gap: 4, paddingTop: Spacing.one },
@@ -231,9 +212,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   stepLabel: { fontSize: 11, lineHeight: 14, color: C.textFaint },
   stepLabelDone: { color: C.text },
   fact: { alignItems: 'center', gap: Spacing.two },
-  note: { gap: 2, padding: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.raised },
-  start: { gap: Spacing.two },
-  policy: { alignItems: 'center', gap: 6, minHeight: Tap.min, alignSelf: 'flex-start' },
-  underline: { textDecorationLine: 'underline' },
+  note: { gap: 2, padding: Spacing.two, borderRadius: Radius.tile, backgroundColor: C.surface },
   sheet: { gap: Spacing.three, padding: Spacing.three },
 }));

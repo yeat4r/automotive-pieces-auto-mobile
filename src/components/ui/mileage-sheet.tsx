@@ -32,9 +32,16 @@ const spaced = (n: number) => ltr(`${new Intl.NumberFormat('fr-FR').format(n)} k
  */
 export function MileageSheet({ engineId, visible, onClose }: { engineId: string; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
+  // Asked afresh each time it opens, and left as it is while it closes.
+  const [was, setWas] = useState(visible);
+  const [round, setRound] = useState(0);
+  if (visible !== was) {
+    setWas(visible);
+    if (visible) setRound(round + 1);
+  }
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('car.mileage')} scrolls>
-      <Ask key={String(visible)} engineId={engineId} onClose={onClose} />
+      <Ask key={round} engineId={engineId} onClose={onClose} />
     </BottomSheet>
   );
 }

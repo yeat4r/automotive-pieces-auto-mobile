@@ -21,6 +21,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { LockedPhoneArt } from '@/illustrations/lock-art';
+import { phoneText } from '@/lib/checkout';
 import { PASSWORD_MIN, passwordProblem } from '@/lib/account';
 import { ltr, shortDate } from '@/lib/format';
 import { feel } from '@/lib/haptics';
@@ -108,7 +109,7 @@ export default function SecurityScreen() {
   // An account opened with a phone code has no password to change, and does not sign in by e-mail.
   const hasPassword = account?.hasPassword !== false;
   const proved = account?.verifiedPhone ?? null;
-  const number = proved ? `+216 ${proved.slice(4, 6)} ${proved.slice(6, 9)} ${proved.slice(9)}` : null;
+  const number = proved ? phoneText(proved) : null;
   const canText = settings.status === 'loaded' && settings.data.auth?.phoneCode === true;
   const title = [styles.section, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? ('right' as const) : ('left' as const) }];
 

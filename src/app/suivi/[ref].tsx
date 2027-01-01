@@ -372,7 +372,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
             order.deliveryMethod === 'PICKUP' || !order.address ? (
               <DetailRow key="how" icon={order.deliveryMethod === 'PICKUP' ? 'home' : 'truck'} title={t(order.deliveryMethod === 'PICKUP' ? 'checkout.pickup' : 'checkout.home')} />
             ) : (
-              <DetailRow key="where" lead={<MapPin size={26} shadow={false} />} title={`${order.address}, ${order.governorate}`} sub={[order.landmark ? t('staff.order.landmark', { text: order.landmark }) : null, order.pin ? t('addr.pinSet') : null].filter(Boolean).join(' · ') || null} />
+              <DetailRow key="where" lead={<MapPin size={26} shadow={false} />} title={order.address.trim().endsWith(order.governorate) ? order.address : `${order.address}, ${order.governorate}`} sub={[order.landmark ? t('staff.order.landmark', { text: order.landmark }) : null, order.pin ? t('addr.pinSet') : null].filter(Boolean).join(' · ') || null} />
             ),
             <DetailRow key="who" icon="user" title={order.customerName} sub={ltr(phoneText(order.phone))} />,
             ...(order.vehicleLabel ? [<DetailRow key="car" lead={<NavCar size={20} color={C.text} />} title={order.vehicleLabel} />] : []),

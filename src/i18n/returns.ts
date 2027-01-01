@@ -9,7 +9,6 @@
 export const returns = {
   fr: {
     'returns.title': 'Retours et garantie',
-    'returns.lead': "Une pièce ne va pas, est arrivée abîmée ou n'est pas celle commandée ? Faites la demande ici : la boutique la reçoit avec votre commande, votre véhicule et vos photos.",
     'returns.start': 'Retourner une pièce',
     'returns.closedAll': 'Les délais de retour de cette commande sont passés. Pour une question, écrivez à la boutique.',
     'returns.policy': 'Conditions de retour et garantie',
@@ -157,7 +156,6 @@ export const returns = {
   },
   en: {
     'returns.title': 'Returns and warranty',
-    'returns.lead': 'A part does not fit, arrived damaged or is not the one you ordered? Ask here: the shop gets it with your order, your car and your photos.',
     'returns.start': 'Return a part',
     'returns.closedAll': 'The return windows for this order have passed. For a question, write to the shop.',
     'returns.policy': 'Returns and warranty terms',
@@ -305,7 +303,6 @@ export const returns = {
   },
   ar: {
     'returns.title': 'الإرجاع والضمان',
-    'returns.lead': 'قطعة لا تناسب، أو وصلت متضررة، أو ليست التي طلبتها؟ قدّم الطلب هنا: يصل إلى المتجر مع طلبيتك وسيارتك وصورك.',
     'returns.start': 'إرجاع قطعة',
     'returns.closedAll': 'انتهت آجال الإرجاع لهذه الطلبية. لأي سؤال، راسل المتجر.',
     'returns.policy': 'شروط الإرجاع والضمان',

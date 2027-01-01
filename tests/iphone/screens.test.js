@@ -34,7 +34,7 @@ const PAGES = [
   ['/compte/adresses', 'Nouvelle adresse'],
   ['/compte/widgets', 'Raccourcis'],
   ['/compte/retrouver', 'suffisent'],
-  ['/compte/connexion', 'Recevoir le code'],
+  ['/compte/connexion', 'Recevoir un code par SMS'],
   ['/compte/profil', 'Coordonnées'],
   ['/compte/securite', 'Pour vous connecter'],
   ['/compte/questions', 'Poser une question'],

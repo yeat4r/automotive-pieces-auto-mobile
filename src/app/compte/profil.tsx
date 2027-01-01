@@ -15,6 +15,7 @@ import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } fro
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { phoneText } from '@/lib/checkout';
 import { isEmail } from '@/lib/account';
 import { formatDate, ltr } from '@/lib/format';
 import { useAccount } from '@/store/account';
@@ -51,12 +52,8 @@ export default function ProfileScreen() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
-  const proved = account.verifiedPhone ?? null;
-  const phone = proved
-    ? `+216 ${proved.slice(4, 6)} ${proved.slice(6, 9)} ${proved.slice(9)}`
-    : account.phone
-      ? `+216 ${account.phone}`
-      : null;
+  const given = account.verifiedPhone ?? account.phone;
+  const phone = given ? phoneText(given) : null;
 
   return (
     <>

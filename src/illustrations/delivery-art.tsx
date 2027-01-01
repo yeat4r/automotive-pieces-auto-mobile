@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
+import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import boutique from './drawn/boutique';
 import camion from './drawn/camion';
@@ -50,6 +52,31 @@ export function Van({ width = 96, rolling = false, turned }: { width?: number; r
   );
 }
 
+/** The van at the side of the road with its triangle out: the shop cannot be reached from here. */
+export function StoppedVan({ width = 150 }: { width?: number }) {
+  const { rtl } = useI18n();
+  const { dark } = useTheme();
+  const van = width * 0.72;
+  const tall = (van * VAN.height) / VAN.width;
+  const sign = width * 0.15;
+  const line = dark ? '#5a5a5e' : '#231f20';
+  return (
+    <View style={{ width, height: tall + 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.road, { top: tall - 2, backgroundColor: line }]} />
+      <View style={[styles.parked, rtl ? { left: 0 } : { right: 0 }]}>
+        <Van width={van} />
+      </View>
+      <View style={[styles.parked, { top: tall - sign * 0.98 }, rtl ? { right: width * 0.05 } : { left: width * 0.05 }]}>
+        <Svg width={sign} height={sign} viewBox="0 0 30 30">
+          <Path d="M15 3.4L27.6 26.6H2.4Z" fill="none" stroke="#231f20" strokeWidth={4.6} strokeLinejoin="round" />
+          <Path d="M15 3.4L27.6 26.6H2.4Z" fill="#eb1d25" stroke="#231f20" strokeWidth={1} strokeLinejoin="round" />
+          <Path d="M15 11.4L21 22.4H9Z" fill="#ffffff" stroke="#231f20" strokeWidth={1} strokeLinejoin="round" />
+        </Svg>
+      </View>
+    </View>
+  );
+}
+
 /** The shop's front: an order collected there. */
 export function ShopFront({ width = 96 }: { width?: number }) {
   return <Drawing xml={boutique} width={width} height={(width * 94) / 124} />;
@@ -58,4 +85,6 @@ export function ShopFront({ width = 96 }: { width?: number }) {
 const styles = StyleSheet.create({
   mirrored: { transform: [{ scaleX: -1 }] },
   wheel: { position: 'absolute' },
+  road: { position: 'absolute', left: 0, right: 0, height: 3, borderRadius: 1.5 },
+  parked: { position: 'absolute' },
 });

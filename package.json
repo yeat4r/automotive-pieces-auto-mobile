@@ -81,6 +81,7 @@
     "e2e:widgets": "node e2e/widgets.mjs",
     "e2e:theme": "node e2e/theme.mjs && node e2e/theme-inside.mjs",
     "e2e:shopping": "node e2e/shopping.mjs",
+    "e2e:moves": "node e2e/moves.mjs",
     "e2e:text": "node e2e/big-text.mjs",
     "e2e:clock": "node e2e/clock.mjs",
     "e2e:measure": "node e2e/measure.mjs",

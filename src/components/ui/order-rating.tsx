@@ -1,15 +1,16 @@
-import { FontAwesome } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ordersApi, type Order } from '@/api/orders';
-import { Brand, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { track } from '@/services/analytics';
 import { useOrders } from '@/store/orders';
 import { Button } from './button';
+import { Fold } from './fold';
 import { FormField } from './form-field';
+import { Stars } from './stars';
 import { Text } from './text';
 
 /**
@@ -52,38 +53,28 @@ export function OrderRating({ order, onRated }: { order: Order; onRated: (order:
 
   return (
     <View style={styles.card}>
-      <Text variant="rowTitle" style={align}>
+      <Text variant="rowTitle" style={styles.centred}>
         {editing ? t('rating.title') : t('rating.thanks')}
       </Text>
-      <View style={[styles.stars, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable
-            key={n}
-            disabled={!editing}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: stars === n, disabled: !editing }}
-            accessibilityLabel={t('rating.star', { n })}
-            hitSlop={4}
-            onPress={() => setStars(n)}
-            style={styles.star}
-          >
-            <FontAwesome name={n <= stars ? 'star' : 'star-o'} size={30} color={n <= stars ? Brand.gold500 : C.textMuted} />
-          </Pressable>
-        ))}
-      </View>
+      <Stars value={stars} onChange={setStars} disabled={!editing} />
       {editing ? (
-        <>
-          <FormField label={t('rating.comment')} value={comment} onChangeText={setComment} multiline maxLength={1000} />
-          <Text variant="hint" style={align}>
-            {t('rating.why')}
-          </Text>
-          {failed ? (
-            <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite">
-              {t('rating.failed')}
-            </Text>
-          ) : null}
-          <Button label={t('rating.send')} onPress={() => void send()} disabled={!stars} loading={busy} />
-        </>
+        <Text variant="hint" style={styles.centred}>
+          {t('rating.why')}
+        </Text>
+      ) : null}
+      {editing ? (
+        // Two taps when the stars say it all; the words once there is a mark to explain.
+        <Fold open={stars > 0}>
+          <View style={styles.words}>
+            <FormField label={t('rating.comment')} value={comment} onChangeText={setComment} multiline maxLength={1000} />
+            {failed ? (
+              <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite">
+                {t('rating.failed')}
+              </Text>
+            ) : null}
+            <Button label={t('rating.send')} onPress={() => void send()} disabled={!stars} loading={busy} />
+          </View>
+        </Fold>
       ) : (
         <>
           {given?.comment ? (
@@ -100,6 +91,6 @@ export function OrderRating({ order, onRated }: { order: Order; onRated: (order:
 
 const useStyles = themed(({ C, Elevation }) => ({
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  stars: { gap: Spacing.two, alignItems: 'center' },
-  star: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  centred: { textAlign: 'center' },
+  words: { gap: Spacing.two },
 }));

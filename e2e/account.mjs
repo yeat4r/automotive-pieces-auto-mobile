@@ -103,10 +103,11 @@ try {
   check(await shows(page, 'Bienvenue, Compte'), 'sign-up: welcomed by name');
   await page.waitForTimeout(1500);
   check(new URL(page.url()).pathname === '/commande/livraison', 'sign-up from the cart: straight on to the checkout', page.url());
-  // Glovo's checkout: the map card first (the artist's map until a pin), the address under it.
-  check((await page.getByTestId('checkout-map').isVisible()) && (await says(page, 'Placez votre porte sur la carte')), 'checkout: the map card invites the door onto the map');
+  // The address is asked once, beside the artist's map; the map has its own line once there is an address to put on it.
+  check((await page.getByTestId('checkout-address').isVisible()) && (await says(page, 'Ajouter votre adresse')) && (await page.getByTestId('checkout-map').count()) === 0, 'checkout: no address yet, one line asks for it');
   await fillCheckout(page, { name: 'Compte Essai', phone: '20 333 444', address: '5 rue du Compte, Ariana' });
   await page.waitForTimeout(3000);
+  check((await page.getByTestId('checkout-map').isVisible()) && (await says(page, 'Placez votre porte sur la carte')), 'checkout: with an address, the map invites the door onto it');
   await page.getByRole('button', { name: /^Commander · / }).click();
   await page.waitForTimeout(4500);
   ref = (await text(page)).match(/CMD-\d+/)?.[0] ?? null;

@@ -196,7 +196,7 @@ try {
   const quickName = ((await quick.getAttribute('aria-label')) ?? '').replace(/^Ajouter /, '').replace(/ au panier$/, '');
   await quick.click();
   await page.waitForTimeout(800);
-  check(await says(page, 'Ajouté au panier'), 'family: quick add confirms');
+  check(await page.getByTestId('basket-bar').isVisible(), 'family: quick add brings the basket up, and says what it comes to', (await page.getByTestId('basket-bar').innerText().catch(() => '')).replace(/\s+/g, ' '));
   await go('/panier', 3000);
   check(await says(page, quickName), 'family: the quick-added part is in the basket', quickName);
 

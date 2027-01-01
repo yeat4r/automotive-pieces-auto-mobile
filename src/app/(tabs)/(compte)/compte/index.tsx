@@ -17,6 +17,7 @@ import { useShopSettings } from '@/hooks/use-shop-settings';
 import { AccountIcon, type AccountIconName } from '@/illustrations/account-icons';
 import { localeMeta, locales } from '@/i18n/locales';
 import { useI18n } from '@/i18n/provider';
+import { phoneText } from '@/lib/checkout';
 import { pickAvatar } from '@/lib/photo';
 import { useAccount } from '@/store/account';
 import { useAppearance } from '@/store/appearance';
@@ -87,7 +88,7 @@ export default function AccountScreen() {
   // Signed in, the account speaks. Signed out, nobody: "Invité", with no
   // name or number — not even ones a checkout once remembered.
   const name = signedIn && account ? account.name : '';
-  const contactLine = signedIn && account ? (account.email ?? (account.phone ? `+216 ${account.phone}` : '')) : '';
+  const contactLine = signedIn && account ? (account.email ?? (account.phone ? phoneText(account.phone) : '')) : '';
   const initials = name
     ? name
         .split(/\s+/)

@@ -84,7 +84,11 @@ try {
   await page.screenshot({ path: `${SHOTS}-order.png` });
   await tap(page, 'Retourner une pièce');
   check(await shows('Quelle pièce ?'), 'app: the request screen opens on « Quelle pièce ? »');
-  check(await says('Ce n’est pas la pièce commandée') && (await says('Jusqu’au')), 'app: each reason with its deadline');
+  // Each reason is one line; the one that is given says its deadline and who pays.
+  check((await says('Ce n’est pas la pièce commandée')) && !(await says('Jusqu’au')), 'app: the reasons, one line each');
+  await page.getByRole('radio', { name: /Ce n’est pas la pièce commandée/ }).click();
+  await page.waitForTimeout(700);
+  check(await says('Jusqu’au'), 'app: the reason given says its deadline');
   check(await says('L’erreur vient de nous : le retour et le remplacement sont à notre charge.'), 'app: the shop’s own errors say « à notre charge »');
   await page.screenshot({ path: `${SHOTS}-form.png` });
 
