@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { PressScale } from '@/components/ui/press-scale';
 import { Text } from '@/components/ui/text';
 import { VehicleCard } from '@/components/ui/vehicle-card';
-import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, familyFor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 
 import { CarKey } from '@/illustrations/car-key';
@@ -45,18 +45,7 @@ export default function VehiclesScreen() {
 
   return (
     <ScrollView style={styles.root} contentContainerStyle={styles.scroll}>
-      <Stack.Screen
-        options={{
-          title: t('look.myVehiclesTitle'),
-          headerRight: () =>
-            isFull() ? null : (
-              <PressScale accessibilityRole="button" onPress={add} style={[styles.addPill, row]} pressedStyle={{ backgroundColor: C.surface }}>
-                <Feather name="plus" size={16} color={C.text} />
-                <Text style={[styles.addText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.add')}</Text>
-              </PressScale>
-            ),
-        }}
-      />
+      <Stack.Screen options={{ title: t('look.myVehiclesTitle') }} />
       <View style={styles.column}>
         {vehicles.map((v) => (
           <VehicleCard
@@ -70,26 +59,27 @@ export default function VehiclesScreen() {
           />
         ))}
 
-        <View style={styles.more}>
-          <CarKey size={120} />
-          <Text variant="rowTitle" style={styles.centred}>
-            {t('look.addAnother')}
-          </Text>
+        {/* The next one, in the place it will take. */}
+        {isFull() ? (
           <Text variant="hint" style={styles.centred}>
-            {t('look.addAnotherWhy')}
+            {t('garage.full')}
           </Text>
-          <PressScale
-            accessibilityRole="button"
-            disabled={isFull()}
-            onPress={add}
-            style={[styles.outline, row, isFull() && { opacity: 0.5 }]}
-            pressedStyle={{ backgroundColor: C.surface }}
-          >
-            <Feather name="plus" size={18} color={C.text} />
-            <Text style={[styles.outlineText, { fontFamily: familyFor('display', rtl) }]}>{t('garage.add')}</Text>
+        ) : (
+          <PressScale accessibilityRole="button" accessibilityLabel={t('garage.add')} onPress={add} style={[styles.add, row]} pressedStyle={{ backgroundColor: C.surfacePressed }} scaleTo={0.985}>
+            <View style={styles.key}>
+              <CarKey size={62} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.addTitle, { fontFamily: familyFor('bodySemi', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('garage.add')}</Text>
+              <Text variant="hint" style={{ textAlign: rtl ? 'right' : 'left' }}>
+                {t('look.addAnotherWhy')}
+              </Text>
+            </View>
+            <View style={styles.plus}>
+              <Feather name="plus" size={20} color={C.text} />
+            </View>
           </PressScale>
-          {isFull() ? <Text variant="hint">{t('garage.full')}</Text> : null}
-        </View>
+        )}
       </View>
 
       <BottomSheet visible={sheet !== null} onClose={close} title={vehicleLabel(sheet) ?? t('garage.options')}>
@@ -151,29 +141,11 @@ const useStyles = themed(({ C, Elevation }) => ({
   root: { flex: 1, backgroundColor: C.background },
   scroll: { paddingVertical: Spacing.three },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, gap: Spacing.two },
-  addPill: {
-    alignItems: 'center',
-    gap: 4,
-    minHeight: Tap.min,
-    paddingHorizontal: Spacing.three,
-    marginHorizontal: Spacing.two,
-    borderRadius: Radius.pill,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
-  addText: { fontSize: 14, color: C.text },
-  more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
-  centred: { textAlign: 'center' },
-  outline: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-    minHeight: Tap.primary,
-    borderRadius: Radius.pill,
-    backgroundColor: C.button,
-    marginTop: Spacing.two,
-  },
-  outlineText: { fontSize: 16, color: C.text },
+  flex: { flex: 1, minWidth: 0, gap: 2 },
+  centred: { textAlign: 'center', paddingVertical: Spacing.three },
+  add: { alignItems: 'center', gap: Spacing.three, minHeight: 96, padding: Spacing.three, borderRadius: Radius.card, borderWidth: Border.selected, borderStyle: 'dashed', borderColor: C.border },
+  key: { width: 62, alignItems: 'center' },
+  addTitle: { fontSize: 16, lineHeight: 22, color: C.text },
+  plus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, ...Elevation.resting },
   sheet: { gap: Spacing.three, paddingBottom: Spacing.two },
 }));

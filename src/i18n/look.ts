@@ -110,7 +110,6 @@ export const look = {
     'look.act.info': 'Informations du véhicule',
     'look.act.principal': 'Changer le véhicule principal',
     'look.act.delete': 'Supprimer le véhicule',
-    'look.addAnother': 'Ajoutez un autre véhicule',
     'look.addAnotherWhy': 'Pour des pièces encore plus compatibles.',
     'look.madeBy': '{make} · {n} modèle(s)',
 
@@ -264,7 +263,6 @@ export const look = {
     'look.act.info': 'Vehicle details',
     'look.act.principal': 'Change main vehicle',
     'look.act.delete': 'Remove the vehicle',
-    'look.addAnother': 'Add another vehicle',
     'look.addAnotherWhy': 'For even more compatible parts.',
     'look.madeBy': '{make} · {n} model(s)',
 
@@ -418,7 +416,6 @@ export const look = {
     'look.act.info': 'معلومات السيارة',
     'look.act.principal': 'تغيير السيارة الرئيسية',
     'look.act.delete': 'حذف السيارة',
-    'look.addAnother': 'أضف سيارة أخرى',
     'look.addAnotherWhy': 'لقطع أكثر توافقًا.',
     'look.madeBy': '{make} · {n:one=طراز واحد;two=طرازان;few=# طرازات;many=# طرازًا;other=# طراز}',
 

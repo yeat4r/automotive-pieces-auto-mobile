@@ -331,6 +331,7 @@ export const commerce = {
 
     'track.title': 'Suivi de commande',
     'track.placedOn': 'Passée le {date}',
+    'track.steps': 'Toutes les étapes',
     'track.items': 'Articles',
     'track.delivery': 'Livraison',
     'track.amount': 'Montant',
@@ -724,6 +725,7 @@ export const commerce = {
 
     'track.title': 'Order tracking',
     'track.placedOn': 'Placed on {date}',
+    'track.steps': 'Every step',
     'track.items': 'Items',
     'track.delivery': 'Delivery',
     'track.amount': 'Amount',
@@ -1115,6 +1117,7 @@ export const commerce = {
 
     'track.title': 'تتبّع الطلب',
     'track.placedOn': 'بتاريخ {date}',
+    'track.steps': 'كل المراحل',
     'track.items': 'القطع',
     'track.delivery': 'التوصيل',
     'track.amount': 'المبلغ',

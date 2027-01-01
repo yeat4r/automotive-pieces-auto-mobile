@@ -13,6 +13,7 @@ import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { DetailRow } from '@/components/ui/detail-row';
 import { Chevron, Fold } from '@/components/ui/fold';
 import { FormField } from '@/components/ui/form-field';
 import { Group } from '@/components/ui/group';
@@ -452,10 +453,10 @@ function Checkout({ settings }: { settings: ShopSettings }) {
             head={method === 'DELIVERY' && (addressSet || details.pin) ? <PinCard bare pin={details.pin ?? null} onPress={() => openSheet('address', 'map')} testID="checkout-map" /> : null}
           >
             {method === 'PICKUP' && settings.pickup ? (
-              <Row icon="home" title={settings.pickup.address} sub={settings.pickup.hours} />
+              <DetailRow icon="home" title={settings.pickup.address} sub={settings.pickup.hours} />
             ) : null}
             {method === 'DELIVERY' ? (
-              <Row
+              <DetailRow
                 lead={addressSet || details.pin ? <MapPin size={26} shadow={false} /> : <AddressArt width={92} />}
                 title={addressSet ? details.address.trim() : details.pin ? t('addr.addStreet') : t('checkout.addAddress')}
                 sub={addressSet ? where : null}
@@ -465,7 +466,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                 onPress={() => openSheet('address', addresses.length ? 'list' : null)}
               />
             ) : null}
-            <Row
+            <DetailRow
               icon="user"
               title={contactSet ? details.customerName.trim() : t('checkout.addContact')}
               sub={contactSet ? ltr(phoneText(details.phone)) : null}
@@ -474,7 +475,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
               testID="checkout-contact"
               onPress={() => openSheet('contact')}
             />
-            <Row
+            <DetailRow
               icon="message-square"
               title={details.notes.trim() ? details.notes.trim() : t('checkout.noteRow')}
               onPress={() => openSheet('note')}
@@ -812,62 +813,6 @@ function ContactFields({
   );
 }
 
-/** A line of the page: an icon (or a drawing in its place), what is set (or what to add), a chevron. */
-function Row({
-  icon,
-  lead,
-  title,
-  sub,
-  strong = false,
-  error,
-  onPress,
-  testID,
-}: {
-  icon?: React.ComponentProps<typeof Feather>['name'];
-  lead?: React.ReactNode;
-  title: string;
-  sub?: string | null;
-  strong?: boolean;
-  error?: string;
-  onPress?: () => void;
-  testID?: string;
-}) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const { rtl } = useI18n();
-  const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      disabled={!onPress}
-      onPress={onPress}
-      testID={testID}
-      style={({ pressed }) => [styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
-    >
-      {lead ? <View style={styles.lead}>{lead}</View> : <Feather name={icon} size={IconSize.large} color={error ? C.danger : C.text} />}
-      <View style={styles.flex}>
-        <Text
-          numberOfLines={2}
-          style={[styles.rowTitle, start, { fontFamily: familyFor(strong ? 'bodySemi' : 'body', rtl) }, error ? { color: C.danger } : null]}
-        >
-          {title}
-        </Text>
-        {sub ? (
-          <Text variant="hint" numberOfLines={2} style={start}>
-            {sub}
-          </Text>
-        ) : null}
-        {error ? (
-          <Text variant="hint" tone={C.danger} style={start}>
-            {error}
-          </Text>
-        ) : null}
-      </View>
-      {onPress ? <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} /> : null}
-    </Pressable>
-  );
-}
-
 /** One of the account's addresses in the address sheet: tap it and the order goes there. */
 function SavedRow({
   icon,
@@ -1023,7 +968,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { backgroundColor: C.surface },
   underline: { textDecorationLine: 'underline' },
-  lead: { minWidth: IconSize.large, alignItems: 'center' },
   saved: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two, borderRadius: Radius.tile },
   savedIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   saveBox: { gap: Spacing.two },

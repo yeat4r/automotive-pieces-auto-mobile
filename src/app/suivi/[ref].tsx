@@ -1,41 +1,50 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type OrderStatus } from '@/api/orders';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
-import { QuestionThread } from '@/components/ui/question-thread';
-import { useShopSettings } from '@/hooks/use-shop-settings';
-import { arrivalWindow, sameDay } from '@/lib/arrival';
-import { liveFrom } from '@/lib/live-order';
-import { orderFace } from '@/lib/widget-faces';
-import { dayMonth, estimateLine } from '@/lib/estimate-text';
-import { deliveryDelay } from '@/lib/checkout';
-import { OrderSummary } from '@/components/ui/order-summary';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Failed } from '@/components/ui/states';
-import { Text } from '@/components/ui/text';
-import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
-import { themed, useTheme } from '@/hooks/use-theme';
-import { useResource } from '@/hooks/use-resource';
-import { PartImage } from '@/components/ui/part-image';
-import { formatDate, formatDT } from '@/lib/format';
-import { DELIVERY_FLOW, PICKUP_FLOW, readyToCollect, statusWord } from '@/lib/order-status';
-import { useI18n } from '@/i18n/provider';
-import { useOrders } from '@/store/orders';
-import { useQuestions } from '@/store/questions';
-import { useToast } from '@/store/toast';
-import { track } from '@/services/analytics';
-import { noteOrder } from '@/services/live-orders';
+import { DayLeaf } from '@/components/ui/day-leaf';
+import { DetailRow } from '@/components/ui/detail-row';
+import { Chevron, Fold } from '@/components/ui/fold';
+import { Group } from '@/components/ui/group';
 import { OrderNotify } from '@/components/ui/order-notify';
 import { OrderRating } from '@/components/ui/order-rating';
 import { OrderReturns } from '@/components/ui/order-returns';
-import { DayLeaf } from '@/components/ui/day-leaf';
 import { OrderRoad } from '@/components/ui/order-road';
-
+import { OrderScene } from '@/components/ui/order-scene';
+import { OrderSummary } from '@/components/ui/order-summary';
+import { PartImage } from '@/components/ui/part-image';
+import { QuestionThread } from '@/components/ui/question-thread';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Failed } from '@/components/ui/states';
+import { Text } from '@/components/ui/text';
+import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, Tap } from '@/constants/theme';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { useResource } from '@/hooks/use-resource';
+import { useShopSettings } from '@/hooks/use-shop-settings';
+import { themed, useTheme } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n/provider';
+import { AccountIcon } from '@/illustrations/account-icons';
+import { MapPin } from '@/illustrations/address-art';
+import { ParcelArt } from '@/illustrations/milestone';
+import { NavCar } from '@/illustrations/vehicle';
+import { arrivalWindow, sameDay } from '@/lib/arrival';
+import { deliveryDelay, phoneText } from '@/lib/checkout';
+import { dayMonth, estimateLine } from '@/lib/estimate-text';
+import { formatDate, formatDT, ltr } from '@/lib/format';
+import { liveFrom } from '@/lib/live-order';
+import { DELIVERY_FLOW, PICKUP_FLOW, readyToCollect, statusWord } from '@/lib/order-status';
+import { orderFace } from '@/lib/widget-faces';
+import { track } from '@/services/analytics';
+import { noteOrder } from '@/services/live-orders';
+import { useOrders } from '@/store/orders';
+import { useQuestions } from '@/store/questions';
+import { useToast } from '@/store/toast';
 
 /**
  * Suivi — where is my order?
@@ -51,7 +60,6 @@ import { OrderRoad } from '@/components/ui/order-road';
  * the recovery form, rather than shown a bare "introuvable".
  */
 export default function TrackingScreen() {
-  const { C } = useTheme();
   const styles = useStyles();
   const { ref } = useLocalSearchParams<{ ref: string }>();
   const { t } = useI18n();
@@ -92,7 +100,7 @@ export default function TrackingScreen() {
       ) : order.status === 'failed' ? (
         order.failure.kind === 'unauthorized' || order.failure.kind === 'notFound' ? (
           <View style={styles.noKey}>
-            <Feather name="key" size={32} color={C.textMuted} />
+            <ParcelArt width={118} />
             <Text variant="body" style={styles.centred}>
               {t(order.failure.kind === 'unauthorized' ? 'track.noKey' : 'track.notFound')}
             </Text>
@@ -118,23 +126,23 @@ function Waiting({ refNumber }: { refNumber: string }) {
   return (
     <View style={styles.column} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
       <View style={styles.hero}>
-        <View style={[row, styles.heroHead]}>
-          <Text style={[styles.heroSmall, styles.flexText, { textAlign: align.textAlign, fontFamily: familyFor('bodySemi', rtl) }]}>{placedAt ? t('track.placedOn', { date: formatDate(placedAt, locale) }) : ' '}</Text>
-          <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: refNumber })}</Text>
-        </View>
-        <Skeleton style={{ width: 168, height: 30, borderRadius: 10, marginVertical: 4, alignSelf: align.alignSelf }} />
-        <Skeleton style={{ width: '100%', height: 8, borderRadius: 4, marginVertical: 12 }} />
-      </View>
-      <View style={styles.timeline}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <View key={i} style={[styles.step, row, i === 4 && styles.stepLast]}>
-            <View style={styles.rail}>
-              <Skeleton style={{ width: NODE, height: NODE, borderRadius: NODE / 2 }} />
-            </View>
-            <Skeleton style={{ width: 120 - i * 8, height: 14, borderRadius: 7, marginTop: 4 }} />
+        <View style={[styles.heroTop, styles.heroWaiting]} />
+        <View style={styles.heroBody}>
+          <View style={styles.waitingWords}>
+            <Text variant="hint" style={{ textAlign: align.textAlign }}>
+              {t('orders.ref', { ref: refNumber })}
+            </Text>
+            <Skeleton style={{ width: 168, height: 30, borderRadius: 10, marginVertical: 4, alignSelf: align.alignSelf }} />
           </View>
-        ))}
+          <Skeleton style={{ width: '100%', height: 8, borderRadius: 4, marginVertical: 12 }} />
+        </View>
+        <View style={[styles.stepsFold, styles.stepsHead, row]}>
+          <Text variant="hint">{placedAt ? t('track.placedOn', { date: formatDate(placedAt, locale) }) : ' '}</Text>
+        </View>
       </View>
+      {[0, 1].map((k) => (
+        <Skeleton key={k} style={{ width: '100%', height: 64, borderRadius: Radius.card, marginTop: Spacing.two }} />
+      ))}
     </View>
   );
 }
@@ -155,6 +163,13 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
   const FLOW = pickup ? PICKUP_FLOW : DELIVERY_FLOW;
   const reached = cancelled ? -1 : FLOW.indexOf(pickup && order.status === 'SHIPPED' ? 'PREPARED' : order.status);
   const when = (status: OrderStatus) => order.history.filter((h) => h.status === status).at(-1)?.at ?? null;
+  const lastAt = reached >= 0 ? when(FLOW[reached]) : null;
+  const [steps, setSteps] = useState(false);
+  const y = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    y.set(e.contentOffset.y);
+  });
+  const { refreshControl, gauge } = usePullRefresh(y);
 
 
   // An answer shown here is an answer read: "Mes questions" stops calling it new.
@@ -214,12 +229,8 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
   const face = orderFace({ orders: [{ ref: order.ref, placedAt: order.createdAt }], live: { [order.ref]: liveFrom(order, delay) }, t, locale });
 
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      contentContainerStyle={styles.scroll}
-      refreshControl={<RefreshControl refreshing={false} onRefresh={onRefresh} />}
-    >
+    <View style={styles.root}>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} refreshControl={refreshControl}>
       <View style={styles.column}>
         {cancelled ? (
           <View style={[styles.statusCard, styles.statusCancelled]}>
@@ -232,18 +243,61 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
           // the same card as on the phone's home screen (src/widgets), so the
           // tap that opened this lands on what it was looking at.
           <View style={styles.hero} testID="track-hero">
-            <View style={[row, styles.heroHead]}>
-              <Text style={[styles.heroSmall, styles.flexText, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('track.placedOn', { date: formatDate(order.createdAt, locale) })}</Text>
-              <Text style={[styles.heroSmall, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
+            <View style={styles.heroTop}>
+              <OrderScene status={order.status} pickup={pickup} />
             </View>
-            <View style={[row, styles.heroHead]}>
-              <View style={styles.flexText}>
-              <Text style={[styles.heroStatus, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(statusWord(order.status, order.deliveryMethod))}</Text>
-              {arrivalLine ? <Text style={[styles.heroLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{arrivalLine}</Text> : null}
+            <View style={styles.heroBody}>
+              <View style={[row, styles.heroHead]}>
+                <View style={styles.flexText}>
+                  <Text variant="hint" style={align} selectable>
+                    {t('orders.ref', { ref: order.ref })}
+                  </Text>
+                  <Text style={[styles.heroStatus, align, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(statusWord(order.status, order.deliveryMethod))}</Text>
+                  {arrivalLine ? <Text style={[styles.heroLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{arrivalLine}</Text> : null}
+                </View>
+                <DayLeaf top={face.leafTop} day={face.leafDay} foot={face.leafFoot} />
               </View>
-              <DayLeaf top={face.leafTop} day={face.leafDay} foot={face.leafFoot} />
+              <OrderRoad step={reached} steps={FLOW.length} icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
             </View>
-            <OrderRoad step={reached} steps={FLOW.length} icon={order.status === 'DELIVERED' ? 'check' : pickup ? 'package' : 'truck'} />
+            {/* Each step with its hour, for whoever wants the detail of it. */}
+            <View style={styles.stepsFold}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: steps }} aria-expanded={steps} onPress={() => setSteps((v) => !v)} style={({ pressed }) => [styles.stepsHead, row, pressed && styles.pressed]} testID="track-steps">
+                <View style={styles.flexText}>
+                  <Text style={[styles.stepsTitle, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{t('track.steps')}</Text>
+                  <Text variant="hint" style={align}>
+                    {lastAt ? formatDate(lastAt, locale, true) : t('track.placedOn', { date: formatDate(order.createdAt, locale) })}
+                  </Text>
+                </View>
+                <Chevron open={steps} />
+              </Pressable>
+              <Fold open={steps}>
+                <View style={styles.timeline} accessibilityRole="list">
+                  {FLOW.map((status, i) => {
+                    const done = i <= reached;
+                    const current = i === reached;
+                    const at = when(status);
+                    return (
+                      <View key={status} style={[styles.step, row, i === FLOW.length - 1 && styles.stepLast]} accessibilityLabel={`${t(statusWord(status, order.deliveryMethod))}${at ? `, ${formatDate(at, locale, true)}` : ''}`}>
+                        <View style={styles.rail}>
+                          <View style={[styles.node, done && styles.nodeDone, current && styles.nodeCurrent]}>{done && !current ? <Feather name="check" size={12} color={C.onInk} /> : null}</View>
+                          {i < FLOW.length - 1 ? <View style={[styles.link, i < reached && styles.linkDone]} /> : null}
+                        </View>
+                        <View style={[styles.stepText, i === FLOW.length - 1 && styles.stepTextLast]}>
+                          <Text variant={current ? 'rowTitle' : 'body'} tone={done ? C.text : C.textFaint} style={align}>
+                            {t(statusWord(status, order.deliveryMethod))}
+                          </Text>
+                          {at ? (
+                            <Text variant="hint" style={align}>
+                              {formatDate(at, locale, true)}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Fold>
+            </View>
           </View>
         )}
 
@@ -259,32 +313,6 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
                 {[settings.data.pickup.address, settings.data.pickup.hours].filter(Boolean).join(' · ')}
               </Text>
             </View>
-          </View>
-        ) : null}
-
-        {!cancelled ? (
-          <View style={styles.timeline} accessibilityRole="list">
-            {FLOW.map((status, i) => {
-              const done = i <= reached;
-              const current = i === reached;
-              const at = when(status);
-              return (
-                <View key={status} style={[styles.step, row, i === FLOW.length - 1 && styles.stepLast]} accessibilityLabel={`${t(statusWord(status, order.deliveryMethod))}${at ? `, ${formatDate(at, locale, true)}` : ''}`}>
-                  <View style={styles.rail}>
-                    <View style={[styles.node, done && styles.nodeDone, current && styles.nodeCurrent]}>
-                      {done && !current ? <Feather name="check" size={12} color={C.onInk} /> : null}
-                    </View>
-                    {i < FLOW.length - 1 ? <View style={[styles.link, i < reached && styles.linkDone]} /> : null}
-                  </View>
-                  <View style={[styles.stepText, i === FLOW.length - 1 && styles.stepTextLast]}>
-                    <Text variant={current ? 'rowTitle' : 'body'} tone={done ? C.text : C.textFaint}>
-                      {t(statusWord(status, order.deliveryMethod))}
-                    </Text>
-                    {at ? <Text variant="hint">{formatDate(at, locale, true)}</Text> : null}
-                  </View>
-                </View>
-              );
-            })}
           </View>
         ) : null}
 
@@ -307,34 +335,15 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
 
         {/* A question about this order: asked in the app, with the answers
             under it — the one way to reach the shop from here (the owner,
-            October 2026: the chat only, no WhatsApp or phone beside it); and,
-            while nothing has started, a way out. */}
+            October 2026: the chat only, no WhatsApp or phone beside it). */}
         <View style={styles.help} testID="order-questions">
-          <Text variant="rowTitle">{t('track.help')}</Text>
+          <Group>
+            <DetailRow icon="message-circle" title={t('track.askShop')} sub={t('track.help')} onPress={() => router.push({ pathname: '/demande', params: { order: order.ref } })} />
+          </Group>
           {order.questions?.map((q) => <QuestionThread key={q.id} q={q} />)}
-          <Button
-            label={t('track.askShop')}
-            icon="message-square"
-            variant={order.questions?.length ? 'secondary' : 'primary'}
-            onPress={() => router.push({ pathname: '/demande', params: { order: order.ref } })}
-          />
         </View>
-        {/* The way out, apart from the help and quieter than it: a red
-            full-width button right under "WhatsApp" was one slip from a
-            cancelled order. It still asks first (the sheet below). */}
-        {order.status === 'PENDING' ? (
-          <Pressable accessibilityRole="button" onPress={() => setConfirmCancel(true)} hitSlop={6} style={styles.cancelLink}>
-            <Feather name="x-circle" size={IconSize.small} color={C.danger} />
-            <Text variant="body" tone={C.danger} style={styles.cancelText}>
-              {t('track.cancel')}
-            </Text>
-          </Pressable>
-        ) : null}
-
-        <Text variant="sectionTitle" style={styles.sectionTitle}>
-          {t('track.items')}
-        </Text>
-        <View style={styles.items}>
+        <Text style={[styles.sectionTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('track.items')}</Text>
+        <Group inset={Spacing.three + ART + 12}>
           {order.items.map((item) => (
             <Pressable
               key={`${item.sku}-${item.name}`}
@@ -343,41 +352,35 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
               onPress={() => item.slug && router.push({ pathname: '/piece/[slug]', params: { slug: item.slug } })}
               style={({ pressed }) => [styles.item, row, pressed && styles.pressed]}
             >
-              <View style={styles.art}>
-                {item.familySlug ? <PartImage slug={item.familySlug} size={34} /> : <Feather name="package" size={IconSize.large} color={C.textMuted} />}
-              </View>
-              <View style={styles.stepText}>
-                <Text variant="body" tone={C.text} numberOfLines={3}>
+              <View style={styles.art}>{item.familySlug ? <PartImage slug={item.familySlug} size={42} /> : <Feather name="package" size={IconSize.large} color={C.textMuted} />}</View>
+              <View style={styles.flexText}>
+                <Text numberOfLines={3} style={[styles.part, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>
                   {`${item.qty} × ${item.name}`}
                 </Text>
-                <Text variant="hint">
+                <Text variant="hint" style={align}>
                   {item.slug ? item.sku : `${item.sku} · ${t('track.noLongerSold')}`}
                 </Text>
               </View>
-              <Text variant="body">{formatDT(item.lineTotal)}</Text>
+              <Text style={[styles.sum, { fontFamily: familyFor('bodyMedium', rtl) }]}>{formatDT(item.lineTotal)}</Text>
             </Pressable>
           ))}
-        </View>
+        </Group>
 
-        <Text variant="sectionTitle" style={styles.sectionTitle}>
-          {t('track.delivery')}
-        </Text>
-        <View style={styles.card}>
-          <Text variant="body" tone={C.text}>
-            {t(order.deliveryMethod === 'PICKUP' ? 'checkout.pickup' : 'checkout.home')}
-          </Text>
-          <Text variant="body">{order.customerName}</Text>
-          <Text variant="body">{order.phone}</Text>
-          {order.address ? <Text variant="body">{`${order.address}, ${order.governorate}`}</Text> : null}
-          {order.landmark ? <Text variant="hint">{t('staff.order.landmark', { text: order.landmark })}</Text> : null}
-          {order.pin ? <Text variant="hint">{t('addr.pinSet')}</Text> : null}
-          {order.vehicleLabel ? <Text variant="hint">{t('checkout.forVehicle', { vehicle: order.vehicleLabel })}</Text> : null}
-          <Text variant="hint">{t('checkout.cod')}</Text>
-        </View>
+        <Text style={[styles.sectionTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('track.delivery')}</Text>
+        <Group>
+          {[
+            order.deliveryMethod === 'PICKUP' || !order.address ? (
+              <DetailRow key="how" icon={order.deliveryMethod === 'PICKUP' ? 'home' : 'truck'} title={t(order.deliveryMethod === 'PICKUP' ? 'checkout.pickup' : 'checkout.home')} />
+            ) : (
+              <DetailRow key="where" lead={<MapPin size={26} shadow={false} />} title={`${order.address}, ${order.governorate}`} sub={[order.landmark ? t('staff.order.landmark', { text: order.landmark }) : null, order.pin ? t('addr.pinSet') : null].filter(Boolean).join(' · ') || null} />
+            ),
+            <DetailRow key="who" icon="user" title={order.customerName} sub={ltr(phoneText(order.phone))} />,
+            ...(order.vehicleLabel ? [<DetailRow key="car" lead={<NavCar size={20} color={C.text} />} title={order.vehicleLabel} />] : []),
+            <DetailRow key="pay" lead={<AccountIcon name="cash" size={IconSize.large} color={C.text} weight={2} />} title={t('checkout.cod')} />,
+          ]}
+        </Group>
 
-        <Text variant="sectionTitle" style={styles.sectionTitle}>
-          {t('track.amount')}
-        </Text>
+        <Text style={[styles.sectionTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('track.amount')}</Text>
         <OrderSummary
           subtotal={order.subtotal}
           discount={order.discount ?? 0}
@@ -388,6 +391,18 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
           deliveryLabel={t(order.deliveryMethod === 'PICKUP' ? 'checkout.pickup' : 'cart.delivery')}
         />
 
+        {/* The way out, last and quiet: a red full-width button beside the
+            others was one slip from a cancelled order. It still asks first
+            (the sheet below). */}
+        {order.status === 'PENDING' ? (
+          <Pressable accessibilityRole="button" onPress={() => setConfirmCancel(true)} hitSlop={6} style={styles.cancelLink}>
+            <Feather name="x-circle" size={IconSize.small} color={C.danger} />
+            <Text variant="body" tone={C.danger} style={styles.cancelText}>
+              {t('track.cancel')}
+            </Text>
+          </Pressable>
+        ) : null}
+
       </View>
 
       <BottomSheet visible={confirmCancel} onClose={() => setConfirmCancel(false)} title={t('track.cancelTitle')}>
@@ -397,20 +412,26 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
           <Button label={t('track.cancelKeep')} variant="secondary" onPress={() => setConfirmCancel(false)} />
         </View>
       </BottomSheet>
-    </ScrollView>
+      </Animated.ScrollView>
+      {gauge}
+    </View>
   );
 }
 
 const NODE = 22;
+const ART = 52;
 
 const useStyles = themed(({ C, Elevation }) => ({
   ready: { alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.successSurface, borderWidth: Border.thin, borderColor: C.successBorder },
   cancelLink: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: Spacing.one, minHeight: Tap.min, paddingHorizontal: Spacing.three, marginTop: Spacing.four },
   cancelText: { textDecorationLine: 'underline' },
   scroll: { paddingBottom: Spacing.six },
-  hero: { gap: Spacing.three, padding: 20, borderRadius: Radius.sheet, backgroundColor: C.card, ...Elevation.resting },
+  hero: { borderRadius: Radius.sheet, backgroundColor: C.card, ...Elevation.resting },
+  heroTop: { borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, overflow: 'hidden' },
+  heroWaiting: { height: 142, ...studio(C) },
+  waitingWords: { gap: 2 },
+  heroBody: { gap: Spacing.three, paddingHorizontal: 20, paddingTop: Spacing.three, paddingBottom: Spacing.three },
   heroHead: { alignItems: 'center', gap: Spacing.two },
-  heroSmall: { fontSize: 12, lineHeight: 17, color: C.textMuted },
   heroStatus: { fontSize: 30, lineHeight: 37, letterSpacing: -0.6, color: C.text },
   heroLine: { fontSize: 15, lineHeight: 21, color: C.textMuted },
   late: {
@@ -451,13 +472,10 @@ const useStyles = themed(({ C, Elevation }) => ({
   statusCancelled: {
     backgroundColor: C.dangerSurface,
   },
-  timeline: {
-    marginTop: Spacing.one,
-    padding: 20,
-    borderRadius: Radius.sheet,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
+  stepsFold: { borderTopWidth: Border.hairline, borderTopColor: C.border },
+  stepsHead: { alignItems: 'center', gap: Spacing.two, minHeight: 62, paddingHorizontal: 20, borderBottomLeftRadius: Radius.sheet, borderBottomRightRadius: Radius.sheet },
+  stepsTitle: { fontSize: 15, lineHeight: 21, color: C.text },
+  timeline: { paddingHorizontal: 20, paddingTop: Spacing.one, paddingBottom: 20 },
   step: {
     gap: Spacing.three,
     minHeight: 56,
@@ -500,31 +518,11 @@ const useStyles = themed(({ C, Elevation }) => ({
   // The last step has no link below it to make room for.
   stepLast: { minHeight: 0 },
   stepTextLast: { paddingBottom: 0 },
-  sectionTitle: {
-    paddingTop: Spacing.three,
-  },
-  items: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  item: {
-    alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: Tap.primary,
-    paddingVertical: Spacing.one,
-    borderRadius: Radius.tile,
-  },
-  pressed: { backgroundColor: C.surface },
-  art: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.tile,
-    backgroundColor: C.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    gap: 2,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
+  sectionTitle: { fontSize: 18, lineHeight: 24, color: C.text, paddingTop: Spacing.three, paddingBottom: Spacing.one },
+  root: { flex: 1, backgroundColor: C.background },
+  item: { alignItems: 'center', gap: 12, minHeight: Tap.primary, paddingHorizontal: Spacing.three, paddingVertical: 12 },
+  pressed: { backgroundColor: C.surfacePressed },
+  art: { width: ART, height: ART, borderRadius: 16, alignItems: 'center', justifyContent: 'center', ...studio(C) },
+  part: { fontSize: 15, lineHeight: 20, color: C.text },
+  sum: { fontSize: 15, lineHeight: 20, color: C.text },
 }));

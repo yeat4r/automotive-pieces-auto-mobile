@@ -14,11 +14,12 @@ import { Loading } from '@/components/ui/states';
 import { BAR_CORNER, StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { Ticket, TicketField } from '@/components/ui/ticket';
-import { Brand, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { ShopFront, Van } from '@/illustrations/delivery-art';
 import { estimateDays, estimateHours } from '@/lib/estimate-text';
 import { formatDate, formatDT, ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
@@ -136,9 +137,7 @@ function Body({ order, refNumber }: { order: Order | null; refNumber?: string })
             {/* What the customer wants to know first, in a tile of its own: the day, the courier's hours, the place. */}
             {order ? (
               <View style={[row, styles.arrival]} testID="done-eta">
-                <View style={styles.arrivalIcon}>
-                  <Feather name={delivery ? 'truck' : 'home'} size={19} color={C.onAccent} />
-                </View>
+                {delivery ? <Van width={62} /> : <ShopFront width={54} />}
                 <View style={styles.flex}>
                   {days ? (
                     <Text variant="hint" style={start}>
@@ -203,7 +202,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   centred: { textAlign: 'center' },
   fields: { gap: Spacing.three },
   arrival: { alignItems: 'center', gap: Spacing.three - 2, padding: 14, borderRadius: Radius.tile, backgroundColor: C.surface },
-  arrivalIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: Brand.gold500 },
   arrivalDay: { fontSize: 16, lineHeight: 22, color: C.text },
   next: { padding: 20, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
   nextTitle: { fontSize: 17, lineHeight: 23, color: C.text, marginBottom: Spacing.three },
