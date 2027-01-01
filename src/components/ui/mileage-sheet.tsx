@@ -1,21 +1,34 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
+import { useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Spacing } from '@/constants/theme';
+import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
-
 import { formatDate, ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
+import { Spring } from '@/lib/motion';
 import { track } from '@/services/analytics';
 import { useVehicleCare } from '@/store/vehicle-care';
 import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
-import { FormField } from './form-field';
+import { MOST_KM, Odometer, WHEELS } from './odometer';
+import { Ruler } from './ruler';
+import { Text } from './text';
+import { TextLink } from './text-link';
+
+/** One mark of the rule, in kilometres. */
+const MARK_KM = 100;
+const spaced = (n: number) => ltr(`${new Intl.NumberFormat('fr-FR').format(n)} km`);
 
 /**
- * Today's mileage, in one field. The oil's dial counts from it, and it is
- * the only one of the owner's numbers that changes every week: it does not
- * take the whole form to say it.
+ * Today's mileage, on the car's own counter. The oil's dial counts from it,
+ * and it is the only one of the owner's numbers that changes every week: it
+ * does not take the whole form to say it.
+ *
+ * With a last reading to start from, the new one is a little further on, and
+ * a rule is pulled to it; the first time there is nothing to pull from, and
+ * it is typed. It can always be typed: the counter is the field.
  */
 export function MileageSheet({ engineId, visible, onClose }: { engineId: string; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
@@ -27,13 +40,24 @@ export function MileageSheet({ engineId, visible, onClose }: { engineId: string;
 }
 
 function Ask({ engineId, onClose }: { engineId: string; onClose: () => void }) {
+  const { C } = useTheme();
+  const styles = useStyles();
   const { t, locale } = useI18n();
   const care = useVehicleCare((s) => s.byEngine[engineId]);
   const save = useVehicleCare((s) => s.set);
+  const last = care?.mileageKm ?? null;
+  const [km, setKm] = useState(last ?? 0);
   const [text, setText] = useState('');
-  const km = Number(text.replace(/\D/g, ''));
-  const last = care?.mileageKm;
-  const known = last != null ? t('car.lastReading', { km: ltr(`${new Intl.NumberFormat('fr-FR').format(last)} km`), date: care?.mileageAt ? formatDate(care.mileageAt, locale) : '' }).replace(/[ ,،]+$/, '') : null;
+  const [typing, setTyping] = useState(false);
+  const field = useRef<TextInputInstance>(null);
+  const shown = useSharedValue(last ?? 0);
+
+  const type = (v: string) => {
+    const next = v.replace(/\D/g, '').slice(-WHEELS);
+    setText(next);
+    setKm(Number(next));
+    shown.set(withSpring(Number(next), Spring.snappy));
+  };
   const done = () => {
     if (!km) return;
     save(engineId, { mileageKm: km, mileageAt: new Date().toISOString() });
@@ -41,23 +65,74 @@ function Ask({ engineId, onClose }: { engineId: string; onClose: () => void }) {
     feel.done();
     onClose();
   };
+  const date = care?.mileageAt ? formatDate(care.mileageAt, locale) : '';
+  const since = last === null ? 0 : km - last;
+  // Allowed all the same when it is less: the last one may have been the mistake.
+  const less = last !== null && since < 0 && (!typing || text.length >= String(last).length);
+  const said = last === null ? t('car.mileageNow') : less ? t('car.lessThanLast') : since > 0 ? t('car.kmSince', { km: spaced(since), date }) : t('car.lastReading', { km: spaced(last), date }).replace(/[ ,،]+$/, '');
   return (
-    <View style={{ paddingTop: Spacing.two, gap: Spacing.three }}>
-      <FormField
-        label={t('car.mileageNow')}
-        value={text}
-        onChangeText={setText}
-        keyboardType="number-pad"
-        maxLength={7}
-        ltr
-        autoFocus
-        placeholder={last != null ? String(last) : '120000'}
-        // Allowed all the same: the last one may have been the mistake.
-        hint={last != null && km > 0 && text.length >= String(last).length && km < last ? t('car.lessThanLast') : known}
-        returnKeyType="done"
-        onSubmitEditing={done}
-      />
-      <Button label={t('car.save')} onPress={done} disabled={!km} />
+    <View style={styles.root}>
+      <View style={styles.counter}>
+        <Pressable onPress={() => field.current?.focus()} accessible={false} style={styles.face}>
+          <Odometer km={shown} />
+          <TextInput
+            ref={field}
+            accessibilityLabel={t('car.mileageNow')}
+            value={typing ? text : km ? String(km) : ''}
+            onChangeText={type}
+            onFocus={() => {
+              setTyping(true);
+              // Typed afresh, as it is read off the dashboard.
+              setText('');
+            }}
+            onBlur={() => setTyping(false)}
+            keyboardType="number-pad"
+            autoFocus={last === null}
+            caretHidden
+            selectionColor="transparent"
+            returnKeyType="done"
+            onSubmitEditing={done}
+            style={styles.input}
+            testID="mileage-field"
+          />
+        </Pressable>
+        <Text variant="hint" tone={less ? C.cautionText : C.textMuted} style={styles.said} accessibilityLiveRegion="polite">
+          {said}
+        </Text>
+      </View>
+      {last !== null ? (
+        <View>
+          <Ruler
+            value={shown}
+            step={MARK_KM}
+            most={MOST_KM}
+            from={last}
+            onMove={(n) => {
+              field.current?.blur();
+              setKm(n);
+            }}
+          />
+          <TextLink label={t('car.mileageType')} onPress={() => field.current?.focus()} style={styles.type} />
+        </View>
+      ) : null}
+      <Button label={t('car.save')} onPress={done} disabled={!km || km === last} />
     </View>
   );
 }
+
+const useStyles = themed(() => ({
+  root: { paddingTop: Spacing.three, gap: Spacing.three },
+  counter: { alignItems: 'center', gap: 12 },
+  face: { borderRadius: 12 },
+  said: { textAlign: 'center', fontSize: 13, lineHeight: 18 },
+  type: { alignSelf: 'center' },
+  // Over the counter: there for the phone and for a finger, and not for the eye.
+  input: {
+    ...StyleSheet.absoluteFill,
+    color: 'transparent',
+    backgroundColor: 'transparent',
+    fontSize: Platform.OS === 'web' ? 16 : 2,
+    textAlign: 'right',
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', caretColor: 'transparent' } as object) : {}),
+  },
+}));
