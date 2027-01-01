@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { engineDetail, vehiclesApi, type Engine } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
+import { MakeLogo } from '@/components/ui/make-logo';
 import { Text } from '@/components/ui/text';
 import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -73,14 +74,14 @@ export default function EnginesScreen() {
       engines.filter((engine) => !fuel || engine.fuel === fuel).map((engine) => ({
         key: engine.id,
         title: engine.name,
-        subtitle: engineDetail(engine),
+        detail: engineDetail(engine),
         // A tile that is already in the garage says so instead of repeating
         // the part count — "déjà dans votre garage" is the more useful fact
         // at the moment of choosing, and the count is on the row behind it.
         note: isSaved(engine.id)
           ? t('picker.alreadySaved')
           : engine.partCount > 0
-            ? t('picker.partCount', { n: engine.partCount })
+            ? t('catalog.partCount', { n: engine.partCount })
             : null,
         marked: isSaved(engine.id),
         haystack: [engine.name, engine.fuel, engine.engineCode].filter(Boolean).join(' '),
@@ -94,6 +95,8 @@ export default function EnginesScreen() {
   );
 
   const car = [makeName, modelName].filter(Boolean).join(' ');
+  const title = modelName || t('picker.stepEngine');
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/garage/ajouter'));
 
   const trail: TrailStep[] = [
     // Two taps back, not one. `router.back()` twice would animate through
@@ -103,16 +106,18 @@ export default function EnginesScreen() {
       state: 'done',
       onPress: () => router.dismissTo('/garage/ajouter'),
     },
-    { label: modelName || t('picker.stepModel'), state: 'done', onPress: () => router.back() },
+    { label: modelName || t('picker.stepModel'), state: 'done', onPress: back },
     { label: t('picker.stepEngine'), state: 'current' },
   ];
 
   return (
     <>
-      <Stack.Screen options={{ title: modelName || t('picker.stepEngine') }} />
+      <Stack.Screen options={{ headerShown: false, title }} />
       <PickerScreen
         trail={trail}
         heading={t('picker.chooseEngine')}
+        stage={{ title, mark: (size) => <MakeLogo name={makeName || make} slug={make} size={size} />, onBack: back }}
+        car={car}
         // A grid, not a list. This is the last choice and the one the whole
         // app hangs off; there are rarely more than four, and they are
         // compared side by side rather than scanned down a column.
@@ -121,7 +126,6 @@ export default function EnginesScreen() {
         toItems={toItems}
         emptyTitle={t('picker.noEngines')}
         emptyBody={t('picker.missingData')}
-        footer={t('picker.missingData')}
         header={<EngineHelp fuels={fuels} fuel={fuel} onFuel={setFuel} car={car} />}
       />
     </>

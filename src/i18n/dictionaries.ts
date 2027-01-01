@@ -142,7 +142,6 @@ const base = {
     'picker.since': 'depuis',
     'picker.engineCount': '{n} motorisation(s)',
     'picker.modelCount': '{n} modèle(s)',
-    'picker.partCount': '{n} pièce(s) référencée(s)',
     'picker.noPartsYet': 'Aucune pièce encore référencée pour cette voiture',
     'picker.alreadySaved': 'Déjà dans votre garage',
 
@@ -287,7 +286,6 @@ const base = {
     'picker.since': 'since',
     'picker.engineCount': '{n} engine(s)',
     'picker.modelCount': '{n} model(s)',
-    'picker.partCount': '{n} part(s) listed',
     'picker.noPartsYet': 'No parts listed for this car yet',
     'picker.alreadySaved': 'Already in your garage',
 
@@ -430,7 +428,6 @@ const base = {
     'picker.since': 'منذ',
     'picker.engineCount': '{n:one=محرّك واحد;two=محرّكان;few=# محرّكات;many=# محرّكًا;other=# محرّك}',
     'picker.modelCount': '{n:one=طراز واحد;two=طرازان;few=# طرازات;many=# طرازًا;other=# طراز}',
-    'picker.partCount': '{n:one=قطعة واحدة;two=قطعتان;few=# قطع;many=# قطعة;other=# قطعة} مُدرجة',
     'picker.noPartsYet': 'لا قطع مُدرجة لهذه السيارة بعد',
     'picker.alreadySaved': 'موجودة في مرآبك',
 

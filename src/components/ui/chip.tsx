@@ -89,7 +89,7 @@ const useStyles = themed(({ C }) => ({
   trail: { gap: 6, paddingTop: Spacing.one },
   step: { flex: 1, minHeight: Tap.min, gap: 6, paddingTop: Spacing.two },
   pressed: { opacity: 0.6 },
-  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: C.border },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: C.buttonPressed },
   fill: { height: 4, borderRadius: 2, backgroundColor: C.accent },
   words: { alignItems: 'center', gap: 4 },
   label: { flexShrink: 1, fontSize: 13, lineHeight: 18 },

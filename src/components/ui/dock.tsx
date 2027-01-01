@@ -44,7 +44,9 @@ export function Dock({ y, at, onDocked, children }: { y: SharedValue<number>; at
     },
   );
 
-  const drop = useAnimatedStyle(() => ({ opacity: down.get(), transform: [{ translateY: (down.get() - 1) * 18 }] }));
+  // Down from the edge, and whole all the way: faded in where it stands, its words lay over the page's for a third of a second, and its glass is no glass until it is opaque.
+  const tall = insets.top + DOCK;
+  const drop = useAnimatedStyle(() => ({ transform: [{ translateY: (down.get() - 1) * tall }] }));
   if (!mounted) return null;
   return (
     <Animated.View style={[styles.dock, { paddingTop: insets.top + Spacing.two }, drop]} testID="dock">

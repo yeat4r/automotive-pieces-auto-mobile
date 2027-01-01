@@ -42,7 +42,7 @@ const VIN_SHAPE = /^[A-HJ-NPR-Z0-9]{17}$/;
 export default function VinScreen() {
   const { C } = useTheme();
   const styles = useStyles();
-  const { t, rtl } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const [vin, setVin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -158,16 +158,6 @@ export default function VinScreen() {
           ) : (
             <Button label={t('vin.submit')} onPress={identify} loading={busy} disabled={!valid} />
           )}
-
-          {/* The reference's reassurance, under the button rather than above
-              the field: the field is what the customer came to fill in. */}
-          <View style={[styles.info, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            <Feather name="info" size={18} color={C.text} />
-            <View style={styles.infoText}>
-              <Text variant="rowTitle">{t('vin.lead')}</Text>
-              <Text variant="hint">{t('vin.lead2')}</Text>
-            </View>
-          </View>
 
           <Text variant="hint">{t('vin.scope')}</Text>
         </View>
@@ -315,7 +305,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   success: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.successSurface },
   successHead: { alignItems: 'flex-start', gap: Spacing.three },
   successTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
-  info: { gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, alignItems: 'flex-start', ...Elevation.resting },
   infoText: { flex: 1, gap: 2 },
   scroll: { paddingBottom: Spacing.six },
   column: {
@@ -332,7 +321,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     backgroundColor: C.card,
     ...Elevation.resting,
   },
-  lead: { gap: Spacing.one },
   vinInput: {
     letterSpacing: 2,
     fontSize: 18,

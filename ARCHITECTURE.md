@@ -2887,6 +2887,25 @@ artist puts round every drawing are found in it by their shape and colour
 (`lib/crosses`) and twinkle four times as it is met: nothing moves for ever on
 a page being read.
 
+### Choosing the car (Family 1311037474, GO Club 1644300685)
+
+The first thing a new customer does. What has been chosen stays in sight: the
+model's and the engine's pages open on the head every page has
+(`ui/stage-head` `small`), with the make's own badge — the one that was
+tapped, which on an iPhone grows into the page — what is asked, and the three
+steps at its foot. The list is one card (`ui/list-row`), and it is all one
+scroll. "Votre voiture n'est pas dans la liste ? Écrivez-nous" used to have
+nowhere to write: it opens the message to the shop with the car begun in it
+(`/demande?text=`), and without the one in the garage.
+
+The car then **comes into its place**: the garage waits for the picker to
+leave, its card rises and the badge is greeted (`ui/arriving`,
+`store/car-moment`), for a new car only.
+
+The bar that comes down over a scrolled page (`ui/dock`) slides from the edge,
+whole. Faded in where it stood, its words lay over the page's for a third of a
+second, and its glass was none until it was opaque.
+
 ### Pages brought up to the rest
 
 "Pièces compatibles" has the family page's head, chips and tiles, and says

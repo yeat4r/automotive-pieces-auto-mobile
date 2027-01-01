@@ -126,3 +126,18 @@ test('back from the search, the box is where it was', async () => {
   expect(screen.queryByTestId('search-field')).toBeNull();
   nothingWrong();
 });
+
+test('three taps put a car in the garage', async () => {
+  await open('/garage/ajouter', { car: false });
+  await tap(/^BMW/, { which: 0 });
+  expect(words()).toContain('Choisissez le modèle');
+  await tap(/^Série 1/);
+  expect(words()).toContain('Choisissez la motorisation');
+  await tap(/^116i/);
+  await settle(900);
+  const garage = JSON.parse(await AsyncStorage.getItem('apa-vehicle')).state;
+  expect(garage.active.engineId).toBe(who.car.engineId);
+  expect(garage.vehicles).toHaveLength(1);
+  expect(words()).toContain('BMW Série 1 (E87) enregistrée');
+  nothingWrong();
+});

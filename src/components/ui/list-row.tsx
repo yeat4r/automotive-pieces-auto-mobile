@@ -1,122 +1,96 @@
 import { Feather } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { View } from 'react-native';
 
-import { Radius, Spacing, Tap } from '@/constants/theme';
+import { Border, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { PressScale } from './press-scale';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
+
+/** The mark's side, and where the words start after it. */
+export const ROW_MARK = 40;
+const PAD = Spacing.three;
 
 /**
- * One tappable row, as a card.
+ * One choice of a list: what it is, what the shop knows about it on the line
+ * under it, and the way in.
  *
- * The garage's first two steps are screens of these, so the details matter.
+ * The rows of a list share one card, as those of a search do: `first` and
+ * `last` round its ends. Forty makes as forty cards was forty edges to read
+ * past.
  *
- * It is a card rather than a hairline-separated row because a list of ten
- * makes separated by 1px lines reads as a settings screen, and this is the
- * shop's front door. Cards with air between them also give the count on the
- * right somewhere to sit without colliding with the name.
+ * `detail` is `string | null`, and a null renders nothing: a row about a
+ * model with no recorded years shows the model and stops. No placeholder, no
+ * "—", no "année inconnue".
  *
- * The whole card is the touch target, 64pt tall against the 44 minimum —
- * this is scrolled with a thumb by somebody holding a gearbox part in the
- * other hand.
- *
- * `subtitle` and `note` are `string | null`, not `string | undefined`, and a
- * null renders nothing. That is the shop's rule in the type system: a row
- * about a model with no recorded years shows the model and stops. No
- * placeholder, no "—", no "année inconnue".
- *
- * The chevron flips under RTL, and so does the row — a right-to-left list
- * with the chevron still on the right points back the way the customer came.
+ * With `href` it is a link, and on an iPhone its mark grows into the page
+ * (ui/zoom). The whole row is the touch target, 60pt tall against the 44
+ * minimum — this is scrolled with a thumb by somebody holding a gearbox part
+ * in the other hand.
  */
 export function ListRow({
   title,
-  subtitle = null,
-  note = null,
-  onPress,
-  selected = false,
+  detail = null,
   leading = null,
+  first = false,
+  last = false,
+  href,
+  onPress,
 }: {
-  /** A mark before the title — a make's logo in the picker. */
-  leading?: React.ReactNode;
   title: string;
-  subtitle?: string | null;
-  note?: string | null;
-  onPress: () => void;
-  /** Marks the row the app currently answers for. Not a hover state. */
-  selected?: boolean;
+  detail?: string | null;
+  /** A mark before the title — a make's logo in the picker. */
+  leading?: React.ReactElement | null;
+  first?: boolean;
+  last?: boolean;
+  href?: Href;
+  onPress?: () => void;
 }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
-
-  return (
-    <Pressable
+  const inset = PAD + (leading ? ROW_MARK + Spacing.three : 0);
+  const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  const row = (
+    <PressScale
       accessibilityRole="button"
-      accessibilityLabel={[title, subtitle, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, detail].filter(Boolean).join(', ')}
       onPress={onPress}
-      android_ripple={{ color: C.ripple, foreground: true }}
-      style={({ pressed }) => [
-        styles.row,
-        { flexDirection: rtl ? 'row-reverse' : 'row' },
-        selected && styles.selected,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }, first && styles.first, last && styles.last]}
+      pressedStyle={styles.pressed}
+      scaleTo={0.985}
     >
-      {leading}
+      {leading ? href ? <ZoomFrom style={styles.mark}>{leading}</ZoomFrom> : leading : null}
       <View style={styles.text}>
-        <Text variant="rowTitle">{title}</Text>
-        {subtitle ? <Text variant="hint">{subtitle}</Text> : null}
-      </View>
-
-      {/* The count is a quiet pill, not a sentence in grey. It is a fact
-          about the catalogue and it should read as a tag, not as a caption
-          competing with the model's years on the line above. */}
-      {note ? (
-        <View style={styles.noteChip}>
-          <Text variant="hint" tone={C.textMuted} numberOfLines={1}>
-            {note}
+        <Text variant="rowTitle" style={align}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text variant="hint" style={align}>
+            {detail}
           </Text>
-        </View>
-      ) : null}
-
-      <Feather
-        name={rtl ? 'chevron-left' : 'chevron-right'}
-        size={20}
-        color={C.textFaint}
-      />
-    </Pressable>
+        ) : null}
+      </View>
+      <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.textFaint} />
+    </PressScale>
+  );
+  return (
+    <View style={[styles.wrap, first && styles.first, last && styles.last]}>
+      {first ? null : <View style={[styles.rule, rtl ? { marginRight: inset } : { marginLeft: inset }]} />}
+      {href ? <ZoomLink href={href}>{row}</ZoomLink> : row}
+    </View>
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
-  row: {
-    minHeight: 64,
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Radius.card,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
-  text: {
-    flex: 1,
-    gap: 1,
-  },
-  noteChip: {
-    flexShrink: 0,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-    borderRadius: Radius.chip,
-    backgroundColor: C.surface,
-  },
-  selected: {
-    borderWidth: 1.5,
-    borderColor: C.accent,
-  },
-  pressed: {
-    backgroundColor: C.surfacePressed,
-  },
+const useStyles = themed(({ C }) => ({
+  wrap: { backgroundColor: C.card },
+  first: { borderTopLeftRadius: Radius.card, borderTopRightRadius: Radius.card },
+  last: { borderBottomLeftRadius: Radius.card, borderBottomRightRadius: Radius.card },
+  rule: { height: Border.hairline, backgroundColor: C.border },
+  row: { minHeight: 60, alignItems: 'center', gap: Spacing.three, paddingHorizontal: PAD, paddingVertical: Spacing.two },
+  mark: { width: ROW_MARK, height: ROW_MARK, borderRadius: ROW_MARK / 2 },
+  text: { flex: 1, minWidth: 0, gap: 1 },
+  pressed: { backgroundColor: C.surface },
 }));
-
-export const ROW_MIN_HEIGHT = Math.max(64, Tap.min);

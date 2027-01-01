@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -15,9 +15,11 @@ import { PressScale } from './press-scale';
 import { Rail } from './rail';
 import { Skeleton } from './skeleton';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /** How many makes the home rail carries; "Voir tout" opens every one. */
 const SIZE = 14;
+const BADGE = 64;
 
 /**
  * "Marques automobiles" — a rail of car makes on Home (the owner, October
@@ -52,8 +54,7 @@ export function MakeRail() {
 
   if (makes.status === 'failed' || (makes.status === 'loaded' && top.length === 0)) return null;
 
-  const open = (m: Make) =>
-    router.push({ pathname: '/garage/ajouter/[make]', params: { make: m.slug, makeName: m.name, makeId: m.id } });
+  const models = (m: Make): Href => ({ pathname: '/garage/ajouter/[make]', params: { make: m.slug, makeName: m.name, makeId: m.id } });
 
   return (
     <View style={styles.wrap} testID="make-rail">
@@ -76,19 +77,16 @@ export function MakeRail() {
               </View>
             ))
           : top.map((m) => (
-              <PressScale
-                key={m.id}
-                accessibilityRole="button"
-                accessibilityLabel={m.name}
-                onPress={() => open(m)}
-                style={[styles.badge, { width: Math.round(80 * k) }]}
-                scaleTo={0.94}
-              >
-                <MakeLogo name={m.name} slug={m.slug} size={64} />
-                <Text variant="hint" tone={C.text} grow={k} numberOfLines={1} style={[styles.name, fitWord(m.name, 80)]}>
-                  {m.name}
-                </Text>
-              </PressScale>
+              <ZoomLink key={m.id} href={models(m)}>
+                <PressScale accessibilityRole="button" accessibilityLabel={m.name} style={[styles.badge, { width: Math.round(80 * k) }]} scaleTo={0.94}>
+                  <ZoomFrom style={styles.mark}>
+                    <MakeLogo name={m.name} slug={m.slug} size={BADGE} />
+                  </ZoomFrom>
+                  <Text variant="hint" tone={C.text} grow={k} numberOfLines={1} style={[styles.name, fitWord(m.name, 80)]}>
+                    {m.name}
+                  </Text>
+                </PressScale>
+              </ZoomLink>
             ))}
       </Rail>
     </View>
@@ -103,6 +101,7 @@ const useStyles = themed(({ C }) => ({
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
   rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 8, paddingTop: Spacing.two, paddingBottom: Spacing.two },
   badge: { width: 80, alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.tile },
-  skeleton: { width: 64, height: 64, borderRadius: 32 },
+  mark: { width: BADGE, height: BADGE, borderRadius: BADGE / 2 },
+  skeleton: { width: BADGE, height: BADGE, borderRadius: BADGE / 2 },
   name: { textAlign: 'center' },
 }));

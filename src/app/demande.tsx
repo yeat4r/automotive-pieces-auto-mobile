@@ -79,11 +79,14 @@ export default function AskScreen() {
   const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
-  const params = useLocalSearchParams<{ sku?: string; name?: string; family?: string; image?: string; order?: string; photo?: string; q?: string }>();
+  const params = useLocalSearchParams<{ sku?: string; name?: string; family?: string; image?: string; order?: string; photo?: string; q?: string; text?: string }>();
   const sku = params.sku?.trim() || undefined;
   const orderRef = params.order?.trim().toUpperCase() || undefined;
   const photoFirst = params.photo === '1';
-  const active = useGarage((s) => s.active);
+  // About a car that is not in the list: the one in the garage has nothing to do with it.
+  const other = Boolean(params.text);
+  const driven = useGarage((s) => s.active);
+  const active = other ? null : driven;
   const vehicles = useGarage((s) => s.vehicles);
   const order = useOrders((s) => (orderRef ? s.orders.find((o) => o.ref === orderRef) : undefined));
   const account = useAccount((s) => (s.status === 'signedIn' ? s.account : null));
@@ -93,8 +96,8 @@ export default function AskScreen() {
   const whatsapp = orderRef ? null : (contact?.whatsapp ?? null);
   const hours = contact?.hours ? hoursIn(contact.hours, locale) : null;
 
-  // From a search that found nothing: the words they typed, already written.
-  const [body, setBody] = useState(() => (params.q?.trim() ? t('search.lookingFor', { q: params.q.trim().slice(0, 80) }) : ''));
+  // From a search that found nothing: the words they typed, already written. From elsewhere, the message as it was begun there.
+  const [body, setBody] = useState(() => (params.text ? params.text.slice(0, 300) : params.q?.trim() ? t('search.lookingFor', { q: params.q.trim().slice(0, 80) }) : ''));
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [name, setName] = useState(account?.name ?? saved.customerName);
   const [phone, setPhone] = useState(account?.phone ?? saved.phone);
@@ -261,7 +264,7 @@ export default function AskScreen() {
             onPhoto={(from) => void add(from)}
             onRemove={(i) => setPhotos((all) => all.filter((_, j) => j !== i))}
             photoFirst={photoFirst}
-            car={active ? { make: active.makeName, slug: active.makeSlug, name: shortCarName(active, vehicles) } : null}
+            car={other ? undefined : active ? { make: active.makeName, slug: active.makeSlug, name: shortCarName(active, vehicles) } : null}
             onCar={() => router.push('/garage/ajouter')}
             wrong={touched && nothing}
           />

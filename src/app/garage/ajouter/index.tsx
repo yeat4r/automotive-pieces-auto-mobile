@@ -1,6 +1,6 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { vehiclesApi, type Make } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
@@ -11,15 +11,22 @@ import { familyFor, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { CarteGrise } from '@/illustrations/carte-grise';
+import { ROW_MARK } from '@/components/ui/list-row';
 import { MakeLogo } from '@/components/ui/make-logo';
+import { PressScale } from '@/components/ui/press-scale';
 import { SpotlightCard } from '@/components/ui/spotlight-card';
 import { VehicleCard } from '@/components/ui/vehicle-card';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
 import { Rail } from '@/components/ui/rail';
+import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 
 /** How many makes get a badge on the rail above the full list. */
 const RAIL_SIZE = 8;
+const BADGE = 60;
+
+/** A make's own step: its models. */
+const modelsOf = (make: Make): Href => ({ pathname: '/garage/ajouter/[make]', params: { make: make.slug, makeName: make.name, makeId: make.id } });
 
 /**
  * Step 1 — the make.
@@ -51,33 +58,22 @@ const RAIL_SIZE = 8;
  *   for a make nobody has a mark for.
  */
 export default function MakesScreen() {
-  const router = useRouter();
   const { t } = useI18n();
 
   const load = useCallback((signal: AbortSignal) => vehiclesApi.makes(signal), []);
   const resource = useResource(load);
-
-  const open = useCallback(
-    (make: Make) =>
-      router.push({
-        pathname: '/garage/ajouter/[make]',
-        params: { make: make.slug, makeName: make.name, makeId: make.id },
-      }),
-    [router],
-  );
 
   const toItems = useCallback(
     (makes: Make[]): PickerItem[] =>
       makes.map((make) => ({
         key: make.id,
         title: make.name,
-        subtitle: t('picker.modelCount', { n: make.modelCount }),
-        note: make.partCount > 0 ? t('picker.partCount', { n: make.partCount }) : null,
+        detail: [t('picker.modelCount', { n: make.modelCount }), make.partCount > 0 ? t('catalog.partCount', { n: make.partCount }) : null].filter(Boolean).join(' · '),
         haystack: make.name,
-        leading: <MakeLogo name={make.name} slug={make.slug} logoUrl={make.logoUrl} size={40} lifted={false} />,
-        onPress: () => open(make),
+        leading: <MakeLogo name={make.name} slug={make.slug} logoUrl={make.logoUrl} size={ROW_MARK} lifted={false} />,
+        href: modelsOf(make),
       })),
-    [open, t],
+    [t],
   );
 
   const trail: TrailStep[] = [
@@ -107,15 +103,14 @@ export default function MakesScreen() {
         resource={resource}
         toItems={toItems}
         emptyTitle={t('picker.noMakes')}
-        footer={t('picker.missingData')}
-        header={<Shortcuts topMakes={topMakes} onMake={open} />}
+        header={<Shortcuts topMakes={topMakes} />}
         lead={<VinFirst />}
       />
     </>
   );
 }
 
-function Shortcuts({ topMakes, onMake }: { topMakes: Make[]; onMake: (make: Make) => void }) {
+function Shortcuts({ topMakes }: { topMakes: Make[] }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -130,18 +125,16 @@ function Shortcuts({ topMakes, onMake }: { topMakes: Make[]; onMake: (make: Make
       {topMakes.length ? (
         <Rail style={styles.railBar} contentContainerStyle={[styles.rail, row]}>
           {topMakes.map((m) => (
-            <Pressable
-              key={m.id}
-              accessibilityRole="button"
-              accessibilityLabel={m.partCount > 0 ? `${m.name}, ${t('picker.partCount', { n: m.partCount })}` : m.name}
-              onPress={() => onMake(m)}
-              style={({ pressed }) => [styles.badge, pressed && styles.pressed]}
-            >
-              <MakeLogo name={m.name} slug={m.slug} logoUrl={m.logoUrl} size={60} />
-              <Text variant="hint" tone={C.text} numberOfLines={1} style={styles.badgeName}>
-                {m.name}
-              </Text>
-            </Pressable>
+            <ZoomLink key={m.id} href={modelsOf(m)}>
+              <PressScale accessibilityRole="button" accessibilityLabel={m.partCount > 0 ? `${m.name}, ${t('catalog.partCount', { n: m.partCount })}` : m.name} style={styles.badge} scaleTo={0.94}>
+                <ZoomFrom style={styles.mark}>
+                  <MakeLogo name={m.name} slug={m.slug} logoUrl={m.logoUrl} size={BADGE} />
+                </ZoomFrom>
+                <Text variant="hint" tone={C.text} numberOfLines={1} style={styles.badgeName}>
+                  {m.name}
+                </Text>
+              </PressScale>
+            </ZoomLink>
           ))}
         </Rail>
       ) : null}
@@ -197,7 +190,6 @@ function VinFirst() {
 }
 
 const useStyles = themed(({ C }) => ({
-  pressed: { opacity: 0.7 },
   section: { fontSize: 17, lineHeight: 23, color: C.text },
   vinWrap: { gap: Spacing.three },
   orRow: { alignItems: 'center', gap: Spacing.two },
@@ -209,4 +201,5 @@ const useStyles = themed(({ C }) => ({
   // As wide as its name: "Volkswagen" in a larger text is wider than its logo.
   badge: { minWidth: 72, alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   badgeName: { textAlign: 'center' },
+  mark: { width: BADGE, height: BADGE, borderRadius: BADGE / 2 },
 }));

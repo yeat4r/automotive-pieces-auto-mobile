@@ -267,6 +267,13 @@ try {
   await tap(page, 'Renault');
   await page.waitForTimeout(1500);
   check((await step('Modèle, Étape 2')) === 1 && (await page.getByRole('button', { name: 'Renault', exact: true }).last().isVisible()), 'picker: step 2 of 3, and the make chosen is the way back');
+  // Not in the list: a message to the shop with the car already begun in it, and without the one in the garage.
+  await page.getByTestId('picker-not-listed').last().click();
+  await page.waitForTimeout(1200);
+  const begun = (await page.getByTestId('ask-body').last().inputValue()).replace(/[\u00a0\u202f]/g, ' ');
+  check(begun.includes('Ma voiture n’est pas dans votre liste : Renault') && (await page.getByTestId('ask-car').count()) === 0, 'picker: a car that is not listed is a message to the shop, begun', begun);
+  await page.goBack();
+  await page.waitForTimeout(1200);
   await tap(page, 'Clio IV');
   await page.waitForTimeout(1500);
   check((await step('Motorisation, Étape 3')) === 1, 'picker: step 3 of 3');
@@ -279,7 +286,9 @@ try {
   await page.waitForTimeout(2000);
   // The owner, October 2026: back to the garage, no list of parts on top.
   check(page.url().endsWith('/garage') && !page.url().includes('/pieces-compatibles'), 'picker: a new car lands on the garage, not on a parts list', page.url());
-  check((await says(page, 'Renault Clio IV')) && (await page.locator('[style*="width: 18px"]').count()) >= 0, 'garage: shows the new principal');
+  // Its card came up into its place, and is there whole.
+  const settled = await page.getByTestId('garage-hero').evaluate((e) => { let seen = 1; for (let n = e; n; n = n.parentElement) seen *= Number(getComputedStyle(n).opacity); return seen; });
+  check((await says(page, 'Renault Clio IV')) && settled === 1, 'garage: shows the new principal, in its place', settled);
   // The main car is in front, the other beside it: a push brings it there, and what is under them speaks of it.
   const rest = await page.getByTestId('garage-other').allTextContents();
   check(((await page.getByTestId('garage-hero').textContent()) ?? '').includes('Clio IV') && rest.length === 1 && rest[0].includes('Série 1'), 'garage: the main car, then the other one beside it', rest);

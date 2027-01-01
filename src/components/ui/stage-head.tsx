@@ -18,6 +18,8 @@ import { ZoomTo } from './zoom';
 
 /** The picture's side, and how far down the sheet starts to cover it. */
 const ART = 150;
+/** The same beside the name, on a page where the list is what matters. */
+const SMALL = 84;
 
 /**
  * The head of a page of parts — a family, a job, a maker: its name, the picture on a
@@ -39,6 +41,8 @@ export function StageHead({
   behind,
   action,
   car,
+  small = false,
+  foot,
   y,
   onBack,
   onHeight,
@@ -54,6 +58,10 @@ export function StageHead({
   action?: ReactNode;
   /** The car it is about, when that is not the one being driven. */
   car?: SavedVehicle | null;
+  /** The picture beside the name instead of under it. */
+  small?: boolean;
+  /** What stands at its foot in the car's place. */
+  foot?: ReactNode;
   y: SharedValue<number>;
   onBack: () => void;
   onHeight: (height: number) => void;
@@ -65,7 +73,7 @@ export function StageHead({
   const { width } = useWindowDimensions();
   // The picture starts under the title, however many lines it took.
   const [bar, setBar] = useState<number>(Tap.min);
-  const size = Math.round(Math.min(ART, Math.min(width, MaxContentWidth) * 0.4));
+  const size = small ? SMALL : Math.round(Math.min(ART, Math.min(width, MaxContentWidth) * 0.4));
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const far = useAnimatedStyle(() => ({
     transform: [{ translateY: Math.max(0, y.get()) * 0.3 }, { scale: interpolate(y.get(), [-200, 0, 260], [1.2, 1, 0.84], Extrapolation.CLAMP) }],
@@ -83,17 +91,19 @@ export function StageHead({
           {title}
         </Text>
         {action}
+        {small ? <View style={{ width: size }} /> : null}
       </View>
-      <Animated.View style={[styles.art, { top: insets.top + Spacing.two + bar, width: size, height: size }, rtl ? { left: Spacing.three } : { right: Spacing.three }, far]} pointerEvents="none">
+      <Animated.View style={[styles.art, { top: insets.top + Spacing.two + (small ? 0 : bar), width: size, height: size }, rtl ? { left: Spacing.three } : { right: Spacing.three }, far]} pointerEvents="none">
         {/* Where the system brings the card that was tapped here itself, this is what its picture becomes. */}
         <ZoomTo style={styles.target}>
           <>{art(size)}</>
         </ZoomTo>
       </Animated.View>
-      <View style={{ minHeight: size - Spacing.one, justifyContent: 'space-between' }}>
+      <View style={{ minHeight: small ? size - bar : size - Spacing.one, justifyContent: 'space-between' }}>
         <Text style={[styles.line, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start', maxWidth: Math.min(width, MaxContentWidth) - Spacing.three * 3 - size }]}>{line ?? ' '}</Text>
-        <ForCar car={car ?? null} />
+        {foot ? null : <ForCar car={car ?? null} />}
       </View>
+      {foot}
     </View>
   );
 }

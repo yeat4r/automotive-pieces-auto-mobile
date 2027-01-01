@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 
 import type { Engine } from '@/api/vehicles';
 import { useI18n } from '@/i18n/provider';
+import { useCarMoment } from '@/store/car-moment';
 import { useGarage } from '@/store/garage';
 import { useToast } from '@/store/toast';
 
@@ -20,8 +21,9 @@ export type CarOf = {
  * Put a car in the garage from the engine the customer tapped — the end of
  * the picker, and of the VIN screen when the VIN named the model.
  *
- * Back to the garage with the car on it, and a toast that says so — no
- * list of parts pushed on top (the owner, October 2026). The ceiling is six
+ * Back to the garage, where its card comes into its place (ui/arriving), and
+ * a toast that says so — no list of parts pushed on top (the owner, October
+ * 2026). The ceiling is six
  * cars; re-selecting one already in the garage is always allowed.
  */
 export function useSaveVehicle() {
@@ -52,6 +54,7 @@ export function useSaveVehicle() {
         yearFrom: engine.yearFrom ?? null,
         yearTo: engine.yearTo ?? null,
       });
+      if (!already) useCarMoment.getState().came(engine.id);
 
       // `dismissTo` collapses the screens that led here first, so the back
       // gesture does not walk them through the flow again.

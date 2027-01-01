@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { TabScroll } from '@/components/tab-scroll';
-import { CarCard, EveningCard, skyOver } from '@/components/ui/car-card';
+import { Arriving } from '@/components/ui/arriving';
+import { BADGE_AT, CarCard, EveningCard, skyOver } from '@/components/ui/car-card';
 import { CarePanel } from '@/components/ui/care-panel';
 import { CarPager, PEEK } from '@/components/ui/car-pager';
 import { JobRail } from '@/components/ui/job-rail';
@@ -69,7 +70,9 @@ function Garage({ active }: { active: SavedVehicle }) {
   const [asking, setAsking] = useState<string | null>(null);
 
   const card = (v: SavedVehicle) => (
-    <CarCard vehicle={v} width={width} main={v.engineId === active.engineId} several={several} mileage={byEngine[v.engineId]?.mileageKm} onMileage={() => setAsking(v.engineId)} />
+    <Arriving key={v.engineId} engineId={v.engineId} badge={BADGE_AT}>
+      <CarCard vehicle={v} width={width} main={v.engineId === active.engineId} several={several} mileage={byEngine[v.engineId]?.mileageKm} onMileage={() => setAsking(v.engineId)} />
+    </Arriving>
   );
 
   return (

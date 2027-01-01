@@ -54,7 +54,8 @@ export function AskComposer({
   onPhoto: (from: 'camera' | 'library') => void;
   onRemove: (index: number) => void;
   photoFirst: boolean;
-  car: { make: string; slug: string; name: string } | null;
+  /** The car it is asked for: none yet, or — `undefined` — none to ask about. */
+  car: { make: string; slug: string; name: string } | null | undefined;
   onCar: () => void;
   /** Sent with nothing in it. */
   wrong: boolean;
@@ -119,26 +120,28 @@ export function AskComposer({
           </>
         )}
         <View style={styles.flex} />
-        <PressScale
-          accessibilityRole="button"
-          accessibilityLabel={car ? `${car.name}, ${t('home.change')}` : t('expert.addCar')}
-          onPress={onCar}
-          style={[styles.car, row, rtl ? styles.carRight : styles.carLeft]}
-          pressedStyle={styles.pressed}
-          testID="ask-car"
-        >
-          {car ? (
-            <MakeLogo name={car.make} slug={car.slug} size={30} lifted={false} />
-          ) : (
-            <View style={styles.noCar}>
-              <NavCar size={16} color={C.text} />
-            </View>
-          )}
-          <Text numberOfLines={1} style={[styles.carName, { fontFamily: familyFor('bodyMedium', rtl) }]}>
-            {car ? car.name : t('ask.addCar')}
-          </Text>
-          <Feather name={car ? 'chevron-down' : 'plus'} size={IconSize.small} color={C.textMuted} />
-        </PressScale>
+        {car === undefined ? null : (
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel={car ? `${car.name}, ${t('home.change')}` : t('expert.addCar')}
+            onPress={onCar}
+            style={[styles.car, row, rtl ? styles.carRight : styles.carLeft]}
+            pressedStyle={styles.pressed}
+            testID="ask-car"
+          >
+            {car ? (
+              <MakeLogo name={car.make} slug={car.slug} size={30} lifted={false} />
+            ) : (
+              <View style={styles.noCar}>
+                <NavCar size={16} color={C.text} />
+              </View>
+            )}
+            <Text numberOfLines={1} style={[styles.carName, { fontFamily: familyFor('bodyMedium', rtl) }]}>
+              {car ? car.name : t('ask.addCar')}
+            </Text>
+            <Feather name={car ? 'chevron-down' : 'plus'} size={IconSize.small} color={C.textMuted} />
+          </PressScale>
+        )}
       </View>
     </View>
   );

@@ -56,7 +56,7 @@ export function Tile({
         </View>
       ) : null}
 
-      <View style={styles.tileBody}>
+      <View style={[styles.tileBody, marked && (rtl ? styles.roomLeft : styles.roomRight)]}>
         <Text variant="rowTitle" numberOfLines={2}>
           {title}
         </Text>
@@ -114,7 +114,12 @@ const useStyles = themed(({ C }) => ({
   },
   tileBody: {
     gap: 1,
-    // Leaves room for the check so a long engine name does not run under it.
+  },
+  // For the check, so that a long engine name does not run under it.
+  roomRight: {
     paddingRight: Spacing.four,
+  },
+  roomLeft: {
+    paddingLeft: Spacing.four,
   },
 }));

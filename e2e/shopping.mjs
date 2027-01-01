@@ -50,15 +50,26 @@ const whole = (page, id) =>
     return [...document.querySelectorAll(`[data-testid="${testid}"]`)].filter((e) => !e.closest('[inert]')).map((e) => e.getBoundingClientRect()).filter((r) => r.top >= 0 && r.bottom <= bar && r.height > 0).length;
   }, id);
 
-/** Where the part page's header has what: the way back, the part's name once scrolled to, and the buttons. */
-const header = (page) =>
-  page.evaluate(() => {
-    const front = (list) => [...list].filter((e) => !e.closest('[inert]') && e.getBoundingClientRect().width > 0).at(-1);
-    const box = (e) => (e ? [Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().right)] : null);
-    const name = front(document.querySelectorAll('[data-testid="product-heading"]'));
-    const back = front([...document.querySelectorAll('[role="button"], button, a')].filter((e) => /, back$/.test(e.getAttribute('aria-label') ?? '')));
-    return { back: box(back), name: box(name), buttons: box(front(document.querySelectorAll('[data-testid="product-island"]'))), seen: name ? getComputedStyle(name).opacity === '1' : false };
-  });
+/**
+ * Where the part page's header has what: the way back, the part's name once scrolled to, and the buttons.
+ * `named` waits for the name, which takes a moment to come in after the page has moved.
+ */
+const header = async (page, named = false) => {
+  const look = () =>
+    page.evaluate(() => {
+      const front = (list) => [...list].filter((e) => !e.closest('[inert]') && e.getBoundingClientRect().width > 0).at(-1);
+      const box = (e) => (e ? [Math.round(e.getBoundingClientRect().left), Math.round(e.getBoundingClientRect().right)] : null);
+      const name = front(document.querySelectorAll('[data-testid="product-heading"]'));
+      const back = front([...document.querySelectorAll('[role="button"], button, a')].filter((e) => /, back$/.test(e.getAttribute('aria-label') ?? '')));
+      return { back: box(back), name: box(name), buttons: box(front(document.querySelectorAll('[data-testid="product-island"]'))), seen: name ? getComputedStyle(name).opacity === '1' : false };
+    });
+  let at = await look();
+  for (let i = 0; named && !at.seen && i < 8; i++) {
+    await page.waitForTimeout(200);
+    at = await look();
+  }
+  return at;
+};
 
 const jobs = () =>
   phone(async ({ page, says, go, basket }) => {
@@ -167,8 +178,7 @@ const parts = () =>
 
     // ---- side by side with its kind, under a header that says which part this is
     await scrollTo(page, 700);
-    await page.waitForTimeout(500);
-    const head = await header(page);
+    const head = await header(page, true);
     check(head.seen && head.back[1] <= head.name[0] && head.name[1] <= head.buttons[0], 'part: its name in the header stands between the way back and the buttons', head);
     const table = page.getByTestId('compare').last();
     check((await says('Comparer')) && plain(await table.textContent()).includes('Cette pièce') && plain(await table.textContent()).includes('Le moins cher'), 'compare: this part beside others, and the cheapest said');
@@ -339,7 +349,7 @@ const arabic = () =>
       const [part] = (await json('/api/v1/catalogue/products?family=freinage')).products;
       await go(`/produit/${part.slug}`, 1800);
       await scrollTo(page, 640);
-      const at = await header(page);
+      const at = await header(page, true);
       check(at.seen && at.buttons[1] <= at.name[0] && at.name[1] <= at.back[0], 'arabic: the way back is on the right, the name beside it, the buttons on the left', at);
       await page.locator('[aria-label="أضف إلى السلة"]:visible').last().click();
       await page.waitForTimeout(1100);

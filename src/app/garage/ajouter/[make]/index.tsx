@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { vehiclesApi, yearRange, type Model } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
+import { MakeLogo } from '@/components/ui/make-logo';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 
@@ -37,8 +38,7 @@ export default function ModelsScreen() {
       models.map((model) => ({
         key: model.id,
         title: model.name,
-        subtitle: yearRange(model, t('picker.since')),
-        note: model.partCount > 0 ? t('picker.partCount', { n: model.partCount }) : null,
+        detail: [yearRange(model, t('picker.since')), model.partCount > 0 ? t('catalog.partCount', { n: model.partCount }) : null].filter(Boolean).join(' · ') || null,
         haystack: model.name,
         onPress: () =>
           router.push({
@@ -56,10 +56,12 @@ export default function ModelsScreen() {
     [make, makeName, makeId, router, t],
   );
 
+  const title = makeName || t('picker.stepModel');
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/garage/ajouter'));
   const trail: TrailStep[] = [
     // The first step shows what was chosen, not what it asked, and goes back
     // to it. That is the breadcrumb doing two jobs at once.
-    { label: makeName || t('picker.stepMake'), state: 'done', onPress: () => router.back() },
+    { label: makeName || t('picker.stepMake'), state: 'done', onPress: back },
     { label: t('picker.stepModel'), state: 'current' },
     { label: t('picker.stepEngine'), state: 'upcoming' },
   ];
@@ -67,16 +69,17 @@ export default function ModelsScreen() {
   return (
     <>
       {/* The make's name is the title — "Renault", not "Modèle". The customer
-          has just chosen it and the header is where they check they did. */}
-      <Stack.Screen options={{ title: makeName || t('picker.stepModel') }} />
+          has just chosen it and the head is where they check they did. */}
+      <Stack.Screen options={{ headerShown: false, title }} />
       <PickerScreen
         trail={trail}
         heading={t('picker.chooseModel')}
+        stage={{ title, mark: (size) => <MakeLogo name={makeName || make} slug={make} size={size} />, onBack: back }}
+        car={makeName}
         resource={resource}
         toItems={toItems}
         emptyTitle={t('picker.noModels')}
         emptyBody={t('picker.missingData')}
-        footer={t('picker.missingData')}
         notice={notice}
       />
     </>

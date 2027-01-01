@@ -23,6 +23,8 @@ const SKY_RATIO = 362 / 912;
 
 const PAD = 18;
 const BADGE = 48;
+/** The middle of the maker's badge, from the card's corner. */
+export const BADGE_AT = PAD + BADGE / 2;
 
 /** How much of a card this wide is sky: down to the hills, and no more than that on a tablet. */
 export const skyOver = (width: number) => Math.min(Math.round(width * SKY_RATIO), 210);
