@@ -6,17 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, productsApi, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
-import { Dots } from '@/components/ui/dots';
 import { MakerSign, SignGlow } from '@/components/ui/maker-sign';
 import { PartImage } from '@/components/ui/part-image';
 import { Pill } from '@/components/ui/pill';
 import { ProductGrid } from '@/components/ui/product-grid';
 import { Rail } from '@/components/ui/rail';
-import { ProductListSkeleton, Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SortChip, SortSheet } from '@/components/ui/sort-sheet';
 import { StageDock, StageHead } from '@/components/ui/stage-head';
-import { Empty, Failed } from '@/components/ui/states';
-import { Text } from '@/components/ui/text';
+import { Empty } from '@/components/ui/states';
 import { Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
@@ -58,7 +56,7 @@ export default function BrandScreen() {
   );
   const load = useCallback((signal: AbortSignal) => loadPage(1, signal), [loadPage]);
   const products = useResource(load);
-  const more = useMoreProducts(products, [brand, engineId, sort, family ?? '', fits].join('|'), loadPage);
+  const list = useMoreProducts(products, { key: [brand, engineId, sort, family ?? '', fits].join('|'), about: `${brand}|${engineId}`, fetchPage: loadPage });
 
   const maker = info.status === 'loaded' ? info.data.brand : null;
   const families = info.status === 'loaded' ? info.data.families : [];
@@ -72,7 +70,7 @@ export default function BrandScreen() {
   const fitting = whole ? whole.products.filter((p) => p.fitment === 'FITS').length : 0;
   const next = whole && engineId && fitting > 0 && fitting < whole.total ? { engineId, count: whole.total <= whole.products.length ? fitting : undefined } : whole ? null : offer;
   if (next?.engineId !== offer?.engineId || next?.count !== offer?.count) setOffer(next);
-  const filtered = fits || family !== null || sort !== 'relevance';
+  const filtered = fits || family !== null;
 
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
@@ -141,47 +139,27 @@ export default function BrandScreen() {
       {/* One list whatever the parts are doing, so the head and its pills
           stay where they are while a family's parts load. */}
       <ProductGrid
-        products={products.status === 'loaded' ? more.products : []}
+        first={products}
+        list={list}
         makers={false}
         y={y}
-        onEndReached={products.status === 'loaded' ? more.loadMore : undefined}
         header={head}
-        footer={
-          products.status === 'loading' ? (
-            <ProductListSkeleton />
-          ) : products.status === 'failed' ? (
-            <View style={styles.state}>
-              <Failed failure={products.failure} onRetry={products.retry} />
-            </View>
-          ) : products.data.products.length === 0 ? (
-            <View style={styles.state}>
-              {filtered ? (
-                <>
-                  <Empty title={t('catalog.noMatch')} />
-                  <Button
-                    label={t('catalog.clearFilters')}
-                    variant="secondary"
-                    onPress={() => {
-                      setSort('relevance');
-                      setFamily(null);
-                      setFitsOnly(false);
-                    }}
-                  />
-                </>
-              ) : (
-                <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
-              )}
-            </View>
-          ) : more.loadingMore ? (
-            <View style={styles.more}>
-              <Dots size={6} color={C.textMuted} label={t('catalog.moreLoading')} />
-            </View>
-          ) : more.failedMore ? (
-            <View style={styles.more}>
-              <Text variant="hint">{t('catalog.moreFailed')}</Text>
-              <Button label={t('catalog.moreRetry')} variant="secondary" onPress={more.loadMore} />
-            </View>
-          ) : null
+        empty={
+          filtered ? (
+            <>
+              <Empty title={t('catalog.noMatch')} />
+              <Button
+                label={t('catalog.clearFilters')}
+                variant="secondary"
+                onPress={() => {
+                  setFamily(null);
+                  setFitsOnly(false);
+                }}
+              />
+            </>
+          ) : (
+            <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
+          )
         }
       />
       <StageDock title={title} y={y} height={headHeight} onBack={back} />
@@ -202,6 +180,4 @@ const useStyles = themed(({ C }) => ({
     borderTopRightRadius: Radius.sheet,
   },
   pills: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
-  state: { minHeight: 280, gap: Spacing.three },
-  more: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
 }));

@@ -12,6 +12,7 @@ import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { useVehicleCare } from '@/store/vehicle-care';
 import { Dial } from './dial';
+import { Fold } from './fold';
 import { Text } from './text';
 
 type T = ReturnType<typeof useI18n>['t'];
@@ -46,31 +47,33 @@ export function CareDueStrip() {
     const [engineId, kind, overdue] = shown.split('|');
     track('reminder_shown', { engineId, kind, overdue: overdue === '1' });
   }, [shown]);
-  if (!active || soon.length === 0) return null;
+  if (!active || soon.length === 0) return <Fold open={false}>{null}</Fold>;
   const first = soon[0];
   const dial = careDials(care).find((d) => d.kind === first.kind);
   return (
-    <View style={styles.column}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${active.makeName} ${active.modelName}, ${soon.map((d) => dueText(t, d)).join(', ')}`}
-        onPress={() => {
-          track('reminder_tapped', { engineId: active.engineId, kind: first.kind, overdue: Boolean(first.overdue) });
-          router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } });
-        }}
-        style={({ pressed }) => [styles.strip, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
-        testID="care-strip"
-      >
-        {dial ? <Dial dial={dialFace(dial, t)} size={62} /> : null}
-        <View style={styles.flex}>
-          <Text variant="hint">{`${active.makeName} ${active.modelName}`}</Text>
-          <Text variant="body" tone={first.overdue ? C.danger : C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
-            {soon.length > 1 ? `${t(`dial.${first.kind}`)} · +${soon.length - 1}` : t(`dial.${first.kind}`)}
-          </Text>
-        </View>
-        <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.textMuted} />
-      </Pressable>
-    </View>
+    <Fold open>
+      <View style={styles.column}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${active.makeName} ${active.modelName}, ${soon.map((d) => dueText(t, d)).join(', ')}`}
+          onPress={() => {
+            track('reminder_tapped', { engineId: active.engineId, kind: first.kind, overdue: Boolean(first.overdue) });
+            router.push({ pathname: '/garage/vehicule/[engine]', params: { engine: active.engineId } });
+          }}
+          style={({ pressed }) => [styles.strip, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
+          testID="care-strip"
+        >
+          {dial ? <Dial dial={dialFace(dial, t)} size={62} /> : null}
+          <View style={styles.flex}>
+            <Text variant="hint">{`${active.makeName} ${active.modelName}`}</Text>
+            <Text variant="body" tone={first.overdue ? C.danger : C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
+              {soon.length > 1 ? `${t(`dial.${first.kind}`)} · +${soon.length - 1}` : t(`dial.${first.kind}`)}
+            </Text>
+          </View>
+          <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={18} color={C.textMuted} />
+        </Pressable>
+      </View>
+    </Fold>
   );
 }
 

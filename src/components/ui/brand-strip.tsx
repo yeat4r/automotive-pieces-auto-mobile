@@ -1,16 +1,20 @@
-import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useCallback } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { catalogueApi, type PartsBrand } from '@/api/catalogue';
+import { Arrive } from '@/components/arrive';
 import { API_BASE_URL } from '@/constants/config';
-import { familyFor, Fonts, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Fonts, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useComing } from '@/hooks/use-coming';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
+import { Fold } from './fold';
 import { findMark, MarkGlyph } from './make-logo';
 import { PressScale } from './press-scale';
+import { Rail } from './rail';
+import { Ghost, Skeleton } from './skeleton';
 import { Text } from './text';
 import { ZoomFrom, ZoomLink } from './zoom';
 
@@ -21,28 +25,39 @@ import { ZoomFrom, ZoomLink } from './zoom';
  * The mark is the one uploaded in /admin/catalogue/marques; then the maker's
  * real mark where one is on record (illustrations/marques); otherwise the
  * name set in type. Never a drawn stand-in: that would be an invented
- * trademark. Renders nothing until the list is in, and nothing at all when
+ * trademark. Four empty tiles until the list is in, and nothing at all when
  * the shop carries no branded parts — an empty strip is worse than none.
  */
-export function BrandStrip() {
+export function BrandStrip({ gap, style }: { gap?: number; style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const load = useCallback((signal: AbortSignal) => catalogueApi.brands(signal), []);
   const brands = useResource(load);
-  if (brands.status !== 'loaded' || brands.data.length === 0) return null;
-  const list = rtl ? [...brands.data].reverse() : brands.data;
+  const come = useComing(brands.status === 'loaded');
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const list = brands.status === 'loaded' ? brands.data : [];
 
   return (
-    <View style={styles.wrap}>
-      <View style={[styles.head, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <Text style={[styles.title, { fontFamily: familyFor('heading', rtl) }]}>{t('look.brands')}</Text>
+    <Fold open={brands.status === 'loading' || list.length > 0} gap={gap}>
+      <View style={style}>
+        <Text style={[styles.title, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('look.brands')}</Text>
+        <Rail contentContainerStyle={[styles.row, row]}>
+          {brands.status === 'loading' ? (
+            <Ghost leaves style={[styles.ghosts, row]}>
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} style={styles.ghost} />
+              ))}
+            </Ghost>
+          ) : (
+            list.map((b, i) => (
+              <Arrive key={b.id} by={come} order={Math.min(i, 5) * 0.5} rise={18}>
+                <BrandTile brand={b} />
+              </Arrive>
+            ))
+          )}
+        </Rail>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {list.map((b) => (
-          <BrandTile key={b.id} brand={b} />
-        ))}
-      </ScrollView>
-    </View>
+    </Fold>
   );
 }
 
@@ -80,26 +95,12 @@ function BrandTile({ brand }: { brand: PartsBrand }) {
   );
 }
 
-/** A row that ends in "see all"-style arrow, for the reference's section heads. */
-export function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const { rtl } = useI18n();
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={[styles.seeAll, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-      <Text variant="hint" tone={C.text}>
-        {label}
-      </Text>
-      <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={14} color={C.text} />
-    </Pressable>
-  );
-}
-
 const useStyles = themed(({ C, Elevation }) => ({
-  wrap: { gap: Spacing.two },
-  head: { alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 20, lineHeight: 26, color: C.text },
-  row: { gap: Spacing.two, paddingVertical: Spacing.one },
+  title: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, fontSize: 20, lineHeight: 26, color: C.text },
+  // From edge to edge: a tile goes out of the screen, not out of a margin.
+  row: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: Spacing.two + Spacing.one, paddingBottom: Spacing.one },
+  ghosts: { gap: Spacing.two },
+  ghost: { width: 104, height: 56, borderRadius: Radius.tile },
   door: { borderRadius: Radius.tile },
   tile: {
     minWidth: 104,
@@ -111,7 +112,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { backgroundColor: C.surfacePressed },
   // By night an uploaded logo keeps the white it was made for.
   plate: { backgroundColor: C.plate },
   logo: { width: 84, height: 32 },
@@ -119,5 +119,4 @@ const useStyles = themed(({ C, Elevation }) => ({
   // A maker's name as a wordmark stand-in would be invented; plain heavy
   // type says the name and nothing more.
   word: { fontFamily: Fonts.headingStrong, fontSize: 16, color: C.mark, fontStyle: 'italic' },
-  seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
 }));

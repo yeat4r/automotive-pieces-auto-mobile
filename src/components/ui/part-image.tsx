@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { PartArtwork } from '@/illustrations/parts';
 import { familyRender } from '@/illustrations/renders';
 import { useI18n } from '@/i18n/provider';
+import { PICTURE } from '@/lib/motion';
 import { HELD } from '@/lib/text-size';
 import { Text } from './text';
 
@@ -80,7 +81,7 @@ export function PartImage({
         source={{ uri: imageUrl.startsWith('http') ? imageUrl : `${API_BASE_URL}${imageUrl}` }}
         style={[{ width: size, height: size }, dark && fit === 'contain' && { backgroundColor: C.plate, borderRadius: Math.min(12, size / 6) }]}
         contentFit={fit}
-        transition={120}
+        transition={PICTURE}
         accessibilityLabel={label}
         onError={() => setPhotoFailed(true)}
       />
@@ -102,6 +103,7 @@ export function PartImage({
         source={{ uri: `${API_BASE_URL}/api/part-art/${encodeURIComponent(slug)}.svg${dark ? '?theme=dark' : ''}` }}
         style={{ width: size, height: size }}
         contentFit="contain"
+        transition={PICTURE}
         // Cached across launches: the drawings change when the shop edits
         // them, not every session, and the tile should not flash empty.
         cachePolicy="memory-disk"

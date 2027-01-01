@@ -1,8 +1,9 @@
-import type { StyleProp, TextStyle } from 'react-native';
+import { View, type StyleProp, type TextStyle } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import { fitName } from '@/lib/fit-word';
 import { useTextScale } from '@/lib/text-size';
+import { Skeleton } from './skeleton';
 import { Text } from './text';
 
 /** How far these names follow a larger text setting: their tiles widen as much (Accueil, the maker's page), or stand fewer to a row (the catalogue). */
@@ -23,5 +24,15 @@ export function FamilyName({ name, room, base = 12, style }: { name: string; roo
     <Text variant="hint" tone={C.text} grow={FAMILY_GROWS} numberOfLines={lines} style={[style, size]}>
       {text}
     </Text>
+  );
+}
+
+/** What stands for a name on its way, in as many lines of `line` as the longest one takes: what is under it does not move when it comes. */
+export function NameGhost({ line = 17, lines }: { line?: number; lines?: number }) {
+  const k = Math.min(useTextScale(), FAMILY_GROWS);
+  return (
+    <View style={{ height: (lines ?? (k > 1.08 ? 3 : 2)) * line * k, paddingTop: 3, alignItems: 'center' }}>
+      <Skeleton style={{ width: 52, height: 9, borderRadius: 5 }} />
+    </View>
   );
 }

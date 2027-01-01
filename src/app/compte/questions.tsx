@@ -4,10 +4,11 @@ import { useCallback, useEffect } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { questionsApi, type Question } from '@/api/questions';
+import { Awaited } from '@/components/ui/awaited';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { QuestionThread, useWhen } from '@/components/ui/question-thread';
-import { Failed, Loading } from '@/components/ui/states';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -96,13 +97,9 @@ export default function QuestionsScreen() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ title: t('questions.title') }} />
-      {rows.status === 'loading' ? (
-        <Loading />
-      ) : rows.status === 'failed' ? (
-        <Failed failure={rows.failure} onRetry={rows.retry} />
-      ) : (
-        <Groups rows={rows.data} />
-      )}
+      <Awaited answer={rows} ghost={<Coming asked={asked} />}>
+        {(data) => <Groups rows={data} />}
+      </Awaited>
       <StickyBar>
         <Button label={t('questions.ask')} icon="message-square" onPress={ask} testID="questions-ask" />
       </StickyBar>
@@ -134,6 +131,38 @@ function Groups({ rows }: { rows: Row[] }) {
         ))}
       </View>
     </ScrollView>
+  );
+}
+
+/** A card for each question this phone has asked, as tall as it was when it was last seen, while the answers are read. */
+function Coming({ asked }: { asked: AskedQuestion[] }) {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const side = { alignItems: rtl ? ('flex-end' as const) : ('flex-start' as const) };
+  return (
+    <View style={styles.column}>
+      <View style={styles.group}>
+        <View style={[styles.ghostTitle, side]}>
+          <Skeleton style={{ width: 104, height: 10, borderRadius: 5 }} />
+        </View>
+        {asked.slice(0, 4).map((a) => (
+          <View key={a.id} style={styles.card}>
+            <View style={[{ flexDirection: rtl ? 'row-reverse' : 'row' }, styles.head]}>
+              <Skeleton style={styles.icon} />
+              <View style={[styles.flex, styles.ghostWords, side]}>
+                <Skeleton style={{ width: 128, height: 13, borderRadius: 6 }} />
+                <Skeleton style={{ width: 82, height: 10, borderRadius: 5 }} />
+              </View>
+            </View>
+            <View style={[styles.ghostWords, side]}>
+              {a.excerpt.length > 40 ? <Skeleton style={{ width: '94%', height: 14, borderRadius: 6 }} /> : null}
+              <Skeleton style={{ width: '60%', height: 14, borderRadius: 6 }} />
+            </View>
+            {a.answeredAt || a.latestReplyAt ? <Skeleton style={styles.ghostAnswer} /> : <Skeleton style={[styles.ghostState, { alignSelf: side.alignItems }]} />}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -229,4 +258,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   linkText: { fontSize: 14, lineHeight: 20, color: C.text },
   pressed: { opacity: 0.7 },
+  ghostTitle: { height: 18, justifyContent: 'center' },
+  ghostWords: { gap: 8 },
+  ghostAnswer: { height: 112, borderRadius: Radius.tile },
+  ghostState: { width: 158, height: 34, borderRadius: Radius.pill },
 }));

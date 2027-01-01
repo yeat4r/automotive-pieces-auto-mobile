@@ -18,6 +18,8 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import type { DictKey } from '@/i18n/dictionaries';
+import { PICTURE } from '@/lib/motion';
+import { Fold } from './fold';
 import { Text } from './text';
 
 /**
@@ -71,8 +73,8 @@ export function PromoBanner() {
 
   // Nothing while it loads, and nothing when there is nothing. A skeleton
   // here would reserve space for something that is usually absent, and then
-  // collapse — a worse shift than the banner simply appearing.
-  if (promos.status !== 'loaded' || promos.data.length === 0) return null;
+  // collapse: the banner makes room for itself when there is one.
+  if (promos.status !== 'loaded' || promos.data.length === 0) return <Fold open={false}>{null}</Fold>;
 
   // Each slide has to be exactly as wide as the scroll view, or paging snaps
   // to one width while the content steps by another and the carousel drifts
@@ -81,31 +83,33 @@ export function PromoBanner() {
   const page = Math.min(width, MaxContentWidth);
 
   return (
-    <View style={styles.wrap}>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={32}
-        onLayout={(e) => {
-          slideWidth.current = e.nativeEvent.layout.width;
-        }}
-        style={styles.track}
-      >
-        {promos.data.map((promo) => (
-          <Slide key={promo.id} promo={promo} page={page} />
-        ))}
-      </ScrollView>
-
-      {promos.data.length > 1 ? (
-        <View style={styles.dots}>
-          {promos.data.map((promo, i) => (
-            <View key={promo.id} style={[styles.dot, i === index && styles.dotOn]} />
+    <Fold open>
+      <View style={styles.wrap}>
+        <ScrollView
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          onLayout={(e) => {
+            slideWidth.current = e.nativeEvent.layout.width;
+          }}
+          style={styles.track}
+        >
+          {promos.data.map((promo) => (
+            <Slide key={promo.id} promo={promo} page={page} />
           ))}
-        </View>
-      ) : null}
-    </View>
+        </ScrollView>
+
+        {promos.data.length > 1 ? (
+          <View style={styles.dots}>
+            {promos.data.map((promo, i) => (
+              <View key={promo.id} style={[styles.dot, i === index && styles.dotOn]} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Fold>
   );
 }
 
@@ -122,7 +126,7 @@ function Slide({ promo, page }: { promo: Promo; page: number }) {
         source={{ uri: `${API_BASE_URL}${promo.imageUrl}` }}
         style={StyleSheet.absoluteFill}
         contentFit="cover"
-        transition={160}
+        transition={PICTURE}
       />
       {promo.kind ? (
         <View style={styles.kind}>

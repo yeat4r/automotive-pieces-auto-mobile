@@ -1,9 +1,20 @@
-import { useEffect } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View, type HostInstance, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { cancelAnimation, Easing, makeMutable, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { themed } from '@/hooks/use-theme';
+import { useI18n } from '@/i18n/provider';
+import { AT_ONCE, Ease, Move, timed } from '@/lib/motion';
+
+/** One pass of the light over the page, and the breath it leaves. */
+const PASS = 1500;
+/** How far the light leans: what is lower is reached a little later. */
+const LEAN = 0.36;
+
+/** The one light there is, and how many blocks are under it. */
+const light = makeMutable(0);
+let under = 0;
 
 /**
  * The shape of the content, while the content is on its way.
@@ -14,76 +25,80 @@ import { themed } from '@/hooks/use-theme';
  * for. It must match the real layout closely enough that nothing jumps when
  * the data lands — a skeleton of the wrong height is worse than none.
  *
- * A light passes over it, as over a car's paint: something is coming, from
- * that side. With "Reduce Motion" switched on, the light stays off and the
- * blocks are simply there. The screen still says the same thing; it just
- * stops moving.
+ * A light passes over the page, as over a car's paint, and it is one light:
+ * each block knows where it stands and is lit as the beam gets to it, from
+ * the side the page is read from and the top first. Every block had its own,
+ * and they blinked each to its own time. With "Reduce Motion" switched on the
+ * light stays off and the blocks are simply there.
  */
-export function Skeleton({ style }: { style?: ViewStyle }) {
+export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   const styles = useStyles();
+  const { rtl } = useI18n();
   const still = useReducedMotion();
-  const pass = useSharedValue(0);
+  const screen = useWindowDimensions();
+  const block = useRef<HostInstance>(null);
+  const left = useSharedValue(0);
+  const top = useSharedValue(0);
 
   useEffect(() => {
     if (still) return;
-    pass.set(withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1, false, undefined, ReduceMotion.System));
-    return () => cancelAnimation(pass);
-  }, [still, pass]);
+    if (++under === 1) {
+      light.set(0);
+      light.set(withRepeat(withTiming(1, timed(PASS, Easing.linear)), -1, false, undefined, ReduceMotion.System));
+    }
+    return () => {
+      if (--under === 0) cancelAnimation(light);
+    };
+  }, [still]);
 
-  const light = useAnimatedStyle(() => ({ transform: [{ translateX: `${pass.get() * 240 - 120}%` }] }));
+  const beam = screen.width * 0.6;
+  const way = screen.width + beam + screen.height * LEAN;
+  const shine = useAnimatedStyle(() => {
+    const gone = light.get() * way - top.get() * LEAN;
+    return { transform: [{ translateX: (rtl ? screen.width - gone : gone - beam) - left.get() }] };
+  });
 
   return (
-    <View style={[styles.block, style]}>
-      {still ? null : <Animated.View style={[StyleSheet.absoluteFill, styles.light, light]} />}
+    <View
+      ref={block}
+      onLayout={() =>
+        block.current?.measureInWindow((x, y) => {
+          left.set(x);
+          top.set(y);
+        })
+      }
+      style={[styles.block, style]}
+    >
+      {still ? null : <Animated.View style={[styles.light, { width: beam }, shine]} />}
     </View>
   );
 }
 
-/** A list of product-card-shaped placeholders. */
-export function ProductListSkeleton({ rows = 4 }: { rows?: number }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.list}>
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={styles.card}>
-          <Skeleton style={styles.art} />
-          <View style={styles.lines}>
-            <Skeleton style={{ width: '35%', height: 10 }} />
-            <Skeleton style={{ width: '85%', height: 14 }} />
-            <Skeleton style={{ width: '55%', height: 20, borderRadius: Radius.tile }} />
-            <Skeleton style={{ width: '45%', height: 18 }} />
-          </View>
-        </View>
-      ))}
-    </View>
+/**
+ * What stands for the content, until it comes: nothing for the first tenth of
+ * a second, so that an answer already here is not announced by a flash of
+ * grey. The screen reader is told by the page, once, and not by each piece
+ * of it.
+ *
+ * `leaves`: it holds under the content as that comes up, and goes out then.
+ * Not in the row of a list, which is gone itself by then.
+ */
+export function Ghost({ leaves = false, style, children }: { leaves?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const there = useSharedValue(0);
+  useEffect(() => {
+    there.set(withDelay(AT_ONCE, withTiming(1, timed(200, Ease.inOut))));
+  }, [there]);
+  const shown = useAnimatedStyle(() => ({ opacity: there.get() }));
+  const grey = (
+    <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden pointerEvents="none" style={[style, shown]}>
+      {children}
+    </Animated.View>
   );
+  // What is moved by its way out has no movement of its own: one in the other.
+  return leaves ? <Animated.View exiting={Move.melts}>{grey}</Animated.View> : grey;
 }
 
 const useStyles = themed(({ C }) => ({
-  block: {
-    backgroundColor: C.surface,
-    borderRadius: Spacing.one,
-    overflow: 'hidden',
-  },
-  light: { backgroundImage: `linear-gradient(100deg, rgba(255,255,255,0) 12%, ${C.shimmer} 50%, rgba(255,255,255,0) 88%)` },
-  list: {
-    gap: Spacing.two,
-  },
-  card: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
-    backgroundColor: C.card,
-  },
-  art: {
-    width: 72,
-    height: 72,
-    borderRadius: Radius.tile,
-  },
-  lines: {
-    flex: 1,
-    gap: Spacing.two,
-    justifyContent: 'center',
-  },
+  block: { backgroundColor: C.surface, borderRadius: Spacing.one, overflow: 'hidden' },
+  light: { ...StyleSheet.absoluteFill, right: undefined, backgroundImage: `linear-gradient(100deg, rgba(255,255,255,0) 8%, ${C.shimmer} 50%, rgba(255,255,255,0) 92%)` },
 }));

@@ -3,15 +3,20 @@ import { useCallback } from 'react';
 import { View } from 'react-native';
 
 import { jobsApi } from '@/api/catalogue';
+import { Arrive } from '@/components/arrive';
 import { familyFor, MaxContentWidth, Radius, Spacing, studio } from '@/constants/theme';
+import { useComing } from '@/hooks/use-coming';
 import { useResource } from '@/hooks/use-resource';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { isJob, JOB_LOOKS, type JobId } from '@/lib/jobs';
+import { useTextScale } from '@/lib/text-size';
 import { useGarage } from '@/store/garage';
+import { Fold } from './fold';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Rail } from './rail';
+import { Ghost, Skeleton } from './skeleton';
 import { Text } from './text';
 import { ZoomFrom, ZoomLink } from './zoom';
 
@@ -23,8 +28,8 @@ import { ZoomFrom, ZoomLink } from './zoom';
  * A way in and nothing more: no part and no price, because Accueil shows
  * none (the owner, September 28). With a car, how many of its kinds of part
  * the shop has confirmed for it, which is a count and not a promise about
- * the rest. A shop too old to answer, or without enough parts for a single
- * job, shows no rail.
+ * the rest. Three cards stand for them until the shop has answered; a shop
+ * too old to answer, or without enough parts for a single job, shows no rail.
  */
 export function JobRail() {
   const styles = useStyles();
@@ -33,15 +38,48 @@ export function JobRail() {
   const load = useCallback((signal: AbortSignal) => jobsApi.list(engineId, signal), [engineId]);
   const jobs = useResource(load);
   const shown = jobs.status === 'loaded' ? jobs.data.flatMap((job) => (isJob(job.id) ? [{ id: job.id, confirmed: job.kinds.filter((k) => k.confirmed).length }] : [])) : [];
-  if (!shown.length) return null;
+  const waiting = jobs.status === 'loading';
+  const come = useComing(!waiting);
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   return (
-    <View style={styles.block} testID="job-rail">
-      <Text style={[styles.title, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('job.title')}</Text>
-      <Rail contentContainerStyle={[styles.rail, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        {shown.map((job) => (
-          <JobCard key={job.id} id={job.id} confirmed={job.confirmed} />
-        ))}
-      </Rail>
+    <Fold open={waiting || shown.length > 0}>
+      <View style={styles.block} testID="job-rail">
+        <Text style={[styles.title, { fontFamily: familyFor('heading', rtl), textAlign: rtl ? 'right' : 'left' }]}>{t('job.title')}</Text>
+        <Rail contentContainerStyle={[styles.rail, row]}>
+          {waiting ? (
+            <Ghost leaves style={[styles.ghosts, row]}>
+              {[0, 1, 2].map((i) => (
+                <GhostCard key={i} />
+              ))}
+            </Ghost>
+          ) : (
+            shown.map((job, i) => (
+              <Arrive key={job.id} by={come} order={Math.min(i, 4) * 0.6}>
+                <JobCard id={job.id} confirmed={job.confirmed} />
+              </Arrive>
+            ))
+          )}
+        </Rail>
+      </View>
+    </Fold>
+  );
+}
+
+/** A job on its way: as tall as its card, two lines of a name and one under them. */
+function GhostCard() {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const k = useTextScale();
+  const side = { alignSelf: rtl ? ('flex-end' as const) : ('flex-start' as const) };
+  return (
+    <View style={styles.card}>
+      <Skeleton style={styles.ghostStage} />
+      <View style={styles.words}>
+        <View style={{ height: 38 * k + 3 + 17 * k, gap: 9, paddingTop: 4 }}>
+          <Skeleton style={[styles.ghostLine, side, { width: '72%' }]} />
+          <Skeleton style={[styles.ghostLine, side, { width: '48%', height: 10 }]} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -110,6 +148,9 @@ const useStyles = themed(({ C, Elevation }) => ({
   rail: { gap: 12, paddingHorizontal: Spacing.three, paddingTop: Spacing.three, paddingBottom: Spacing.two },
   card: { width: 164, borderRadius: Radius.card, backgroundColor: C.card, padding: Spacing.two, ...Elevation.resting },
   stage: { height: 104, borderRadius: 14, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  ghosts: { gap: 12 },
+  ghostStage: { height: 104, borderRadius: 14 },
+  ghostLine: { height: 13, borderRadius: 6 },
   words: { paddingHorizontal: Spacing.one, paddingTop: 10, paddingBottom: Spacing.one, gap: 3 },
   // Two lines kept for the name, so that the line under it stands level from card to card.
   name: { fontSize: 15, lineHeight: 19, minHeight: 38, color: C.text },

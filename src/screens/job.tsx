@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { jobsApi, type JobDetail, type Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
+import { Arrive } from '@/components/arrive';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Figure } from '@/components/ui/figure';
@@ -16,13 +17,14 @@ import { Mark } from '@/components/ui/mark';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { Price } from '@/components/ui/price';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Ghost, Skeleton } from '@/components/ui/skeleton';
 import { StageDock, StageHead } from '@/components/ui/stage-head';
 import { Empty, Failed } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, Tap } from '@/constants/theme';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
+import { useComing } from '@/hooks/use-coming';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
 import { useSeen } from '@/hooks/use-seen';
@@ -137,6 +139,7 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
   // The figure over the button, once a larger text setting leaves no room beside it.
   const stacked = useTextScale() > 1.2;
   const now = picks.find((p) => p.kind.slug === choosing) ?? null;
+  const come = useComing(detail !== null);
   const art = JOB_LOOKS[id].art.length > 1 ? 0.7 : 1;
 
   return (
@@ -152,28 +155,31 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
         />
         <View style={styles.sheet}>
           <View style={styles.column}>
-            {failed ??
-              (detail ? (
+            {failed ?? (
+              // One card from the first frame: its lines come onto it where the grey ones were.
+              <View accessible={!detail} accessibilityRole={detail ? undefined : 'progressbar'} accessibilityLabel={detail ? undefined : t('state.loading')}>
                 <Group inset={INSET} style={styles.group}>
-                  {picks.map((pick) => (
-                    <Kind
-                      key={pick.kind.slug}
-                      pick={pick}
-                      car={car}
-                      inBasket={pick.product ? inBasket.has(pick.product.id) : false}
-                      onTick={() => {
-                        feel.tick();
-                        setTicked((was) => ({ ...was, [pick.kind.slug]: !pick.on }));
-                      }}
-                      onOpen={open}
-                      onChoose={() => setChoosing(pick.kind.slug)}
-                      onAsk={() => router.push({ pathname: '/demande', params: { q: pick.kind.name } })}
-                    />
-                  ))}
+                  {detail
+                    ? picks.map((pick, i) => (
+                        <Arrive key={pick.kind.slug} by={come} order={Math.min(i, 5) * 0.6} rise={18}>
+                          <Kind
+                            pick={pick}
+                            car={car}
+                            inBasket={pick.product ? inBasket.has(pick.product.id) : false}
+                            onTick={() => {
+                              feel.tick();
+                              setTicked((was) => ({ ...was, [pick.kind.slug]: !pick.on }));
+                            }}
+                            onOpen={open}
+                            onChoose={() => setChoosing(pick.kind.slug)}
+                            onAsk={() => router.push({ pathname: '/demande', params: { q: pick.kind.name } })}
+                          />
+                        </Arrive>
+                      ))
+                    : [0, 1, 2].map((i) => <KindGhost key={i} />)}
                 </Group>
-              ) : (
-                <Waiting />
-              ))}
+              </View>
+            )}
             {detail ? (
               <Pressable
                 accessibilityRole="button"
@@ -400,26 +406,20 @@ function Choices({ pick, onClose, onChoose, onAll }: { pick: Pick | null; onClos
   );
 }
 
-/** The list before the shop has answered: its lines, where they will be. */
-function Waiting() {
+/** A line before the shop has answered. */
+function KindGhost() {
   const styles = useStyles();
-  const { t, rtl } = useI18n();
+  const { rtl } = useI18n();
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
-      <Group inset={INSET} style={styles.group}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={[styles.kind, { flexDirection: rtl ? 'row-reverse' : 'row', gap: 12 }]}>
-            <Skeleton style={{ width: THUMB, height: THUMB, borderRadius: 14 }} />
-            <View style={[styles.flex, { gap: 8, alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-              <Skeleton style={{ width: '40%', height: 11, borderRadius: 6 }} />
-              <Skeleton style={{ width: '88%', height: 15, borderRadius: 7 }} />
-              <Skeleton style={{ width: '50%', height: 12, borderRadius: 6 }} />
-              <Skeleton style={{ width: 84, height: 19, borderRadius: 8, marginTop: 10 }} />
-            </View>
-          </View>
-        ))}
-      </Group>
-    </View>
+    <Ghost leaves style={[styles.kind, styles.ghost, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+      <Skeleton style={styles.thumbGhost} />
+      <View style={[styles.flex, { gap: 8, alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+        <Skeleton style={{ width: '40%', height: 11, borderRadius: 6 }} />
+        <Skeleton style={{ width: '88%', height: 15, borderRadius: 7 }} />
+        <Skeleton style={{ width: '50%', height: 12, borderRadius: 6 }} />
+        <Skeleton style={{ width: 84, height: 19, borderRadius: 8, marginTop: 20 }} />
+      </View>
+    </Ghost>
   );
 }
 
@@ -439,6 +439,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   thumb: { width: THUMB, height: THUMB, borderRadius: 14, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   thumbNone: { opacity: 0.5 },
   kindNone: { gap: 12 },
+  ghost: { gap: 12, minHeight: 154 },
+  thumbGhost: { width: THUMB, height: THUMB, borderRadius: 14 },
   facts: { alignItems: 'center', flexWrap: 'wrap', columnGap: 12 },
   name: { fontSize: 15, lineHeight: 20, color: C.text, paddingTop: 1 },
   fit: { alignItems: 'center', gap: 5, paddingTop: 2 },

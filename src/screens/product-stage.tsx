@@ -17,7 +17,7 @@ import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/th
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
-import { Spring } from '@/lib/motion';
+import { PICTURE, Spring } from '@/lib/motion';
 import { HELD } from '@/lib/text-size';
 
 /** The header the page runs under, below the clock: UIKit's bar, Material's, and the browser's. */
@@ -190,7 +190,7 @@ function Gallery({ product }: { product: ProductDetail }) {
               {product.gallery.map((src, i) => (
                 // Tap for the photo full screen — a part is chosen by its details.
                 <Pressable key={src} accessibilityRole="imagebutton" accessibilityLabel={product.name} onPress={() => setFull(i)}>
-                  <Image source={{ uri: `${API_BASE_URL}${src}` }} style={{ width: slide, height: tall }} contentFit="contain" transition={150} />
+                  <Image source={{ uri: `${API_BASE_URL}${src}` }} style={{ width: slide, height: tall }} contentFit="contain" transition={PICTURE} />
                 </Pressable>
               ))}
             </ScrollView>

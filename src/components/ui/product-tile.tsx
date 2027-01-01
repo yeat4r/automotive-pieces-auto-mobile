@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useRef } from 'react';
-import { View, type HostInstance } from 'react-native';
+import { StyleSheet, View, type HostInstance, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 
 import type { Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
@@ -15,6 +16,7 @@ import { AddButton, DEPTH } from './add-button';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Price } from './price';
+import { Ghost, Skeleton } from './skeleton';
 import { Text } from './text';
 import { ZoomFrom, ZoomLink } from './zoom';
 
@@ -35,6 +37,10 @@ import { ZoomFrom, ZoomLink } from './zoom';
  * end of a long price.
  *
  * Held, it comes up off the page with what can be done with it (components/peek).
+ *
+ * `shade` is how clearly what is written on it can be read, for a list that
+ * is about to be another one (ui/product-grid). The card itself stays: only
+ * its words and its picture give way.
  */
 const STOCK: Record<Product['availability'], { tone: ThemeColor; key: DictKey }> = {
   IN_STOCK: { tone: 'success', key: 'stock.inStock' },
@@ -48,7 +54,19 @@ const IN = 6;
 /** How long it is held before it comes up. */
 export const HOLD = 320;
 
-export function ProductTile({ product, maker = true, verdict = true }: { product: Product; /** Off on a maker's own page, where every part is its. */ maker?: boolean; /** Off on the page of the parts that fit, which says so once: a screen reader still hears it on each. */ verdict?: boolean }) {
+export function ProductTile({
+  product,
+  maker = true,
+  verdict = true,
+  shade,
+}: {
+  product: Product;
+  /** Off on a maker's own page, where every part is its. */
+  maker?: boolean;
+  /** Off on the page of the parts that fit, which says so once: a screen reader still hears it on each. */
+  verdict?: boolean;
+  shade?: AnimatedStyle<ViewStyle>;
+}) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -78,41 +96,69 @@ export function ProductTile({ product, maker = true, verdict = true }: { product
           style={styles.tile}
           pressedStyle={styles.pressed}
         >
-          <ZoomFrom picture={picture} style={[styles.art, product.imageUrl ? styles.photo : null]}>
-            <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration plate />
-          </ZoomFrom>
-          <View style={[styles.body, start]}>
-            {maker && product.brand ? (
-              <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
-                {product.brand.toUpperCase()}
+          <Animated.View style={[styles.inside, shade]}>
+            <ZoomFrom picture={picture} style={[styles.art, product.imageUrl ? styles.photo : null]}>
+              <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration plate />
+            </ZoomFrom>
+            <View style={[styles.body, start]}>
+              {maker && product.brand ? (
+                <Text style={[styles.brand, { fontFamily: familyFor('display', rtl) }]} numberOfLines={1}>
+                  {product.brand.toUpperCase()}
+                </Text>
+              ) : null}
+              <Text style={[styles.name, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={3}>
+                {product.name}
               </Text>
-            ) : null}
-            <Text style={[styles.name, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={3}>
-              {product.name}
-            </Text>
-            {fit && verdict ? (
-              <View style={[row, styles.line]}>
-                <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
-                <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>
-                  {t(fit.key)}
-                </Text>
-              </View>
-            ) : null}
-            <View style={[styles.foot, start]}>
-              <View style={styles.price}>
-                <Price value={product.price} compareAt={product.compareAtPrice} />
-              </View>
-              <View style={[row, styles.line]}>
-                <View style={[styles.dot, { backgroundColor: C[stock.tone] }]} />
-                <Text variant="hint" tone={C[stock.tone]} numberOfLines={1} style={styles.shrink}>
-                  {stockLine}
-                </Text>
+              {fit && verdict ? (
+                <View style={[row, styles.line]}>
+                  <Feather name={fit.icon} size={13} color={C[fit.iconTone]} />
+                  <Text variant="hint" tone={C[fit.tone]} numberOfLines={1}>
+                    {t(fit.key)}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={[styles.foot, start]}>
+                <View style={styles.price}>
+                  <Price value={product.price} compareAt={product.compareAtPrice} />
+                </View>
+                <View style={[row, styles.line]}>
+                  <View style={[styles.dot, { backgroundColor: C[stock.tone] }]} />
+                  <Text variant="hint" tone={C[stock.tone]} numberOfLines={1} style={styles.shrink}>
+                    {stockLine}
+                  </Text>
+                </View>
               </View>
             </View>
-          </View>
+          </Animated.View>
         </PressScale>
       </ZoomLink>
-      {quickAdd ? <AddButton product={product} picture={picture} style={styles.add} /> : null}
+      {quickAdd ? (
+        <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, shade]}>
+          <AddButton product={product} picture={picture} style={styles.add} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The same card before anything is known of the part: where the picture and the words will be. */
+export function GhostTile() {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.tile}>
+        <Ghost style={styles.inside}>
+          <Skeleton style={styles.ghostArt} />
+          <View style={[styles.body, styles.ghostWords, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+            <Skeleton style={{ width: '32%', height: 10, borderRadius: 5 }} />
+            <Skeleton style={{ width: '94%', height: 13, borderRadius: 6 }} />
+            <Skeleton style={{ width: '62%', height: 13, borderRadius: 6 }} />
+            <Skeleton style={{ width: '54%', height: 20, borderRadius: 7, marginTop: 5 }} />
+            <Skeleton style={{ width: '38%', height: 11, borderRadius: 5 }} />
+          </View>
+        </Ghost>
+      </View>
     </View>
   );
 }
@@ -128,8 +174,8 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: Radius.tile,
     padding: Spacing.two,
     ...Elevation.resting,
-    gap: Spacing.two,
   },
+  inside: { gap: Spacing.two },
   pressed: { backgroundColor: C.surface },
   photo: plate(C),
   art: {
@@ -148,4 +194,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   price: { paddingTop: 2 },
   foot: { alignSelf: 'stretch', gap: 3 },
   shrink: { flexShrink: 1 },
+  ghostArt: { height: ART, borderRadius: 14 },
+  ghostWords: { gap: 9, paddingTop: 3, paddingBottom: Spacing.two },
 }));

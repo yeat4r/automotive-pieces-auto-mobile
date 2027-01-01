@@ -1,29 +1,30 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type ReturnReason, type ReturnWish } from '@/api/orders';
+import { Awaited } from '@/components/ui/awaited';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Group } from '@/components/ui/group';
-import { GrowingChoice } from '@/components/ui/growing-choice';
+import { ChoiceGhost, GrowingChoice } from '@/components/ui/growing-choice';
 import { Mark } from '@/components/ui/mark';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
 import { Segmented } from '@/components/ui/segmented';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StickyBar } from '@/components/ui/sticky-bar';
-import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Tick } from '@/components/ui/tick';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
-import { useResource } from '@/hooks/use-resource';
+import { useOrder } from '@/hooks/use-order';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useI18n } from '@/i18n/provider';
 import { ParcelArt } from '@/illustrations/milestone';
@@ -53,28 +54,53 @@ const SLOT = 84;
 export default function ReturnScreen() {
   const { ref } = useLocalSearchParams<{ ref: string }>();
   const { t } = useI18n();
-  const tokenFor = useOrders((s) => s.tokenFor);
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      const token = await tokenFor(ref);
-      if (!token) throw new ApiError({ kind: 'unauthorized' }, 'no token on this phone');
-      return ordersApi.get(ref, token, signal);
-    },
-    [ref, tokenFor],
-  );
-  const order = useResource(load);
+  const order = useOrder(ref);
 
   return (
     <>
       <Stack.Screen options={{ title: t('returns.form.title') }} />
-      {order.status === 'loading' ? (
-        <Loading />
-      ) : order.status === 'failed' ? (
-        <Failed failure={order.failure} onRetry={order.retry} />
-      ) : (
-        <ReturnForm order={order.data} />
-      )}
+      <Awaited answer={order} ghost={<Coming />}>
+        {(data) => <ReturnForm order={data} />}
+      </Awaited>
     </>
+  );
+}
+
+/** The page before the shop has answered: one part, and the reasons under it. */
+function Coming() {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const side = { alignItems: rtl ? ('flex-end' as const) : ('flex-start' as const) };
+  return (
+    <View style={[styles.root, styles.column]}>
+      <View style={styles.block}>
+        <View style={[styles.ghostWords, side]}>
+          <Skeleton style={{ width: 168, height: 16, borderRadius: 7 }} />
+          <Skeleton style={{ width: 210, height: 11, borderRadius: 5 }} />
+        </View>
+        <Group>
+          <View style={[row, styles.line]}>
+            <Skeleton style={styles.ghostArt} />
+            <View style={[styles.flex, styles.ghostWords, side]}>
+              <Skeleton style={{ width: '82%', height: 13, borderRadius: 6 }} />
+              <Skeleton style={{ width: '46%', height: 13, borderRadius: 6 }} />
+              <Skeleton style={{ width: 92, height: 10, borderRadius: 5 }} />
+            </View>
+          </View>
+        </Group>
+      </View>
+      <View style={styles.block}>
+        <View style={[styles.ghostWords, side]}>
+          <Skeleton style={{ width: 144, height: 16, borderRadius: 7 }} />
+        </View>
+        <View style={styles.reasons}>
+          {[150, 126, 172, 118, 160].map((w) => (
+            <ChoiceGhost key={w} words={w} />
+          ))}
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -412,4 +438,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   add: { width: SLOT, height: SLOT, borderRadius: Radius.tile, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 4, ...Elevation.resting },
   removeBtn: { position: 'absolute', top: 5, right: 5, width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.62)', alignItems: 'center', justifyContent: 'center' },
   sentTick: { right: -4, bottom: -2, borderColor: C.background },
+  ghostWords: { gap: 8, paddingVertical: 3 },
+  ghostArt: { width: 52, height: 52, borderRadius: 16 },
 }));

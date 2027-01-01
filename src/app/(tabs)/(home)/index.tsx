@@ -15,13 +15,14 @@ import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { Dock, DOCK } from '@/components/ui/dock';
-import { FAMILY_GROWS, FamilyName } from '@/components/ui/family-name';
+import { FAMILY_GROWS, FamilyName, NameGhost } from '@/components/ui/family-name';
+import { Fold } from '@/components/ui/fold';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { PromoBanner } from '@/components/ui/promo-banner';
 import { SearchHint } from '@/components/ui/search-hint';
 import { SearchDocked } from '@/components/ui/search-launcher';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Ghost, Skeleton } from '@/components/ui/skeleton';
 import { Glass, LIQUID_GLASS } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
 import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
@@ -30,6 +31,7 @@ import { LiveOrderCard } from '@/components/ui/live-order-card';
 import { MakeRail } from '@/components/ui/make-rail';
 import { useVehicleLine } from '@/components/ui/vehicle-card';
 import { Brand, familyFor, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
+import { useComing } from '@/hooks/use-coming';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -79,6 +81,8 @@ const RISE = { duration: 620, dampingRatio: 0.86 };
  * app opens, the launch screen becomes this page: its name lands on the logo,
  * the road settles back, the pieces of the navy part come up one by one and
  * the white sheet rises from under the screen, by one clock (store/launch).
+ * What the shop has not answered yet has its room kept, and comes up into it;
+ * what may not be there at all makes its room as it comes (ui/fold).
  */
 export default function HomeScreen() {
   const { C, dark } = useTheme();
@@ -115,6 +119,7 @@ export default function HomeScreen() {
 
   const load = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
   const families = useResource(load);
+  const come = useComing(families.status === 'loaded', 3);
   const fadeY = useSvgId('fadeY');
 
   const arrival = useArrival('home');
@@ -274,27 +279,31 @@ export default function HomeScreen() {
           {/* The order on its way, first while there is one. */}
           <LiveOrderCard />
 
-          <View style={styles.column}>
-            <View style={[styles.sectionHead, row]}>
-              <Text style={[styles.sectionTitle, { fontFamily: familyFor('heading', rtl) }]}>{t('look.browse')}</Text>
-              <Pressable accessibilityRole="button" onPress={() => router.navigate('/catalogue')} hitSlop={8} style={[styles.seeAll, row]}>
-                <Text variant="hint" tone={C.text}>
-                  {t('catalog.seeAll')}
-                </Text>
-                <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={14} color={C.text} />
-              </Pressable>
+          <Fold open={families.status !== 'failed'}>
+            <View style={styles.column}>
+              <View style={[styles.sectionHead, row]}>
+                <Text style={[styles.sectionTitle, { fontFamily: familyFor('heading', rtl) }]}>{t('look.browse')}</Text>
+                <Pressable accessibilityRole="button" onPress={() => router.navigate('/catalogue')} hitSlop={8} style={[styles.seeAll, row]}>
+                  <Text variant="hint" tone={C.text}>
+                    {t('catalog.seeAll')}
+                  </Text>
+                  <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={14} color={C.text} />
+                </Pressable>
+              </View>
             </View>
-
-          </View>
-          <Rail contentContainerStyle={[styles.rail, row]}>
-            {families.status === 'loading'
-              ? [0, 1, 2, 3, 4].map((i) => (
-                  <View key={i} style={styles.cat}>
-                    <Skeleton style={styles.catSkeleton} />
-                  </View>
-                ))
-              : rail.map((f, i) => (
-                  <Arrive key={f.id} by={launchClock} order={3 + Math.min(i, 5) * 0.5} rise={44}>
+            <Rail contentContainerStyle={[styles.rail, row]}>
+              {families.status === 'loading' ? (
+                <Ghost leaves style={[styles.ghosts, row]}>
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <View key={i} style={[styles.cat, { width: cat }]}>
+                      <Skeleton style={styles.catSkeleton} />
+                      <NameGhost />
+                    </View>
+                  ))}
+                </Ghost>
+              ) : (
+                rail.map((f, i) => (
+                  <Arrive key={f.id} by={come} order={Math.min(i, 5) * 0.5} rise={44}>
                     <ZoomLink href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
                       <PressScale
                         accessibilityRole="button"
@@ -310,8 +319,11 @@ export default function HomeScreen() {
                       </PressScale>
                     </ZoomLink>
                   </Arrive>
-                ))}
-          </Rail>
+                ))
+              )}
+            </Rail>
+          </Fold>
+
           {/* The way in for whoever knows the work and not the parts. */}
           <JobRail />
 
@@ -324,10 +336,7 @@ export default function HomeScreen() {
           {/* The shop's real campaigns, when it is running one. */}
           <PromoBanner />
 
-          <View style={[styles.column, styles.block]}>
-            <BrandStrip />
-          </View>
-
+          <BrandStrip style={styles.block} />
 
           {/* Always there: the photo goes to the shop's inbox (/demande). */}
           <View style={[styles.column, styles.adviceWrap]}>
@@ -404,6 +413,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
   // The first disc stands under the title's first letter: 6 is the room a disc has inside its cell.
   rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 6, paddingTop: Spacing.two, paddingBottom: Spacing.one },
+  ghosts: { gap: Spacing.two },
   cat: { width: 84, alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   catPressed: { backgroundColor: C.surface },
   catDisc: {

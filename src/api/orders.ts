@@ -182,6 +182,26 @@ export type OrderInput = {
  */
 export const justPlaced = new Map<string, Order>();
 
+/**
+ * Each order as the shop last gave it, until the app is closed, and for the
+ * key that read it only: an order tapped in "Mes commandes" opens on what its
+ * card was drawn from, and asks again as it opens (hooks/use-order).
+ */
+const last = new Map<string, { order: Order; key: string }>();
+
+const kept =
+  (key: string) =>
+  (order: Order): Order => {
+    last.set(order.ref, { order, key });
+    return order;
+  };
+
+/** Out of memory with the account they belong to (store/orders). */
+export function forgetOrders() {
+  justPlaced.clear();
+  last.clear();
+}
+
 export const ordersApi = {
   /** Price a basket the way checkout will. Ids and quantities only — never a price. */
   quote: (
@@ -200,14 +220,22 @@ export const ordersApi = {
    * tapping again — without ever becoming two.
    */
   place: (input: OrderInput, session: string | undefined, idempotencyKey: string) =>
-    send<{ ref: string; token: string; order: Order }>('/api/v1/orders', { method: 'POST', body: input, token: session, idempotencyKey }),
+    send<{ ref: string; token: string; order: Order }>('/api/v1/orders', { method: 'POST', body: input, token: session, idempotencyKey }).then((r) => {
+      kept(r.token)(r.order);
+      return r;
+    }),
 
   get: (ref: string, token: string, signal?: AbortSignal) =>
-    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}`, { token, signal }),
+    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}`, { token, signal }).then(kept(token)),
+  /** What the shop last answered this key about this order, without asking it again. */
+  known: (ref: string, token: string): Order | undefined => {
+    const seen = last.get(ref);
+    return seen?.key === token ? seen.order : undefined;
+  },
 
   /** Cancel while still PENDING; `unavailable` (reason not_pending) after that. */
   cancel: (ref: string, token: string) =>
-    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/cancel`, { method: 'POST', token }),
+    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/cancel`, { method: 'POST', token }).then(kept(token)),
 
   /** Tell this phone (its Expo push token) when the order moves. */
   subscribe: (ref: string, token: string, pushToken: string, locale: string) =>
@@ -217,7 +245,7 @@ export const ordersApi = {
 
   /** Rate a delivered order; `unavailable` (not_delivered) before that. Answers the order. */
   review: (ref: string, token: string, input: { stars: number; comment?: string }) =>
-    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/review`, { method: 'POST', token, body: input }),
+    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/review`, { method: 'POST', token, body: input }).then(kept(token)),
 
   /**
    * "Retourner une pièce": multipart — `request` (JSON: reason, wish, note,
@@ -226,10 +254,13 @@ export const ordersApi = {
    * unmounted_required…). Answers the new request's reference and the order.
    */
   fileReturn: (ref: string, token: string, form: FormData) =>
-    send<{ returnRef: string; order: Order }>(`/api/v1/orders/${encodeURIComponent(ref)}/returns`, { method: 'POST', token, body: form }),
+    send<{ returnRef: string; order: Order }>(`/api/v1/orders/${encodeURIComponent(ref)}/returns`, { method: 'POST', token, body: form }).then((r) => {
+      kept(token)(r.order);
+      return r;
+    }),
   /** Withdraw a request the shop has not answered yet. */
   withdrawReturn: (ref: string, token: string, returnRef: string) =>
-    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/returns/${encodeURIComponent(returnRef)}/cancel`, { method: 'POST', token }),
+    send<Order>(`/api/v1/orders/${encodeURIComponent(ref)}/returns/${encodeURIComponent(returnRef)}/cancel`, { method: 'POST', token }).then(kept(token)),
 
   /** Recover an order on this phone with its reference and the phone number on it. */
   lookup: (ref: string, phone: string) =>

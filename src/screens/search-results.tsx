@@ -18,7 +18,7 @@ import { Pill } from '@/components/ui/pill';
 import { PressScale } from '@/components/ui/press-scale';
 import { ResultRow } from '@/components/ui/result-row';
 import { whatsappUrl } from '@/components/ui/shop-contact';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Ghost, Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, Tap } from '@/constants/theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
@@ -353,25 +353,30 @@ export function SearchNone({ query, didYouMean, families, onSearch }: { query: s
   );
 }
 
-/** The first answer on its way: the rows it will fill. */
+/** The first answer on its way: how many there are, and the rows it will fill. */
 export function SearchWaiting() {
   const styles = useStyles();
   const { rtl } = useI18n();
+  const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   return (
-    <View style={styles.column}>
+    <Ghost style={styles.column}>
+      <View style={[row, styles.count]}>
+        <Skeleton style={{ width: 84, height: 11, borderRadius: 5 }} />
+        <Skeleton style={{ width: 112, height: 11, borderRadius: 5 }} />
+      </View>
       <View style={styles.waiting}>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[styles.ghost, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <View key={i} style={[row, styles.ghost]}>
             <Skeleton style={styles.ghostArt} />
-            <View style={styles.ghostWords}>
-              <Skeleton style={{ width: '88%', height: 14 }} />
-              <Skeleton style={{ width: '56%', height: 12 }} />
-              <Skeleton style={{ width: '34%', height: 18 }} />
+            <View style={[styles.ghostWords, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+              <Skeleton style={{ width: '88%', height: 14, borderRadius: 7 }} />
+              <Skeleton style={{ width: '56%', height: 12, borderRadius: 6 }} />
+              <Skeleton style={{ width: '34%', height: 16, borderRadius: 7 }} />
             </View>
           </View>
         ))}
       </View>
-    </View>
+    </Ghost>
   );
 }
 
@@ -400,7 +405,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   ask: { alignSelf: 'center', alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, paddingHorizontal: Spacing.three },
   instead: { gap: Spacing.three, paddingBottom: Spacing.four },
   wrap: { flexWrap: 'wrap', gap: Spacing.two },
-  waiting: { marginTop: Tap.min + Spacing.one, borderRadius: Radius.card, backgroundColor: C.card, paddingHorizontal: Spacing.three },
+  waiting: { marginTop: Spacing.one, borderRadius: Radius.card, backgroundColor: C.card, paddingHorizontal: Spacing.three },
   ghost: { gap: 12, paddingVertical: 12 },
   ghostArt: { width: 68, height: 68, borderRadius: 14 },
   ghostWords: { flex: 1, gap: 9, justifyContent: 'center' },

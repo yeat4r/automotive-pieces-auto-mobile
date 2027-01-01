@@ -6,14 +6,17 @@ import Svg, { Line } from 'react-native-svg';
 
 import type { Order } from '@/api/orders';
 import type { ShopSettings } from '@/api/shop';
+import { Arrive } from '@/components/arrive';
+import { Awaited } from '@/components/ui/awaited';
 import { Button } from '@/components/ui/button';
+import { Fold } from '@/components/ui/fold';
 import { Group } from '@/components/ui/group';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Failed, Loading } from '@/components/ui/states';
+import { Ghost, Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { Thumbs } from '@/components/ui/thumbs';
 import { API_BASE_URL } from '@/constants/config';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { useComing } from '@/hooks/use-coming';
 import { useReturnable } from '@/hooks/use-returnable';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -45,13 +48,7 @@ export default function GuaranteeScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('guarantee.title') }} />
-      {settings.status === 'loading' ? (
-        <Loading />
-      ) : settings.status === 'failed' ? (
-        <Failed failure={settings.failure} onRetry={settings.retry} />
-      ) : (
-        <Guarantee settings={settings.data} />
-      )}
+      <Awaited answer={settings}>{(data) => <Guarantee settings={data} />}</Awaited>
     </>
   );
 }
@@ -175,65 +172,71 @@ function Point({ say, icon = 'check', uncovered = false }: { say: DictKey; icon?
 }
 
 /** The delivered orders something can still be done about, each with the shop's own date. Nobody who has none sees an empty list. */
-function YourOrders({ orders, loading, expected }: { orders: Order[]; loading: boolean; expected: number }) {
+function YourOrders({ orders, expected }: { orders: Order[]; expected: number }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl, locale } = useI18n();
   const router = useRouter();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  const waiting = loading ? Math.min(expected, SHOWN) : 0;
-  if (!orders.length && !waiting) return null;
+  const waiting = expected ? Math.min(orders.length + expected, SHOWN) : 0;
+  const come = useComing(!waiting);
+  // None after all: the rest of the page comes up over its place.
+  if (!orders.length && !waiting) return <Fold open={false}>{null}</Fold>;
   return (
-    <View style={styles.yours} testID="guarantee-orders">
-      <View style={[styles.head, row]}>
-        <Text style={[styles.section, styles.flex, styles.first, align, { fontFamily: familyFor('heading', rtl) }]}>{t('guarantee.yours')}</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/compte/commandes')} style={({ pressed }) => [styles.all, row, pressed && { opacity: 0.6 }]}>
-          <Text variant="hint" tone={C.text}>
-            {t('catalog.seeAll')}
-          </Text>
-          <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={14} color={C.text} />
-        </Pressable>
-      </View>
-      <Group inset={Spacing.three}>
-        {waiting
-          ? Array.from({ length: waiting }, (_, i) => (
-              <View key={i} style={[styles.order, row]}>
-                <Skeleton style={styles.orderArt} />
-                <View style={styles.flex}>
-                  <Skeleton style={styles.orderLine} />
-                </View>
-              </View>
-            ))
-          : orders.slice(0, SHOWN).map((o) => {
-              const until = openUntil(o);
-              const name = o.items[0]?.name ?? o.ref;
-              const more = o.items.length - 1;
-              const said = until ? t(until.kind === 'return' ? 'guarantee.until' : 'guarantee.warrantyUntil', { date: shortDate(until.date, locale, until.kind === 'warranty') }) : '';
-              return (
-                <Pressable
-                  key={o.ref}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('returns.form.title')}, ${name}, ${o.ref}, ${said}`}
-                  onPress={() => router.push({ pathname: '/retour/[ref]', params: { ref: o.ref } })}
-                  style={({ pressed }) => [styles.order, row, pressed && { backgroundColor: C.surface }]}
-                  testID={`return-${o.ref}`}
-                >
-                  <Thumbs families={o.items.slice(0, 3).map((i) => i.familySlug)} size={44} />
-                  <View style={[styles.flex, styles.orderWords]}>
-                    <Text numberOfLines={2} style={[styles.orderName, align, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                      {more > 0 ? `${name} +${more}` : name}
-                    </Text>
-                    <Text variant="hint" tone={until?.kind === 'return' ? C.success : C.textMuted} style={align}>
-                      {said}
-                    </Text>
+    <Fold open gap={Spacing.three}>
+      <View style={styles.yours} testID="guarantee-orders">
+        <View style={[styles.head, row]}>
+          <Text style={[styles.section, styles.flex, styles.first, align, { fontFamily: familyFor('heading', rtl) }]}>{t('guarantee.yours')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/compte/commandes')} style={({ pressed }) => [styles.all, row, pressed && { opacity: 0.6 }]}>
+            <Text variant="hint" tone={C.text}>
+              {t('catalog.seeAll')}
+            </Text>
+            <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={14} color={C.text} />
+          </Pressable>
+        </View>
+        <Group inset={Spacing.three}>
+          {waiting
+            ? Array.from({ length: waiting }, (_, i) => (
+                <Ghost key={i} leaves style={[styles.order, row]}>
+                  <Skeleton style={styles.orderArt} />
+                  <View style={[styles.flex, styles.orderGhost, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <Skeleton style={{ width: '72%', height: 13, borderRadius: 6 }} />
+                    <Skeleton style={{ width: 118, height: 10, borderRadius: 5 }} />
                   </View>
-                  <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
-                </Pressable>
-              );
-            })}
-      </Group>
-    </View>
+                </Ghost>
+              ))
+            : orders.slice(0, SHOWN).map((o, i) => {
+                const until = openUntil(o);
+                const name = o.items[0]?.name ?? o.ref;
+                const more = o.items.length - 1;
+                const said = until ? t(until.kind === 'return' ? 'guarantee.until' : 'guarantee.warrantyUntil', { date: shortDate(until.date, locale, until.kind === 'warranty') }) : '';
+                return (
+                  <Arrive key={o.ref} by={come} order={i * 0.6} rise={18}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t('returns.form.title')}, ${name}, ${o.ref}, ${said}`}
+                      onPress={() => router.push({ pathname: '/retour/[ref]', params: { ref: o.ref } })}
+                      style={({ pressed }) => [styles.order, row, pressed && { backgroundColor: C.surface }]}
+                      testID={`return-${o.ref}`}
+                    >
+                      <Thumbs families={o.items.slice(0, 3).map((i) => i.familySlug)} size={44} />
+                      <View style={[styles.flex, styles.orderWords]}>
+                        <Text numberOfLines={2} style={[styles.orderName, align, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                          {more > 0 ? `${name} +${more}` : name}
+                        </Text>
+                        <Text variant="hint" tone={until?.kind === 'return' ? C.success : C.textMuted} style={align}>
+                          {said}
+                        </Text>
+                      </View>
+                      <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
+                    </Pressable>
+                  </Arrive>
+                );
+              })}
+        </Group>
+      </View>
+    </Fold>
   );
 }
 
@@ -288,7 +291,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   orderWords: { gap: 2 },
   orderName: { fontSize: 15, lineHeight: 20, color: C.text },
   orderArt: { width: 44, height: 44, borderRadius: 11 },
-  orderLine: { width: '70%', height: 16, borderRadius: 6 },
+  orderGhost: { gap: 9 },
 
   links: { flexWrap: 'wrap', justifyContent: 'center', columnGap: 20 },
   textLink: { alignItems: 'center', gap: 6, minHeight: Tap.min },

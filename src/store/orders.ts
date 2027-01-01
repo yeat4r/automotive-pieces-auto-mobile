@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { forgetOrders } from '@/api/orders';
+
 import { deviceStorage, secrets } from './storage';
 
 /**
@@ -92,6 +94,7 @@ export const useOrders = create<OrdersState>()(
       },
 
       dropAccountOrders: async () => {
+        forgetOrders();
         const all = get().orders;
         set({ orders: all.filter((o) => !o.fromAccount) });
         await Promise.all(all.filter((o) => o.fromAccount).map((o) => secrets.remove(tokenKey(o.ref)).catch(() => undefined)));

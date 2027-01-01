@@ -11,6 +11,7 @@ import type { ShopSettings } from '@/api/shop';
 import { PhoneSignIn } from '@/components/phone-sign-in';
 import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
+import { Awaited } from '@/components/ui/awaited';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
@@ -23,7 +24,6 @@ import { Mark } from '@/components/ui/mark';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { PartPile } from '@/components/ui/part-pile';
 import { PromoField } from '@/components/ui/promo-field';
-import { Failed, Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { TextLink } from '@/components/ui/text-link';
@@ -92,13 +92,7 @@ export default function CheckoutScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('checkout.title'), headerTitleAlign: 'center' }} />
-      {settings.status === 'loading' ? (
-        <Loading />
-      ) : settings.status === 'failed' ? (
-        <Failed failure={settings.failure} onRetry={settings.retry} />
-      ) : (
-        <Checkout settings={settings.data} />
-      )}
+      <Awaited answer={settings}>{(data) => <Checkout settings={data} />}</Awaited>
     </>
   );
 }

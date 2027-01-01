@@ -2,18 +2,20 @@ import { Feather } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { accountApi, type SavedAddress } from '@/api/account';
 import { ApiError } from '@/api/client';
 import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
+import { Awaited } from '@/components/ui/awaited';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Pill } from '@/components/ui/pill';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Mark } from '@/components/ui/mark';
-import { Failed, Loading } from '@/components/ui/states';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -26,6 +28,7 @@ import { AddressArt } from '@/illustrations/address-art';
 import { DELEGATIONS } from '@/lib/delegations';
 import { feel } from '@/lib/haptics';
 import { governorateFromRegion, type LatLng } from '@/lib/map-tiles';
+import { Move } from '@/lib/motion';
 import { accountToken } from '@/store/account';
 import { useToast } from '@/store/toast';
 
@@ -57,25 +60,20 @@ export default function AddressesScreen() {
   const { t, rtl } = useI18n();
   const toast = useToast((s) => s.show);
   const settings = useShopSettings();
-  // Read again after each change: a new `load` is a new request (hooks/use-resource).
-  const [version, setVersion] = useState(0);
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      void version; // each change asks again
-      const token = accountToken();
-      if (!token) throw new ApiError({ kind: 'unauthorized' }, 'signed out');
-      return (await accountApi.addresses(token, signal)).addresses;
-    },
-    [version],
-  );
+  const load = useCallback(async (signal: AbortSignal) => {
+    const token = accountToken();
+    if (!token) throw new ApiError({ kind: 'unauthorized' }, 'signed out');
+    return (await accountApi.addresses(token, signal)).addresses;
+  }, []);
   const list = useResource(load);
+  // After a change, under what is on the page: the row that is new or gone is the only one to move.
+  const again = () => (list.status === 'loaded' ? list.reload() : undefined);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pick, setPick] = useState<'governorate' | 'delegation' | 'map' | null>(null);
   const seen = useSeen();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DictKey | null>(null);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
-  const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const governorates = settings.status === 'loaded' ? settings.data.governorates : [];
   const addresses = list.status === 'loaded' ? list.data : [];
 
@@ -111,9 +109,9 @@ export default function AddressesScreen() {
     try {
       if (draft.id) await accountApi.updateAddress(token, draft.id, input);
       else await accountApi.addAddress(token, input);
+      void again();
       toast({ message: t('addr.saved') });
       setDraft(null);
-      setVersion((v) => v + 1);
     } catch (e) {
       const failure = e instanceof ApiError ? e.failure : null;
       setError(
@@ -138,9 +136,9 @@ export default function AddressesScreen() {
     setBusy(true);
     try {
       await accountApi.deleteAddress(token, draft.id);
+      void again();
       toast({ message: t('addr.deleted') });
       setDraft(null);
-      setVersion((v) => v + 1);
     } catch {
       setError('state.serverBody');
     } finally {
@@ -151,51 +149,31 @@ export default function AddressesScreen() {
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Stack.Screen options={{ title: t('addr.mine') }} />
-      {list.status === 'loading' ? (
-        <Loading />
-      ) : list.status === 'failed' ? (
-        <Failed failure={list.failure} onRetry={list.retry} />
-      ) : (
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll}>
-          <View style={styles.column}>
-            {addresses.length === 0 ? (
-              <EmptyState art={<AddressArt width={112} />} title={t('addr.emptyTitle')} body={t('addr.empty')}>
-                <Button label={t('addr.new')} icon="plus" onPress={() => edit(null)} testID="address-new" />
-              </EmptyState>
-            ) : (
-              <View style={styles.card}>
-                {addresses.map((a, i) => (
-                  <Pressable
-                    key={a.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${a.label}, ${a.address}, ${a.governorate}`}
-                    onPress={() => edit(a)}
-                    style={({ pressed }) => [styles.item, row, i < addresses.length - 1 && styles.rule, pressed && styles.pressed]}
-                    testID={`address-${i}`}
-                  >
-                    <View style={styles.icon}>
-                      <Feather name={a.label === t('addr.labelWork') ? 'briefcase' : a.label === t('addr.labelHome') ? 'home' : 'map-pin'} size={19} color={C.text} />
-                    </View>
-                    <View style={styles.flex}>
-                      <Text style={[styles.label, start, { fontFamily: familyFor('bodySemi', rtl) }]}>{a.label}</Text>
-                      <Text variant="hint" tone={C.text} numberOfLines={2} style={start}>
-                        {[a.address, a.delegation, a.governorate].filter(Boolean).join(', ')}
-                      </Text>
-                      {a.landmark || a.pin ? (
-                        <Text variant="hint" numberOfLines={1} style={start}>
-                          {[a.landmark, a.pin ? t('addr.pinSet') : null].filter(Boolean).join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            {addresses.length && addresses.length < 10 ? <Button label={t('addr.new')} icon="plus" variant="secondary" onPress={() => edit(null)} testID="address-new" /> : null}
-          </View>
-        </ScrollView>
-      )}
+      <Awaited answer={list} ghost={<Coming />}>
+        {() => (
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll}>
+            <View style={styles.column}>
+              {addresses.length === 0 ? (
+                <EmptyState art={<AddressArt width={112} />} title={t('addr.emptyTitle')} body={t('addr.empty')}>
+                  <Button label={t('addr.new')} icon="plus" onPress={() => edit(null)} testID="address-new" />
+                </EmptyState>
+              ) : (
+                <View style={styles.card}>
+                  {/* One more, or one less, as the sheet goes: the others make way for it. */}
+                  <LayoutAnimationConfig skipEntering>
+                    {addresses.map((a, i) => (
+                      <Animated.View key={a.id} entering={Move.comes} layout={Move.glides}>
+                        <Place address={a} last={i === addresses.length - 1} onPress={() => edit(a)} testID={`address-${i}`} />
+                      </Animated.View>
+                    ))}
+                  </LayoutAnimationConfig>
+                </View>
+              )}
+              {addresses.length && addresses.length < 10 ? <Button label={t('addr.new')} icon="plus" variant="secondary" onPress={() => edit(null)} testID="address-new" /> : null}
+            </View>
+          </ScrollView>
+        )}
+      </Awaited>
 
       <BottomSheet
         scrolls
@@ -275,6 +253,60 @@ export default function AddressesScreen() {
         ) : null}
       </BottomSheet>
     </KeyboardAvoidingView>
+  );
+}
+
+/** One address: its name, where it is, and what the driver is told of it. */
+function Place({ address: a, last, onPress, testID }: { address: SavedAddress; last: boolean; onPress: () => void; testID: string }) {
+  const { C } = useTheme();
+  const styles = useStyles();
+  const { t, rtl } = useI18n();
+  const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${a.label}, ${a.address}, ${a.governorate}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.item, { flexDirection: rtl ? 'row-reverse' : 'row' }, !last && styles.rule, pressed && styles.pressed]}
+      testID={testID}
+    >
+      <View style={styles.icon}>
+        <Feather name={a.label === t('addr.labelWork') ? 'briefcase' : a.label === t('addr.labelHome') ? 'home' : 'map-pin'} size={19} color={C.text} />
+      </View>
+      <View style={styles.flex}>
+        <Text style={[styles.label, start, { fontFamily: familyFor('bodySemi', rtl) }]}>{a.label}</Text>
+        <Text variant="hint" tone={C.text} numberOfLines={2} style={start}>
+          {[a.address, a.delegation, a.governorate].filter(Boolean).join(', ')}
+        </Text>
+        {a.landmark || a.pin ? (
+          <Text variant="hint" numberOfLines={1} style={start}>
+            {[a.landmark, a.pin ? t('addr.pinSet') : null].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
+      </View>
+      <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
+    </Pressable>
+  );
+}
+
+/** The card before the shop has answered: two of its rows, which is what most accounts hold. */
+function Coming() {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  return (
+    <View style={styles.column}>
+      <View style={styles.card}>
+        {[0, 1].map((i) => (
+          <View key={i} style={[styles.item, { flexDirection: rtl ? 'row-reverse' : 'row' }, i === 0 && styles.rule]}>
+            <Skeleton style={styles.icon} />
+            <View style={[styles.flex, { gap: 9, alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+              <Skeleton style={{ width: 84, height: 13, borderRadius: 6 }} />
+              <Skeleton style={{ width: '82%', height: 11, borderRadius: 5 }} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 

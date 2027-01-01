@@ -8,6 +8,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 import { Spring } from '@/lib/motion';
+import { Skeleton } from './skeleton';
 import { Text } from './text';
 
 const Words = Animated.createAnimatedComponent(Text);
@@ -105,6 +106,17 @@ export function Pill({ label, count, icon, tone, picture, glyph, end, off, selec
         {off || end ? <Feather name={off ? 'x' : end!} size={16} color={off || chosen ? ink : C.textMuted} /> : null}
       </Animated.View>
     </Pressable>
+  );
+}
+
+/** One that is still to come, its words `words` wide: for a row that keeps its place (ui/skeleton `Ghost`). */
+export function PillGhost({ words }: { words: number }) {
+  const { C } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={[styles.pill, styles.lifted, { backgroundColor: C.card }]}>
+      <Skeleton style={{ width: words, height: 12, borderRadius: 6 }} />
+    </View>
   );
 }
 

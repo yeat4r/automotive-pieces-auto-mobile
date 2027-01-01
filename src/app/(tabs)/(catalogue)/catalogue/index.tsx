@@ -4,21 +4,24 @@ import { useCallback, useMemo } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
+import { Arrive } from '@/components/arrive';
 import { TabScroll } from '@/components/tab-scroll';
 import { AdviceCard } from '@/components/ui/advice-card';
 import { BrandStrip } from '@/components/ui/brand-strip';
-import { FamilyName } from '@/components/ui/family-name';
+import { FamilyName, NameGhost } from '@/components/ui/family-name';
+import { Fold } from '@/components/ui/fold';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
 import { SearchDocked, SearchLauncher } from '@/components/ui/search-launcher';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Ghost, Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
+import { useComing } from '@/hooks/use-coming';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
@@ -70,6 +73,7 @@ export default function CatalogueScreen() {
 
   const load = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
   const families = useResource(load);
+  const come = useComing(families.status === 'loaded');
   const loadDeals = useCallback((signal: AbortSignal) => productsApi.onSale(engineId, signal), [engineId]);
   const deals = useResource(loadDeals);
 
@@ -108,30 +112,34 @@ export default function CatalogueScreen() {
             <View style={styles.familyCard}>
               <Text style={[styles.title, styles.familyTitle, align, { fontFamily: familyFor('heading', rtl) }]}>{t('look.families')}</Text>
               {families.status === 'loading' ? (
-                <View style={[styles.grid, row]}>
+                <Ghost key="ghosts" style={[styles.grid, row]}>
                   {Array.from({ length: columns * 4 }, (_, i) => (
                     <View key={i} style={[styles.cell, { width: `${100 / columns}%` }]}>
                       <Skeleton style={styles.discSkeleton} />
+                      <NameGhost line={15} />
                     </View>
                   ))}
-                </View>
+                </Ghost>
               ) : (
-                <View style={[styles.grid, row]} testID="family-grid">
-                  {byStock.map((f) => (
-                    <ZoomLink key={f.id} href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
-                      <PressScale
-                        accessibilityRole="button"
-                        accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                        onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
-                        style={[styles.cell, { width: `${100 / columns}%` }]}
-                        scaleTo={0.94}
-                      >
-                        <ZoomFrom style={styles.disc}>
-                          <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
-                        </ZoomFrom>
-                        <FamilyName name={f.name} room={cell} style={styles.name} />
-                      </PressScale>
-                    </ZoomLink>
+                // From the corner the page is read from, a diagonal at a time.
+                <View key="families" style={[styles.grid, row]} testID="family-grid">
+                  {byStock.map((f, i) => (
+                    <Arrive key={f.id} by={come} order={Math.min(Math.floor(i / columns) + (i % columns), 7) * 0.4} rise={20} style={{ width: `${100 / columns}%` }}>
+                      <ZoomLink href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
+                        <PressScale
+                          accessibilityRole="button"
+                          accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                          onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
+                          style={styles.cell}
+                          scaleTo={0.94}
+                        >
+                          <ZoomFrom style={styles.disc}>
+                            <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
+                          </ZoomFrom>
+                          <FamilyName name={f.name} room={cell} style={styles.name} />
+                        </PressScale>
+                      </ZoomLink>
+                    </Arrive>
                   ))}
                 </View>
               )}
@@ -139,32 +147,32 @@ export default function CatalogueScreen() {
           </View>
 
           {/* The shop's own markdowns, while there are any. */}
-          {onSale.length > 0 ? (
-            <View style={styles.section} testID="catalogue-deals">
-              <View style={[styles.column, styles.sectionHead, row]}>
-                <View style={[styles.dealMark, row]}>
-                  <Feather name="tag" size={IconSize.small} color={C.onAccent} />
-                </View>
-                <Text style={[styles.title, styles.flex, align, { fontFamily: familyFor('heading', rtl) }]}>{t('catalog.onSaleTitle')}</Text>
-                <Text variant="hint">{t('catalog.partCount', { n: deals.status === 'loaded' ? deals.data.total : onSale.length })}</Text>
-              </View>
-              <Rail contentContainerStyle={[styles.rail, row]}>
-                {onSale.map((p) => (
-                  <View key={p.id} style={styles.dealTile}>
-                    <ProductTile product={p} />
+          <Fold open={onSale.length > 0} gap={Spacing.four}>
+            {onSale.length > 0 ? (
+              <View style={styles.section} testID="catalogue-deals">
+                <View style={[styles.column, styles.sectionHead, row]}>
+                  <View style={[styles.dealMark, row]}>
+                    <Feather name="tag" size={IconSize.small} color={C.onAccent} />
                   </View>
-                ))}
-              </Rail>
-            </View>
-          ) : null}
+                  <Text style={[styles.title, styles.flex, align, { fontFamily: familyFor('heading', rtl) }]}>{t('catalog.onSaleTitle')}</Text>
+                  <Text variant="hint">{t('catalog.partCount', { n: deals.status === 'loaded' ? deals.data.total : onSale.length })}</Text>
+                </View>
+                <Rail contentContainerStyle={[styles.rail, row]}>
+                  {onSale.map((p) => (
+                    <View key={p.id} style={styles.dealTile}>
+                      <ProductTile product={p} />
+                    </View>
+                  ))}
+                </Rail>
+              </View>
+            ) : null}
+          </Fold>
 
           <View style={[styles.column, styles.section]}>
             <ForMyCar />
           </View>
 
-          <View style={[styles.column, styles.section]}>
-            <BrandStrip />
-          </View>
+          <BrandStrip gap={Spacing.four} />
 
           <View style={[styles.column, styles.section]}>
             <AdviceCard title="look.cantFind" />

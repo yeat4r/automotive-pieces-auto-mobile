@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 import { Spring } from '@/lib/motion';
 import { Fold } from './fold';
+import { Skeleton } from './skeleton';
 import { Text } from './text';
 
 /**
@@ -68,6 +69,20 @@ export function GrowingChoice({ icon, title, closed, selected, onPress, children
         </Animated.View>
       )}
     </Pressable>
+  );
+}
+
+/** What stands for one, until the shop has said which there are. */
+export function ChoiceGhost({ words }: { words: number }) {
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  return (
+    <View style={styles.card}>
+      <View style={[styles.head, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+        <Skeleton style={styles.disc} />
+        <Skeleton style={{ width: words, height: 13, borderRadius: 6 }} />
+      </View>
+    </View>
   );
 }
 

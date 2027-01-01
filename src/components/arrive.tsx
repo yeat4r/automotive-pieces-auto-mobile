@@ -34,12 +34,15 @@ export function useArrival(name: string): SharedValue<number> {
   return opening ? launchClock : own;
 }
 
+/** How much of the clock there is between one piece and the next. */
+export const APART = 0.09;
+
 /**
  * One piece of it, the `order`th to come up. `fade={false}` for one that is
  * Apple's own glass, which stops being glass under anything see-through.
  */
-export function Arrive({ by, order, rise = 28, fade = true, style, children }: { by: SharedValue<number>; order: number; rise?: number; fade?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
-  const from = order * 0.09;
+export function Arrive({ by, order, rise = 28, fade = true, style, children }: { by: Pick<SharedValue<number>, 'get'>; order: number; rise?: number; fade?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const from = order * APART;
   const moving = useAnimatedStyle(() => {
     const p = interpolate(by.get(), [from, from + 0.52], [0, 1], 'clamp');
     // Nearly all of the way at once, and the last of it slowly.

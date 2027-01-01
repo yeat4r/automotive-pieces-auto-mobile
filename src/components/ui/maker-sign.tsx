@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { API_BASE_URL } from '@/constants/config';
 import { Fonts, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
+import { PICTURE } from '@/lib/motion';
 import { findMark, MarkGlyph } from './make-logo';
 import { Text } from './text';
 
@@ -23,7 +24,7 @@ export function MakerSign({ name, slug, logoUrl, size }: { name: string; slug: s
   return (
     <View style={[styles.sign, { width: size, height }, logoUrl ? styles.plate : null]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {logoUrl ? (
-        <Image source={{ uri: at(logoUrl) }} style={{ width: size - Spacing.four, height: height - Spacing.four }} contentFit="contain" transition={160} />
+        <Image source={{ uri: at(logoUrl) }} style={{ width: size - Spacing.four, height: height - Spacing.four }} contentFit="contain" transition={PICTURE} />
       ) : mark ? (
         <MarkGlyph mark={mark} size={Math.round(height * 0.58)} color={C.mark} />
       ) : (

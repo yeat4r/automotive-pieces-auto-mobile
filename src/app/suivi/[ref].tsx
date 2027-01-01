@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type OrderStatus } from '@/api/orders';
+import { Awaited } from '@/components/ui/awaited';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { DayLeaf } from '@/components/ui/day-leaf';
@@ -21,11 +22,10 @@ import { OrderSummary } from '@/components/ui/order-summary';
 import { PartImage } from '@/components/ui/part-image';
 import { QuestionThread } from '@/components/ui/question-thread';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, Tap } from '@/constants/theme';
+import { useOrder } from '@/hooks/use-order';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
-import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
@@ -41,7 +41,6 @@ import { liveFrom } from '@/lib/live-order';
 import { DELIVERY_FLOW, PICKUP_FLOW, readyToCollect, statusWord } from '@/lib/order-status';
 import { orderFace } from '@/lib/widget-faces';
 import { track } from '@/services/analytics';
-import { noteOrder } from '@/services/live-orders';
 import { useOrders } from '@/store/orders';
 import { useQuestions } from '@/store/questions';
 import { useToast } from '@/store/toast';
@@ -64,30 +63,8 @@ export default function TrackingScreen() {
   const { ref } = useLocalSearchParams<{ ref: string }>();
   const { t } = useI18n();
   const router = useRouter();
-  const tokenFor = useOrders((s) => s.tokenFor);
-
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      const token = await tokenFor(ref);
-      if (!token) throw new ApiError({ kind: 'unauthorized' }, 'no token on this phone');
-      const read = await ordersApi.get(ref, token, signal);
-      void noteOrder(read);
-      return read;
-    },
-    [ref, tokenFor],
-  );
-  const order = useResource(load);
+  const order = useOrder(ref);
   const status = order.status === 'loaded' ? order.data.status : null;
-  // Back from "Retourner une pièce" (or anything else pushed over this
-  // screen): read the order again, so a request just sent is on it.
-  const focusedOnce = useRef(false);
-  const reload = order.status === 'loaded' ? order.reload : null;
-  useFocusEffect(
-    useCallback(() => {
-      if (focusedOnce.current) reload?.();
-      focusedOnce.current = true;
-    }, [reload]),
-  );
   useEffect(() => {
     if (status) track('order_viewed', { ref, status });
   }, [ref, status]);
@@ -95,23 +72,23 @@ export default function TrackingScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('track.title') }} />
-      {order.status === 'loading' ? (
-        <Waiting refNumber={ref} />
-      ) : order.status === 'failed' ? (
-        order.failure.kind === 'unauthorized' || order.failure.kind === 'notFound' ? (
-          <View style={styles.noKey}>
-            <ParcelArt width={118} />
-            <Text variant="body" style={styles.centred}>
-              {t(order.failure.kind === 'unauthorized' ? 'track.noKey' : 'track.notFound')}
-            </Text>
-            <Button label={t('account.find')} onPress={() => router.replace({ pathname: '/compte/retrouver', params: { ref } })} />
-          </View>
-        ) : (
-          <Failed failure={order.failure} onRetry={order.retry} />
-        )
-      ) : (
-        <Tracking order={order.data} onRefresh={order.reload} />
-      )}
+      <Awaited
+        answer={order}
+        ghost={<Waiting refNumber={ref} />}
+        failed={(failure) =>
+          failure.kind === 'unauthorized' || failure.kind === 'notFound' ? (
+            <View style={styles.noKey}>
+              <ParcelArt width={118} />
+              <Text variant="body" style={styles.centred}>
+                {t(failure.kind === 'unauthorized' ? 'track.noKey' : 'track.notFound')}
+              </Text>
+              <Button label={t('account.find')} onPress={() => router.replace({ pathname: '/compte/retrouver', params: { ref } })} />
+            </View>
+          ) : null
+        }
+      >
+        {(data) => <Tracking order={data} onRefresh={() => void (order.status === 'loaded' ? order.reload() : undefined)} />}
+      </Awaited>
     </>
   );
 }
@@ -124,7 +101,7 @@ function Waiting({ refNumber }: { refNumber: string }) {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const), alignSelf: rtl ? ('flex-end' as const) : ('flex-start' as const) };
   return (
-    <View style={styles.column} accessible accessibilityRole="progressbar" accessibilityLabel={t('state.loading')}>
+    <View style={styles.column}>
       <View style={styles.hero}>
         <View style={[styles.heroTop, styles.heroWaiting]} />
         <View style={styles.heroBody}>

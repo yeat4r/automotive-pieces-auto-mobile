@@ -1,4 +1,5 @@
-import { Easing, ReduceMotion, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
+import type { ImageTransition } from 'expo-image';
+import { Easing, FadeIn, FadeOut, LinearTransition, ReduceMotion, ZoomIn, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 
 export { between, landing, rubber, sprung } from './curves';
 
@@ -47,5 +48,29 @@ export const KEY_DOWN = 70;
 /** How long a choice is looked at, made, before the sheet it was made in goes (hooks/use-seen). */
 export const CHOICE_SEEN = 210;
 
+/** An answer that comes sooner than this was there already, as far as anybody can see: it makes no entrance. */
+export const AT_ONCE = 90;
+
+/** A picture read from the shop comes up on its plate. One the phone has in hand is simply there. */
+export const PICTURE: ImageTransition = { duration: 220, effect: 'cross-dissolve', skipOnCacheHit: 'memory' };
+
 /** A curve with the phone's own wish about motion already in it. */
 export const timed = (duration: number, easing: WithTimingConfig['easing'] = Ease.settle): WithTimingConfig => ({ duration, easing, reduceMotion: ReduceMotion.System });
+
+/**
+ * For what joins a page, leaves it or gives way on it: `entering`, `exiting`
+ * and `layout`. What is moved by one of them has no movement of its own.
+ * There is one of each for the whole app: a delay put on it here or there
+ * would be put on all of them.
+ */
+export const Move = {
+  /** Gives way to what comes or goes beside it. */
+  glides: LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System),
+  /** A word in the place of another. */
+  comes: FadeIn.duration(240).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
+  goes: FadeOut.duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
+  /** What stood for a page, under the page as it comes up over it: it holds until that one is there. */
+  melts: FadeOut.duration(300).easing(Ease.leave).reduceMotion(ReduceMotion.System),
+  /** One more in a row of them. */
+  pops: ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System),
+};

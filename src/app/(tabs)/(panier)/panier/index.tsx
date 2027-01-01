@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Family, Product } from '@/api/catalogue';
@@ -13,6 +13,7 @@ import { BasketScene, SCENE_HOLDS } from '@/components/ui/basket-scene';
 import { Button } from '@/components/ui/button';
 import { DeliveryRoad } from '@/components/ui/delivery-road';
 import { FamilyName } from '@/components/ui/family-name';
+import { Fold } from '@/components/ui/fold';
 import { Key } from '@/components/ui/key';
 import { Figure } from '@/components/ui/figure';
 import { fitState, FIT_LOOK } from '@/lib/fit';
@@ -34,7 +35,7 @@ import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
 import { productApi } from '@/api/product';
 import { formatDT } from '@/lib/format';
-import { Spring } from '@/lib/motion';
+import { Move, Spring } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { useI18n } from '@/i18n/provider';
 import { MAX_QTY, useCart, type CartItem } from '@/store/cart';
@@ -186,20 +187,22 @@ export default function CartScreen() {
             {/* Parts the shop links to what is in the basket, or that close
                 the gap to free delivery — the shop's own choice, never a
                 random part. Absent when it has none. */}
-            {alsoLike.length ? (
-              <View style={styles.also}>
-                <Text style={[styles.alsoTitle, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('cart.alsoLike')}</Text>
-                <View style={[styles.alsoGrid, row]}>
-                  {alsoLike.map((p) => (
-                    <View key={p.id} style={styles.alsoCell}>
-                      <ProductTile
-                        product={p}
-                      />
+            <Fold open={alsoLike.length > 0} gap={Spacing.three}>
+              {alsoLike.length ? (
+                <View style={styles.also}>
+                  <Text style={[styles.alsoTitle, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('cart.alsoLike')}</Text>
+                  <LayoutAnimationConfig skipEntering>
+                    <View style={[styles.alsoGrid, row]}>
+                      {alsoLike.map((p) => (
+                        <Animated.View key={p.id} entering={Move.comes} layout={Move.glides} style={styles.alsoCell}>
+                          <ProductTile product={p} />
+                        </Animated.View>
+                      ))}
                     </View>
-                  ))}
+                  </LayoutAnimationConfig>
                 </View>
-              </View>
-            ) : null}
+              ) : null}
+            </Fold>
 
             {state.status === 'failed' ? (
               <View style={styles.notice}>
@@ -307,10 +310,14 @@ function useAlsoLike(items: CartItem[], suggestion: Product | null): Product[] {
     [slugs, engineId],
   );
   const together = useResource(load);
+  // Another basket is another question. Until it is answered, what was said of the last one stays: a part taken out does not empty the page under it.
+  const [last, setLast] = useState<{ engineId: string | undefined; parts: Product[] } | null>(null);
+  if (together.status === 'loaded' && last?.parts !== together.data) setLast({ engineId, parts: together.data });
+  const parts = together.status === 'loaded' ? together.data : last?.engineId === engineId ? (last?.parts ?? []) : [];
   const inCart = new Set(items.map((i) => i.productId));
   const seen = new Set<string>();
   const out: Product[] = [];
-  for (const p of [...(suggestion ? [suggestion] : []), ...(together.status === 'loaded' ? together.data : [])]) {
+  for (const p of [...(suggestion ? [suggestion] : []), ...parts]) {
     if (inCart.has(p.id) || seen.has(p.id) || p.availability === 'UNAVAILABLE' || p.fitment === 'DOES_NOT_FIT') continue;
     seen.add(p.id);
     out.push(p);

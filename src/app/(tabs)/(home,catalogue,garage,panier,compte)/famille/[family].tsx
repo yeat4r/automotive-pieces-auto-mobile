@@ -1,31 +1,29 @@
+import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, View } from 'react-native';
+import Animated, { useSharedValue } from 'react-native-reanimated';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
 import { Pill } from '@/components/ui/pill';
-import { Dots } from '@/components/ui/dots';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductGrid } from '@/components/ui/product-grid';
-import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { StageAction, StageDock, StageHead } from '@/components/ui/stage-head';
-import { Empty, Failed } from '@/components/ui/states';
+import { Empty } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { familyFor, Radius, Spacing } from '@/constants/theme';
+import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
-import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { useGarage } from '@/store/garage';
 import { track } from '@/services/analytics';
-import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { Rail } from '@/components/ui/rail';
 import { Button } from '@/components/ui/button';
 import { SortChip, SortSheet } from '@/components/ui/sort-sheet';
 import { useMoreProducts } from '@/hooks/use-more-products';
+import { feel } from '@/lib/haptics';
+import { Move } from '@/lib/motion';
 
 /**
  * One family of parts — the reference's "Freinage" screen.
@@ -79,7 +77,13 @@ export default function FamilyScreen() {
   const [fitsOnly, setFitsOnly] = useState(false);
   const fits = fitsOnly && Boolean(engineId);
   const [brand, setBrand] = useState<string | null>(initialBrand ?? null);
-  const filtered = sort !== 'relevance' || inStock || onSale || fits || Boolean(brand);
+  const filtered = inStock || onSale || fits || Boolean(brand);
+  const unfilter = () => {
+    setInStock(false);
+    setOnSale(false);
+    setFitsOnly(false);
+    setBrand(null);
+  };
 
   const loadFamilies = useCallback((signal: AbortSignal) => catalogueApi.families(signal), []);
   const families = useResource(loadFamilies);
@@ -95,8 +99,8 @@ export default function FamilyScreen() {
   const loadProducts = useCallback((signal: AbortSignal) => loadPage(1, signal), [loadPage]);
   const products = useResource(loadProducts);
   // Every page after the first, as the grid's end comes into view.
-  const more = useMoreProducts(products, [family, engineId, subcategory, sort, inStock, onSale, fits, brand].join('|'), loadPage);
-  const onSaleCount = products.status === 'loaded' ? (products.data.facets?.onSale ?? 0) : 0;
+  const list = useMoreProducts(products, { key: [family, engineId, subcategory, sort, inStock, onSale, fits, brand].join('|'), about: `${family}|${engineId}`, fetchPage: loadPage });
+  const onSaleCount = list.facets?.onSale ?? 0;
   // The brand chips stay put while a filtered page loads (adjusted during
   // render, not in an effect).
   const [brands, setBrands] = useState<{ name: string; slug: string; count: number }[]>([]);
@@ -118,12 +122,6 @@ export default function FamilyScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.navigate('/catalogue'));
   const [heroHeight, setHeroHeight] = useState(260);
   const y = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    y.set(e.contentOffset.y);
-  });
-  const insets = useSafeAreaInsets();
-  const tabBarSpace = useTabBarSpace();
-  const { refreshControl, gauge } = usePullRefresh(y, { top: insets.top });
 
   const search = () => router.push({ pathname: '/recherche', params: { family, familyName: name } });
   const searchLabel = t('search.inside', { family: name });
@@ -155,7 +153,8 @@ export default function FamilyScreen() {
         <Rail style={styles.chipBar} contentContainerStyle={[styles.chips, row]}>
           <SortChip sort={sort} onPress={() => setSorting(true)} />
           {engineId ? (
-            <Pill as="filter"
+            <Pill
+              as="filter"
               label={t('catalog.fitsMine')}
               selected={fits}
               onPress={() => {
@@ -167,22 +166,39 @@ export default function FamilyScreen() {
           <Pill as="filter" label={t('catalog.inStock')} selected={inStock} onPress={() => setInStock((v) => !v)} />
           {/* Only when the shop has marked something down here: a filter
               that always empties the list is a promise the shop cannot keep. */}
-          {onSaleCount > 0 || onSale ? (
-            <Pill as="filter" label={t('catalog.onSale')} selected={onSale} onPress={() => setOnSale((v) => !v)} />
-          ) : null}
+          {onSaleCount > 0 || onSale ? <Pill as="filter" label={t('catalog.onSale')} selected={onSale} onPress={() => setOnSale((v) => !v)} /> : null}
           {brands.length > 1
-            ? brands.map((b) => (
-                <Pill as="filter" key={b.slug} label={b.name} selected={brand === b.slug} onPress={() => setBrand((cur) => (cur === b.slug ? null : b.slug))} />
-              ))
+            ? brands.map((b) => <Pill key={b.slug} as="filter" label={b.name} selected={brand === b.slug} onPress={() => setBrand((cur) => (cur === b.slug ? null : b.slug))} />)
             : null}
         </Rail>
         <View style={[row, styles.sectionHead]}>
           <Text style={[styles.section, { fontFamily: familyFor('heading', rtl) }]}>{t('look.ourProducts')}</Text>
-          {products.status === 'loaded' ? (
-            <Text variant="hint" tone={C.textMuted}>
-              {t('catalog.resultCount', { n: products.data.total })}
-            </Text>
-          ) : null}
+          <View style={[row, styles.found]}>
+            {products.status === 'loaded' || list.waiting ? (
+              <Animated.View key={list.total} entering={Move.comes}>
+                <Text variant="hint" tone={C.textMuted} accessibilityLiveRegion="polite">
+                  {t('catalog.resultCount', { n: list.total })}
+                </Text>
+              </Animated.View>
+            ) : null}
+            {/* Beside what the filters leave, and not among them: the pills never move under the finger. */}
+            {filtered ? (
+              <Animated.View entering={Move.pops} exiting={Move.goes}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('catalog.clearFilters')}
+                  onPress={() => {
+                    feel.tick();
+                    unfilter();
+                  }}
+                  style={({ pressed }) => [styles.off, pressed && styles.offPressed]}
+                  testID="family-clear"
+                >
+                  <Feather name="x-circle" size={IconSize.medium} color={C.text} />
+                </Pressable>
+              </Animated.View>
+            ) : null}
+          </View>
         </View>
       </View>
     </View>
@@ -200,71 +216,43 @@ export default function FamilyScreen() {
         }}
         onClose={() => setSorting(false)}
       />
-      {products.status === 'loaded' && products.data.products.length > 0 ? (
-        <ProductGrid
-          products={more.products}
-          y={y}
-          header={<View style={styles.bleed}>{head}</View>}
-          onEndReached={more.loadMore}
-          footer={
-            more.loadingMore ? (
-              <View style={styles.more} accessibilityLiveRegion="polite">
-                <Dots size={6} color={C.textMuted} label={t('catalog.moreLoading')} />
-              </View>
-            ) : more.failedMore ? (
-              <View style={styles.moreFailed}>
-                <Text variant="hint" style={styles.center}>
-                  {t('catalog.moreFailed')}
-                </Text>
-                <Button label={t('catalog.moreRetry')} variant="secondary" onPress={more.loadMore} />
-              </View>
-            ) : more.hasMore ? null : more.products.length > 6 ? (
-              <Text variant="hint" tone={C.textFaint} style={[styles.center, styles.more]}>
-                {t('catalog.shownOf', { shown: more.products.length, total: more.total })}
-              </Text>
-            ) : null
-          }
-        />
-      ) : (
-        <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[styles.fill, { paddingBottom: tabBarSpace }]} refreshControl={refreshControl}>
-          {head}
-          <View style={styles.pad}>
-            {products.status === 'loading' ? (
-              <ProductListSkeleton />
-            ) : products.status === 'failed' ? (
-              <Failed failure={products.failure} onRetry={products.retry} />
-            ) : (
-              filtered ? (
-                <View style={styles.noMatch}>
-                  <Empty title={t('catalog.noMatch')} body={null} />
-                  <Button
-                    label={t('catalog.clearFilters')}
-                    variant="secondary"
-                    onPress={() => {
-                      setSort('relevance');
-                      setInStock(false);
-                      setOnSale(false);
-                      setBrand(null);
-                    }}
-                  />
-                </View>
-              ) : (
-                <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
-              )
-            )}
-          </View>
-        </Animated.ScrollView>
-      )}
-      {products.status === 'loaded' && products.data.products.length > 0 ? null : gauge}
+      <ProductGrid
+        first={products}
+        list={list}
+        y={y}
+        header={<View style={styles.bleed}>{head}</View>}
+        empty={
+          filtered || subcategory !== null ? (
+            <>
+              <Empty title={t('catalog.noMatch')} />
+              <Button
+                label={t('catalog.clearFilters')}
+                variant="secondary"
+                onPress={() => {
+                  unfilter();
+                  setSubcategory(null);
+                }}
+              />
+            </>
+          ) : (
+            <Empty title={t('catalog.empty')} body={t('catalog.emptyWhy')} />
+          )
+        }
+        after={
+          list.products.length > 6 ? (
+            <Text variant="hint" tone={C.textFaint} style={styles.end}>
+              {t('catalog.shownOf', { shown: list.products.length, total: list.total })}
+            </Text>
+          ) : null
+        }
+      />
       <StageDock title={name} y={y} height={heroHeight} onBack={back} action={<StageAction icon="search" label={searchLabel} onPress={search} />} />
     </View>
   );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
-  noMatch: { gap: Spacing.three },
   root: { flex: 1, backgroundColor: C.background },
-  fill: { flexGrow: 1 },
   // The grid pads its content by 16; the head runs edge to edge.
   bleed: { marginHorizontal: -Spacing.three },
   sheet: {
@@ -275,12 +263,14 @@ const useStyles = themed(({ C, Elevation }) => ({
     paddingTop: Spacing.three,
     paddingHorizontal: Spacing.three,
   },
-  chipBar: { flexGrow: 0, flexShrink: 0 },
-  chips: { gap: Spacing.two, paddingBottom: Spacing.three },
-  sectionHead: { alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: Spacing.two },
+  // From edge to edge: a pill goes out of the screen, not out of a margin.
+  chipBar: { flexGrow: 0, flexShrink: 0, marginHorizontal: -Spacing.three },
+  chips: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
+  // As tall with the way to take the filters off as without it.
+  sectionHead: { alignItems: 'center', justifyContent: 'space-between', minHeight: Tap.min },
   section: { fontSize: 19, lineHeight: 25, color: C.text },
-  pad: { padding: Spacing.three },
-  more: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.four },
-  moreFailed: { gap: Spacing.two, paddingVertical: Spacing.three },
-  center: { textAlign: 'center' },
+  found: { alignItems: 'center' },
+  off: { width: Tap.min, height: Tap.min, marginHorizontal: -6, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
+  offPressed: { backgroundColor: C.surface },
+  end: { textAlign: 'center', paddingVertical: Spacing.four },
 }));

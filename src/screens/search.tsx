@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { interpolate, LayoutAnimationConfig, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, jobsApi } from '@/api/catalogue';
@@ -12,8 +12,9 @@ import { Dots } from '@/components/ui/dots';
 import { Glass } from '@/components/ui/glass';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
-import { Pill } from '@/components/ui/pill';
+import { Pill, PillGhost } from '@/components/ui/pill';
 import { Rail } from '@/components/ui/rail';
+import { Ghost } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { VehicleBar } from '@/components/ui/vehicle-bar';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -23,7 +24,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 import { jobFor } from '@/lib/jobs';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, Move, Spring, timed } from '@/lib/motion';
 import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { useRecentSearches } from '@/store/recent-searches';
@@ -207,6 +208,8 @@ export default function SearchScreen() {
         ]
       : []),
   ].filter((pill) => pill !== null);
+  // What stands over the list: the row keeps its place while the first answer is on its way.
+  const over = pills.length ? 'pills' : state.status === 'idle' ? 'car' : state.status === 'loading' && !answer ? 'coming' : 'none';
 
   // Up from the box that was pressed, and back down to it.
   const { width } = useWindowDimensions();
@@ -294,38 +297,53 @@ export default function SearchScreen() {
       </View>
 
       <Animated.View style={[styles.under, under]}>
-        {pills.length ? (
-          <Rail keyboardShouldPersistTaps="handled" style={styles.rail} contentContainerStyle={[styles.pills, { flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="search-pills">
-            {pills}
-          </Rail>
-        ) : state.status === 'idle' ? (
-          <View style={[styles.column, styles.vehicle]}>
-            <VehicleBar />
-          </View>
-        ) : (
-          <View style={styles.noPills} />
-        )}
+        <LayoutAnimationConfig skipEntering>
+          <Animated.View key={over} entering={Move.comes} exiting={over === 'coming' ? Move.melts : Move.goes}>
+            {over === 'pills' ? (
+              <Rail keyboardShouldPersistTaps="handled" style={styles.rail} contentContainerStyle={[styles.pills, { flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="search-pills">
+                {pills}
+              </Rail>
+            ) : over === 'car' ? (
+              <View style={[styles.column, styles.vehicle]}>
+                <VehicleBar />
+              </View>
+            ) : over === 'coming' ? (
+              <Ghost style={[styles.column, styles.pills, styles.coming, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                {[88, 52, 74].map((w) => (
+                  <PillGhost key={w} words={w} />
+                ))}
+              </Ghost>
+            ) : (
+              <View style={styles.noPills} />
+            )}
+          </Animated.View>
+        </LayoutAnimationConfig>
 
-        {state.status === 'idle' ? (
-          <SearchIdle reference={reference} family={family} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
-        ) : state.status === 'failed' ? (
-          <Failed failure={state.failure} onRetry={() => setAttempt((n) => n + 1)} />
-        ) : !answer ? (
-          <SearchWaiting />
-        ) : nothing ? (
-          <SearchNone query={trimmed} didYouMean={answer.data.didYouMean} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
-        ) : (
-          <SearchResults
-            answer={answer}
-            family={family}
-            job={job}
-            fitsOnly={fitsOnly}
-            onSearch={search}
-            onFamily={openFamily}
-            onLeave={leave}
-            onOpen={() => recents.add(trimmed)}
-          />
-        )}
+        {/* One goes out as the next comes up in its place, and the wait holds under it. The first of them is the page itself, and comes with it. */}
+        <LayoutAnimationConfig skipEntering>
+          <Animated.View key={state.status === 'loading' ? (answer ? 'loaded' : 'loading') : nothing ? 'none' : state.status} entering={Move.comes} exiting={over === 'coming' ? Move.melts : Move.goes} style={styles.under}>
+            {state.status === 'idle' ? (
+              <SearchIdle reference={reference} family={family} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
+            ) : state.status === 'failed' ? (
+              <Failed failure={state.failure} onRetry={() => setAttempt((n) => n + 1)} />
+            ) : !answer ? (
+              <SearchWaiting />
+            ) : nothing ? (
+              <SearchNone query={trimmed} didYouMean={answer.data.didYouMean} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
+            ) : (
+              <SearchResults
+                answer={answer}
+                family={family}
+                job={job}
+                fitsOnly={fitsOnly}
+                onSearch={search}
+                onFamily={openFamily}
+                onLeave={leave}
+                onOpen={() => recents.add(trimmed)}
+              />
+            )}
+          </Animated.View>
+        </LayoutAnimationConfig>
       </Animated.View>
     </View>
   );
@@ -362,5 +380,6 @@ const useStyles = themed(({ C }) => ({
   vehicle: { paddingVertical: Spacing.two },
   rail: { flexGrow: 0, flexShrink: 0, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   pills: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingTop: 10, paddingBottom: 6 },
+  coming: { overflow: 'hidden' },
   noPills: { height: Spacing.two },
 }));
