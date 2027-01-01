@@ -99,7 +99,9 @@ const day = {
   raised: Brand.white,
   /** The second of two buttons: a grey that shows on the page and on a card alike. */
   button: '#e9e9ed',
-  buttonPressed: '#dcdce1',
+  buttonPressed: '#dfdfe4',
+  /** The side of it, seen under its face: a button is a key that goes down (components/ui/key). */
+  buttonEdge: '#cfcfd5',
   /** A hairline between two rows, the edge of a field. Never round a card: a card is its own colour and its shadow. */
   border: '#e5e5ea',
   /** What is dark at any hour: a message at the foot of the screen, an avatar. White words on it. */
@@ -116,7 +118,9 @@ const day = {
 
   /** The one accent. By day a fill only — never text on white; see above. */
   accent: Brand.gold500,
-  accentPressed: Brand.gold600,
+  accentPressed: '#f4b800',
+  /** The side of a gold key. */
+  accentEdge: '#cf9800',
   /** Text and icons that sit ON the accent. */
   onAccent: '#0a0a0b',
 
@@ -127,6 +131,7 @@ const day = {
   /** A red button, and pressed. See `Brand.red700`. White words on it. */
   dangerFill: Brand.red600,
   dangerPressed: Brand.red700,
+  dangerEdge: '#8c0b1c',
   dangerSurface: '#fdf2f3',
   dangerBorder: '#f6d5d9',
 
@@ -222,7 +227,8 @@ const night: Palette = {
   surfacePressed: '#3a3a3c',
   raised: '#404043',
   button: '#333335',
-  buttonPressed: '#454548',
+  buttonPressed: '#3a3a3c',
+  buttonEdge: '#1a1a1b',
   border: '#343436',
   slab: '#2f2f31',
   slabPressed: '#404043',
@@ -233,13 +239,15 @@ const night: Palette = {
   onInk: '#000000',
 
   accent: Brand.gold500,
-  accentPressed: Brand.gold400,
+  accentPressed: '#f4b800',
+  accentEdge: '#a67a00',
   onAccent: '#000000',
 
   maker: '#ff7a82',
   danger: '#ff7a82',
   dangerFill: Brand.red600,
   dangerPressed: Brand.red500,
+  dangerEdge: '#740a18',
   dangerSurface: '#2b1215',
   dangerBorder: '#4f2226',
 

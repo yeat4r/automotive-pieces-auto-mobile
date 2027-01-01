@@ -11,7 +11,7 @@ import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { usePickUp } from '@/store/peek';
-import { AddButton } from './add-button';
+import { AddButton, DEPTH } from './add-button';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Price } from './price';
@@ -121,7 +121,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   wrap: { flex: 1 },
   // Held under the finger (components/peek): its place is kept.
   up: { opacity: 0 },
-  add: { top: Spacing.two + ART - Tap.min - IN, left: Spacing.two + IN, right: Spacing.two + IN },
+  add: { top: Spacing.two + ART - Tap.min - DEPTH - IN, left: Spacing.two + IN, right: Spacing.two + IN },
   tile: {
     flex: 1,
     backgroundColor: C.card,

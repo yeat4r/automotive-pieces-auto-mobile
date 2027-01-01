@@ -22,6 +22,8 @@ export const Spring = {
   snappy: { duration: 300, dampingRatio: 0.86, reduceMotion: ReduceMotion.System },
   /** Under the finger: there before it has finished pressing. */
   press: { duration: 160, dampingRatio: 1, reduceMotion: ReduceMotion.System },
+  /** A key let go: up past its place by a hair, and down onto it. */
+  key: { duration: 340, dampingRatio: 0.5, reduceMotion: ReduceMotion.System },
   /** Over a distance: a truck up its road, a needle to its figure, a drawing into its place. */
   travel: { duration: 820, dampingRatio: 0.94, reduceMotion: ReduceMotion.System },
   /** Out of the screen: the same, and it does not come back a hair at the end. */
@@ -38,6 +40,9 @@ export const Ease = {
   /** What leaves: slowly, then gone. */
   leave: Easing.bezier(0.4, 0, 1, 1),
 };
+
+/** How long a key takes to go down. Shorter than the shortest tap, so that every one of them is seen. */
+export const KEY_DOWN = 70;
 
 /** A curve with the phone's own wish about motion already in it. */
 export const timed = (duration: number, easing: WithTimingConfig['easing'] = Ease.settle): WithTimingConfig => ({ duration, easing, reduceMotion: ReduceMotion.System });

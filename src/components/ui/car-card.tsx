@@ -13,7 +13,7 @@ import { useTextScale } from '@/lib/text-size';
 import { useGarage, type SavedVehicle } from '@/store/garage';
 import { Glass } from './glass';
 import { findMark, initials, MakeLogo, MarkGlyph } from './make-logo';
-import { PressScale } from './press-scale';
+import { Key } from './key';
 import { Text } from './text';
 
 /** The end of the day over the hills, cut from the owner's photograph above the car in it (scripts/make-night-photos.py). */
@@ -118,34 +118,28 @@ export function CarCard({ vehicle, width, main, several, mileage, onMileage }: {
       </View>
 
       {main ? (
-        <PressScale
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine: vehicle.engineId } })}
-          style={[styles.cta, row]}
-          pressedStyle={styles.ctaPressed}
-          testID="garage-parts"
-        >
+        <Key radius={Radius.pill} onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine: vehicle.engineId } })} style={styles.ctaRoom} face={[styles.cta, row]} testID="garage-parts">
           <Feather name="check-circle" size={18} color={C.onAccent} />
           <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]}>
             {t('look.bento.parts')}
           </Text>
-        </PressScale>
+        </Key>
       ) : (
-        <PressScale
-          accessibilityRole="button"
+        <Key
+          radius={Radius.pill}
           onPress={() => {
             feel.done();
             setActive(vehicle.engineId);
           }}
-          style={[styles.cta, row]}
-          pressedStyle={styles.ctaPressed}
+          style={styles.ctaRoom}
+          face={[styles.cta, row]}
           testID="garage-use"
         >
           <Feather name="star" size={17} color={C.onAccent} />
           <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]}>
             {t('look.setPrincipal')}
           </Text>
-        </PressScale>
+        </Key>
       )}
     </EveningCard>
   );
@@ -205,7 +199,7 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   factLabel: { fontSize: 11, lineHeight: 15, color: C.onDarkMuted },
   factLine: { alignItems: 'center', gap: 5 },
   factValue: { fontSize: 15, lineHeight: 20, color: Brand.white, flexShrink: 1 },
-  cta: { alignItems: 'center', justifyContent: 'center', gap: Spacing.two, minHeight: Tap.primary + 4, marginTop: 12, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: Brand.gold500 },
-  ctaPressed: { backgroundColor: Brand.gold600 },
+  ctaRoom: { marginTop: 12 },
+  cta: { gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three },
   ctaText: { fontSize: 16, lineHeight: 21, color: C.onAccent },
 }));

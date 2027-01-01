@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { BasketScene, SCENE_HOLDS } from '@/components/ui/basket-scene';
 import { Button } from '@/components/ui/button';
 import { DeliveryRoad } from '@/components/ui/delivery-road';
 import { FamilyName } from '@/components/ui/family-name';
+import { Key } from '@/components/ui/key';
 import { Figure } from '@/components/ui/figure';
 import { fitState, FIT_LOOK } from '@/lib/fit';
 import { BottomSheet, SheetAction } from '@/components/ui/bottom-sheet';
@@ -27,7 +28,7 @@ import { StickyBar } from '@/components/ui/sticky-bar';
 import { closeSwiped, SwipeRow } from '@/components/ui/swipe-row';
 import { Text } from '@/components/ui/text';
 import { API_BASE_URL } from '@/constants/config';
-import { Brand, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
+import { familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, studio, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { PartImage } from '@/components/ui/part-image';
@@ -96,6 +97,17 @@ export default function CartScreen() {
   const shopSettings = useShopSettings();
   const phoneCode = shopSettings.status === 'loaded' && shopSettings.data.auth?.phoneCode === true;
   const alsoLike = useAlsoLike(items, quote?.suggestion ?? null);
+  // Pressed while the shop is still adding up: the key stays down, and the order opens on its answer.
+  const [wanted, setWanted] = useState(false);
+  const checkout = useCallback(() => router.push('/commande/livraison'), [router]);
+  useEffect(() => {
+    if (!wanted || state.status === 'loading') return;
+    const answer = setTimeout(() => {
+      setWanted(false);
+      if (state.status === 'loaded' && !state.data.blocked) checkout();
+    }, 0);
+    return () => clearTimeout(answer);
+  }, [wanted, state, checkout]);
   useFocusEffect(
     useCallback(() => {
       track('view_cart', { lines });
@@ -109,6 +121,7 @@ export default function CartScreen() {
   const lineFor = (productId: string) => quote?.lines.find((l) => l.productId === productId) ?? null;
   const stale = state.status === 'loading';
   const canCheckout = state.status === 'loaded' && !state.data.blocked;
+  const shut = !stale && !canCheckout;
   const count = items.reduce((n, i) => n + i.qty, 0);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -218,8 +231,7 @@ export default function CartScreen() {
             label={t('cart.signInToOrder')}
             icon="log-in"
             onPress={() => router.push({ pathname: '/compte/connexion', params: { then: 'checkout' } })}
-            disabled={!canCheckout}
-            loading={stale}
+            disabled={!stale && !canCheckout}
           />
         ) : (
           <View style={stacked ? styles.payStacked : [styles.payRow, row]}>
@@ -229,18 +241,18 @@ export default function CartScreen() {
               </Text>
               <Figure text={quote ? formatDT(quote.subtotal - quote.discount) : '—'} align={rtl ? 'right' : 'left'} style={[styles.payFigure, { fontFamily: familyFor('headingStrong', rtl) }]} />
             </View>
-            <PressScale
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canCheckout, busy: stale }}
-              disabled={!canCheckout}
-              onPress={() => router.push('/commande/livraison')}
-              style={[styles.go, row, !canCheckout && styles.goDisabled]}
-              pressedStyle={styles.goPressed}
-              scaleTo={0.98}
+            <Key
+              accessibilityState={{ disabled: shut, busy: wanted }}
+              off={shut}
+              held={wanted}
+              radius={Radius.pill}
+              onPress={() => (stale ? setWanted(true) : checkout())}
+              style={!stacked && styles.goRoom}
+              face={[styles.go, row]}
             >
-              <Text grow={1.35} style={[styles.goText, { fontFamily: familyFor('display', rtl) }]}>{t('cart.go')}</Text>
-              <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={C.onAccent} />
-            </PressScale>
+              <Text grow={1.35} style={[styles.goText, { fontFamily: familyFor('display', rtl) }, shut && styles.goOff]}>{t('cart.go')}</Text>
+              <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={20} color={shut ? C.textFaint : C.onAccent} />
+            </Key>
           </View>
         )}
       </StickyBar>
@@ -491,13 +503,11 @@ function EmptyCart({ bottom }: { bottom: number }) {
           {t('cart.empty')}
         </Text>
 
-        <PressScale
-          accessibilityRole="button"
+        <Key
+          radius={33}
           accessibilityLabel={car ? `${t('look.bento.parts')}, ${car}` : t('home.chooseCar')}
           onPress={() => (active ? router.push({ pathname: '/pieces-compatibles', params: { engine: active.engineId } }) : router.push('/garage/ajouter'))}
-          style={[styles.forCar, row]}
-          pressedStyle={styles.goPressed}
-          scaleTo={0.98}
+          face={[styles.forCar, row]}
           testID="cart-for-car"
         >
           {active ? (
@@ -512,7 +522,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
             <Text style={[styles.forCarLine, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>{car ?? t('garage.emptyWhy')}</Text>
           </View>
           <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.onAccent} />
-        </PressScale>
+        </Key>
         <SearchLauncher />
       </View>
 
@@ -571,25 +581,16 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   payStacked: { gap: Spacing.two },
   payAmount: { flex: 1, minWidth: 0 },
   payFigure: { fontSize: 20, lineHeight: 26, color: C.text },
-  go: {
-    flex: 1.3,
-    minHeight: Tap.primary,
-    borderRadius: Radius.pill,
-    backgroundColor: C.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.four,
-  },
-  goPressed: { backgroundColor: Brand.gold600 },
-  goDisabled: { opacity: 0.4 },
+  goRoom: { flex: 1.3 },
+  go: { minHeight: Tap.primary, gap: Spacing.one, paddingHorizontal: Spacing.four },
+  goOff: { color: C.textFaint },
   goText: { fontSize: 17, lineHeight: 22, color: C.onAccent },
   emptyRoot: { flex: 1, backgroundColor: C.background },
   seen: { paddingTop: Spacing.five },
   emptyColumn: { width: '100%', maxWidth: EMPTY_WIDTH, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: 12 },
   centre: { alignItems: 'center' },
   emptyTitle: { fontSize: 23, lineHeight: 30, letterSpacing: -0.3, color: C.text, textAlign: 'center', marginTop: Spacing.one, marginBottom: Spacing.two },
-  forCar: { alignItems: 'center', gap: 12, minHeight: 66, paddingVertical: Spacing.two, paddingHorizontal: 12, borderRadius: 33, backgroundColor: C.accent },
+  forCar: { gap: 12, minHeight: 66, paddingVertical: Spacing.two, paddingHorizontal: 12 },
   badge: { borderWidth: 0 },
   carDisc: { width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center' },
   forCarTitle: { fontSize: 16, lineHeight: 21, color: C.onAccent },

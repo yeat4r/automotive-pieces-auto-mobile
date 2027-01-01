@@ -21,6 +21,8 @@ export const feel = {
   /** Passing over choices quickly, as a finger slides along the tab bar. */
   glide: () =>
     run(() => (android ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Segment_Frequent_Tick) : Haptics.selectionAsync())),
+  /** A key reaching the bottom: the softest there is, under the finger as it lands. */
+  key: () => run(() => (android ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Virtual_Key) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft))),
   /** Something done: in the basket, an order placed. */
   done: () =>
     run(() =>

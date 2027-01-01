@@ -460,7 +460,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   pay: { alignItems: 'center', gap: Spacing.three },
   payStacked: { gap: Spacing.two },
   sum: { fontSize: 20, lineHeight: 26, color: C.text },
-  go: { flexShrink: 0, paddingHorizontal: Spacing.four },
+  go: { flexShrink: 0 },
   choice: { alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 10 },
   rule: { borderTopWidth: Border.hairline, borderTopColor: C.border },
   choiceThumb: { width: 52, height: 52, borderRadius: 12, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

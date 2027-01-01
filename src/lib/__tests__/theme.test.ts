@@ -43,6 +43,15 @@ const SHAPES: [ThemeColor[], ThemeColor[]][] = [
   [['mark'], ['markDisc', 'card', 'surface']],
   [['ink'], ['background', 'card', 'surface']],
   [['textFaint'], ['surface']],
+  // What is written on a key that cannot be pressed yet.
+  [['textFaint'], ['button']],
+];
+
+/** A key's face, the same under the finger, and its side: the side is what makes it a key. */
+const KEYS: [ThemeColor, ThemeColor, ThemeColor][] = [
+  ['accent', 'accentPressed', 'accentEdge'],
+  ['button', 'buttonPressed', 'buttonEdge'],
+  ['dangerFill', 'dangerPressed', 'dangerEdge'],
 ];
 
 for (const scheme of ['light', 'dark'] as Scheme[]) {
@@ -65,6 +74,14 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
       });
     }
 
+    it('a key stands on a side darker than its face, in its own colour', () => {
+      for (const [face, pressed, edge] of KEYS) {
+        const step = contrast(seen(C[face]), seen(C[edge]));
+        assert.ok(luminance(seen(C[edge])) < luminance(seen(C[face])) && step >= 1.25, `${edge} under ${face}: ${step.toFixed(2)}:1`);
+        assert.ok(luminance(seen(C[edge])) < luminance(seen(C[pressed])), `${edge} under ${pressed}`);
+      }
+    });
+
     it('the words on glass read over the page behind it', () => {
       const glass = seen(C.glass, page);
       assert.ok(contrast(seen(C.text), glass) >= 4.5);
@@ -74,7 +91,7 @@ for (const scheme of ['light', 'dark'] as Scheme[]) {
 }
 
 /** The greys: page, card, words, lines. Nothing in them leans to the shop's navy, by day or by night. */
-const GREYS: ThemeColor[] = ['text', 'textMuted', 'textFaint', 'onDarkMuted', 'background', 'card', 'surface', 'surfacePressed', 'raised', 'button', 'buttonPressed', 'border', 'slab', 'slabPressed', 'ink', 'onInk', 'onAccent', 'stage', 'stageLight', 'disc', 'discLight', 'mark', 'markDisc', 'glass', 'glassSolid', 'glassRim', 'glassEdge', 'glassPressed', 'veil', 'veilSolid', 'switchOff', 'mapGround', 'mapShade', 'scrim', 'ripple', 'shimmer'];
+const GREYS: ThemeColor[] = ['text', 'textMuted', 'textFaint', 'onDarkMuted', 'background', 'card', 'surface', 'surfacePressed', 'raised', 'button', 'buttonPressed', 'buttonEdge', 'border', 'slab', 'slabPressed', 'ink', 'onInk', 'onAccent', 'stage', 'stageLight', 'disc', 'discLight', 'mark', 'markDisc', 'glass', 'glassSolid', 'glassRim', 'glassEdge', 'glassPressed', 'veil', 'veilSolid', 'switchOff', 'mapGround', 'mapShade', 'scrim', 'ripple', 'shimmer'];
 for (const scheme of ['light', 'dark'] as Scheme[]) {
   it(`the greys are grey, ${scheme === 'light' ? 'by day' : 'by night'}`, () => {
     const C = Palettes[scheme];

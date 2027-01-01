@@ -6,7 +6,7 @@ import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'rea
 import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Arrive } from '@/components/arrive';
-import { PressScale } from '@/components/ui/press-scale';
+import { Key } from '@/components/ui/key';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { WidgetPreview } from '@/components/ui/widget-preview';
@@ -113,12 +113,12 @@ export default function WidgetsScreen() {
                       {t(NAMES[name])}
                     </Text>
                     {pins && host.canPin ? (
-                      <PressScale accessibilityRole="button" accessibilityLabel={`${t('widget.add')}, ${t(NAMES[name])}`} onPress={() => void host.pin(name)} style={[styles.pin, row]} pressedStyle={{ backgroundColor: Brand.gold600 }}>
+                      <Key radius={Radius.pill} depth={3} accessibilityLabel={`${t('widget.add')}, ${t(NAMES[name])}`} onPress={() => void host.pin(name)} face={[styles.pin, row]}>
                         <Feather name="plus" size={18} color={Brand.navy950} />
                         <Text style={[styles.pinText, { fontFamily: familyFor('bodySemi', rtl) }]} numberOfLines={1}>
                           {t('widget.add')}
                         </Text>
-                      </PressScale>
+                      </Key>
                     ) : null}
                   </View>
                 </Arrive>
@@ -163,7 +163,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   home: { flexWrap: 'wrap', justifyContent: 'center', gap: GAP, paddingHorizontal: GAP, paddingTop: 22, paddingBottom: 20 },
   card: { borderRadius: 24, overflow: 'hidden' },
   caption: { fontSize: 12, lineHeight: 16, color: Brand.white, textAlign: 'center' },
-  pin: { minHeight: Tap.min, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: Radius.pill, paddingHorizontal: Spacing.three, backgroundColor: Brand.gold500 },
+  pin: { minHeight: Tap.min, gap: 6, paddingHorizontal: Spacing.three },
   pinText: { fontSize: 14, lineHeight: 19, color: Brand.navy950, flexShrink: 1 },
   title: { fontSize: 20, lineHeight: 26, color: C.text, marginTop: Spacing.two },
   steps: { borderRadius: Radius.card, backgroundColor: C.card, paddingHorizontal: Spacing.three, ...Elevation.resting },

@@ -16,7 +16,7 @@ import { formatDT } from '@/lib/format';
 import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { PartImage } from './part-image';
-import { PressScale } from './press-scale';
+import { Key } from './key';
 import { Price } from './price';
 import { Text } from './text';
 
@@ -147,21 +147,21 @@ export function Compare({ parts }: { parts: Compared[] }) {
     ));
   const adds = parts.map((part, i) =>
     i > 0 && buyable(part) ? (
-      <PressScale
+      <Key
         key={part.id}
-        accessibilityRole="button"
+        tone="grey"
+        depth={3}
+        radius={Tap.min / 2}
         accessibilityLabel={t('compare.add', { name: part.name })}
         onPress={() => {
           track('compare_used', { action: 'add', productId: part.id });
           addToCart(part);
         }}
-        style={[row, styles.add]}
-        pressedStyle={{ backgroundColor: C.buttonPressed }}
-        scaleTo={0.96}
+        face={[row, styles.add]}
       >
         <Feather name="plus" size={16} color={C.text} />
         <Text style={[styles.addText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('product.addShort')}</Text>
-      </PressScale>
+      </Key>
     ) : null,
   );
 
@@ -268,6 +268,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   value: { fontSize: 14, lineHeight: 19 },
   fact: { alignItems: 'center', gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  add: { alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: Tap.min, borderRadius: Tap.min / 2, backgroundColor: C.button },
+  add: { gap: 6, minHeight: Tap.min },
   addText: { fontSize: 14, lineHeight: 19, color: C.text },
 }));

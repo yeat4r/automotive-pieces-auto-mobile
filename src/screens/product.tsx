@@ -45,6 +45,7 @@ import { useCartCount } from '@/store/cart';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
 import { whatsappUrl } from '@/components/ui/shop-contact';
+import { KEY_DEPTH } from '@/components/ui/key';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { useVehicleLine } from '@/components/ui/vehicle-card';
 import { StockAlert } from '@/components/ui/stock-alert';
@@ -640,7 +641,10 @@ function ProductBody({
             <Button label={t('stock.unavailable')} onPress={() => undefined} disabled style={styles.flex} />
           ) : (
             <>
-              <QuantityStepper value={qty} onChange={setQty} size="compact" />
+              {/* As tall as the key's face, and level with it. */}
+              <View style={styles.qty}>
+                <QuantityStepper value={qty} onChange={setQty} />
+              </View>
               <View ref={addButton} collapsable={false} style={styles.flex}>
                 <Button
                   label={barWidth >= 370 ? t('product.add') : t('product.addShort')}
@@ -1315,6 +1319,7 @@ const useStyles = themed(({ C, dark, shadow, Elevation }) => ({
   // "Compatible avec votre BMW Série 1" on one line of a 390 pt phone.
   fitTitle: { fontSize: 14.5, lineHeight: 20 },
   fitWhy: { paddingBottom: Spacing.two },
+  qty: { marginBottom: KEY_DEPTH },
   fitButton: { marginBottom: Spacing.two },
   // As many to a line as fit. Each is a finger tall; what is seen of it is less.
   fitActions: { flexWrap: 'wrap', columnGap: Spacing.two, rowGap: 0 },

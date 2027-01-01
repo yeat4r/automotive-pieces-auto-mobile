@@ -10,6 +10,7 @@ import { Spring } from '@/lib/motion';
 import { whereIs, type Rect } from '@/lib/where';
 import { useOrderMoment } from '@/store/order-moment';
 import { Button } from './button';
+import { KEY_DEPTH } from './key';
 import { Text } from './text';
 
 const SIZE = Tap.primary + 4;
@@ -23,11 +24,11 @@ export type GoButtonHandle = { /** Where its disc is, or nothing when it is not 
 /**
  * The button an order goes out by.
  *
- * Pressed, it draws in on itself and becomes its own wait: nothing else on
- * the page moves, and there is nothing left to press twice. When the shop has
- * taken the order it is that disc that leaves as the tick (components/
- * order-moment), from where `where` says it is; when it has not, it opens again
- * with its words, ready.
+ * Pressed, the key stays down, draws in on itself and becomes its own wait:
+ * nothing else on the page moves, and there is nothing left to press twice.
+ * When the shop has taken the order it is that disc that leaves as the tick
+ * (components/order-moment), from where `where` says it is; when it has not,
+ * it opens again with its words, and comes back up.
  *
  * Under it is an ordinary button, which is what a screen reader and a
  * keyboard have.
@@ -83,7 +84,7 @@ export function GoButton({ ref, label, onPress, disabled = false, loading = fals
   return (
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={styles.root}>
       <View style={drawn ? styles.under : undefined}>
-        <Button label={label} onPress={onPress} disabled={disabled || waiting} loading={loading || (waiting && still)} style={styles.button} />
+        <Button label={label} onPress={onPress} disabled={disabled} working={loading} loading={waiting || drawn} style={styles.button} />
       </View>
       {drawn ? (
         <View pointerEvents="none" style={[styles.over, left && styles.under]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -108,11 +109,12 @@ export function GoButton({ ref, label, onPress, disabled = false, loading = fals
 }
 
 const styles = StyleSheet.create({
-  root: { minHeight: SIZE },
-  button: { minHeight: SIZE },
+  root: { minHeight: SIZE + KEY_DEPTH },
+  button: { minHeight: SIZE + KEY_DEPTH },
   // There for what reads the page, and not seen behind the disc.
   under: { opacity: 0 },
-  over: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  // Where the key's face is when it is down.
+  over: { ...StyleSheet.absoluteFill, top: KEY_DEPTH, alignItems: 'center', justifyContent: 'center' },
   disc: { height: SIZE, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   place: { position: 'absolute', width: SIZE, height: SIZE, alignSelf: 'center' },
   words: { position: 'absolute', alignItems: 'center', paddingHorizontal: 16 },
