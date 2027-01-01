@@ -37,6 +37,8 @@ async function look(page) {
     };
     for (const el of document.querySelectorAll('body *')) {
       const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
+      // A picture the phone draws (🎉) has colours of its own: the ink of its box is nobody's.
+      if (/^[\p{Extended_Pictographic}\ufe0f\u200d\s]+$/u.test(own)) continue;
       if (!own || el.closest('[aria-disabled="true"],[inert],svg')) continue;
       const range = document.createRange();
       range.selectNodeContents(el);

@@ -346,8 +346,12 @@ const arabic = () =>
   phone(
     async ({ page, says, go }) => {
       // ---- the header turned as the page under it is
-      const [part] = (await json('/api/v1/catalogue/products?family=freinage')).products;
-      await go(`/produit/${part.slug}`, 1800);
+      // A part whose page is long enough to leave its own title behind: which comes first in a family changes with what is ordered.
+      const room = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('div')].filter((e) => !e.closest('[inert]') && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollHeight - e.clientHeight)));
+      for (const part of (await json('/api/v1/catalogue/products?family=freinage')).products) {
+        await go(`/produit/${part.slug}`, 1800);
+        if ((await room()) > 640) break;
+      }
       await scrollTo(page, 640);
       const at = await header(page, true);
       check(at.seen && at.buttons[1] <= at.name[0] && at.name[1] <= at.back[0], 'arabic: the way back is on the right, the name beside it, the buttons on the left', at);

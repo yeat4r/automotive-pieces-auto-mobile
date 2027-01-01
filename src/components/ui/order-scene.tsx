@@ -108,7 +108,10 @@ function Stone({ width }: { width: number }) {
   }, [still, by]);
   const slide = useAnimatedStyle(() => {
     const along = by.get() * (width + STONE * 2) - STONE * 2;
-    return { transform: [{ translateX: rtl ? along : width - along - STONE }] };
+    const x = rtl ? along : width - along - STONE;
+    // Behind the van it is not there: its foot showed between the wheels, and read as a fault in the drawing.
+    const behind = x > (width - VAN) / 2 && x + STONE < (width + VAN) / 2;
+    return { opacity: behind ? 0 : 1, transform: [{ translateX: x }] };
   });
   return (
     <Animated.View style={[styles.stone, slide]}>
