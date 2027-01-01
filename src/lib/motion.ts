@@ -44,5 +44,8 @@ export const Ease = {
 /** How long a key takes to go down. Shorter than the shortest tap, so that every one of them is seen. */
 export const KEY_DOWN = 70;
 
+/** How long a choice is looked at, made, before the sheet it was made in goes (hooks/use-seen). */
+export const CHOICE_SEEN = 210;
+
 /** A curve with the phone's own wish about motion already in it. */
 export const timed = (duration: number, easing: WithTimingConfig['easing'] = Ease.settle): WithTimingConfig => ({ duration, easing, reduceMotion: ReduceMotion.System });

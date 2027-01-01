@@ -8,15 +8,17 @@ import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, 
 import { FLY_MS, useFlight } from '@/components/add-flight';
 import { Burst } from '@/components/ui/confetti';
 import { Figure } from '@/components/ui/figure';
+import { FillBar } from '@/components/ui/fill-bar';
 import { Glass } from '@/components/ui/glass';
 import { PartImage } from '@/components/ui/part-image';
 import { Text } from '@/components/ui/text';
-import { Brand, familyFor, plate, Spacing, studio, Tap, ZIndex } from '@/constants/theme';
+import { familyFor, plate, Spacing, studio, Tap, ZIndex } from '@/constants/theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { useFootRoom } from '@/hooks/use-foot-room';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { formatDT } from '@/lib/format';
+import { feel } from '@/lib/haptics';
 import { Ease, landing, Spring, timed } from '@/lib/motion';
 import { useBasketBar, type Added } from '@/store/basket-bar';
 import { useCart, type CartItem } from '@/store/cart';
@@ -25,12 +27,17 @@ import { useToast } from '@/store/toast';
 /** As wide as the tab bar it stands on, and no wider than a phone. */
 const SIDE = 21;
 const MOST = 480;
-const TALL = 74;
+/** The pile, the total and the arrow; and under them the bar to free delivery, in a shop that has it. */
+const ROW = 74;
+const WAY = 13;
 const PAD = 12;
 const THUMB = 46;
 const STEP = 15;
 const PILE = 3;
 const STAYS = 4600;
+
+/** Whether the shop gives delivery from some amount on, as it last said: the card has the room for its bar from the first frame, before the basket is priced. */
+let gives = true;
 
 /**
  * The basket, for a few seconds, each time something goes in.
@@ -38,9 +45,12 @@ const STAYS = 4600;
  * The part itself comes down onto the pile (components/add-flight), the
  * number on it turns, and beside it is what the basket comes to and what is
  * left before delivery is free — the shop's own figures, asked for as the
- * part lands, never added up here. When that last is reached it says so, with
- * a handful of paper. The whole bar is the way to the basket. Left alone it
- * goes down into the basket's tab, which is where it can be found again.
+ * part lands, never added up here. That last is also a bar along the card's
+ * foot, which goes on from where it was: what is seen is what this part has
+ * added. The moment it is full there is a handful of paper; a basket that had
+ * free delivery already has nothing more to celebrate. The whole card is the
+ * way to the basket. Left alone it goes down into the basket's tab, which is
+ * where it can be found again.
  *
  * It used to be a black strip, "Ajouté au panier", over the two parts the
  * customer was comparing: it said that something had happened, and nothing
@@ -73,6 +83,11 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
   const { state } = useCartQuote();
   const quote = quoteOf(state);
   const count = items.reduce((n, i) => n + i.qty, 0);
+  const offered = quote ? quote.freeShippingThreshold > 0 : gives;
+  const tall = offered ? ROW + WAY : ROW;
+  useEffect(() => {
+    if (quote) gives = quote.freeShippingThreshold > 0;
+  }, [quote]);
 
   const width = Math.min(MOST, screen.width - SIDE * 2);
   const bottom = room + Spacing.two;
@@ -84,7 +99,7 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
   const sink = useSharedValue(0);
   const drag = useSharedValue(0);
   const slot = (Math.min(560, screen.width - SIDE * 2) / 5) * (rtl ? -1 : 1);
-  const down = TALL / 2 + Spacing.two + 30;
+  const down = tall / 2 + Spacing.two + 30;
   useEffect(() => {
     if (!leaving) {
       sink.set(withTiming(0, timed(160)));
@@ -107,7 +122,7 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
     const s = sink.get();
     return {
       opacity: Math.min(1, up.get() * 1.8) * (1 - s * s),
-      transform: [{ translateX: inTabs ? s * slot : 0 }, { translateY: (1 - up.get()) * (TALL + 30) + drag.get() + s * down }, { scale: (0.94 + 0.06 * up.get()) * (1 - s * (inTabs ? 0.82 : 0.1)) }],
+      transform: [{ translateX: inTabs ? s * slot : 0 }, { translateY: (1 - up.get()) * (tall + 30) + drag.get() + s * down }, { scale: (0.94 + 0.06 * up.get()) * (1 - s * (inTabs ? 0.82 : 0.1)) }],
     };
   });
 
@@ -126,7 +141,7 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
     if (!added.from || reduced) return;
     const at = PAD + Math.min(PILE, pile.length) * STEP - STEP + THUMB / 2;
     const left = (screen.width - width) / 2;
-    launch({ from: added.from, to: { x: rtl ? left + width - at : left + at, y: screen.height - bottom - TALL / 2 }, small: THUMB, slug: added.slug ?? '', imageUrl: added.imageUrl, confirm: false });
+    launch({ from: added.from, to: { x: rtl ? left + width - at : left + at, y: screen.height - bottom - tall + ROW / 2 }, small: THUMB, slug: added.slug ?? '', imageUrl: added.imageUrl, confirm: false });
     // The one that has just gone in.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [added.id]);
@@ -141,12 +156,20 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
     },
   });
 
-  const free = quote ? { left: quote.remainingForFree, from: quote.freeShippingThreshold } : null;
-  const offered = free !== null && free.from > 0;
-  const earned = offered && free.left <= 0;
-  const share = !offered ? 0 : earned ? 1 : Math.max(0.03, Math.min(0.96, (quote!.subtotal - quote!.discount) / free.from));
+  const earned = offered && quote !== null && quote.remainingForFree <= 0;
+  const share = !quote || !offered ? 0 : earned ? 1 : Math.max(0.03, Math.min(0.96, (quote.subtotal - quote.discount) / quote.freeShippingThreshold));
+  // Just reached, in front of the customer: the line gives a little, and there is paper.
+  const [reached, setReached] = useState(false);
+  if (reached && !earned) setReached(false);
+  const cheer = useSharedValue(1);
+  const full = () => {
+    setReached(true);
+    feel.done();
+    cheer.set(withSequence(withSpring(1.08, Spring.press), withSpring(1, Spring.bouncy)));
+  };
+  const news = useAnimatedStyle(() => ({ transform: [{ scale: cheer.get() }] }));
   const total = quote ? formatDT(quote.subtotal - quote.discount) : null;
-  const words = !quote ? t('cart.itemCount', { n: count }) : earned ? t('cart.freeEarned') : offered ? t('cart.toFreeShort', { amount: formatDT(free.left) }) : t('cart.itemCount', { n: count });
+  const words = !quote ? t('cart.itemCount', { n: count }) : earned ? t('cart.freeEarned') : offered ? t('cart.toFreeShort', { amount: formatDT(quote.remainingForFree) }) : t('cart.itemCount', { n: count });
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const held = added.from && !reduced ? FLY_MS - 90 : 0;
@@ -164,35 +187,42 @@ function Bar({ added, leaving, onGone }: { added: Added; leaving: boolean; onGon
                   hide();
                   router.navigate('/panier');
                 }}
-                style={({ pressed }) => [styles.press, row, pressed && styles.pressed]}
+                style={({ pressed }) => [{ height: tall }, pressed && styles.pressed]}
               >
-                <View style={{ width: THUMB + (Math.max(1, pile.length) - 1) * STEP, height: THUMB }}>
-                  {pile.map((item, i) => (
-                    <Thumb key={item.productId} item={item} place={i} rtl={rtl} beat={item.productId === added.productId ? added.id : 0} held={held} />
-                  ))}
-                  <View style={[styles.count, rtl ? { left: -7 } : { right: -7 }]}>
-                    <Figure text={String(count)} align="center" style={[styles.countText, { fontFamily: familyFor('display', false) }]} />
+                <View style={[styles.row, row]}>
+                  <View style={{ width: THUMB + (Math.max(1, pile.length) - 1) * STEP, height: THUMB }}>
+                    {pile.map((item, i) => (
+                      <Thumb key={item.productId} item={item} place={i} rtl={rtl} beat={item.productId === added.productId ? added.id : 0} held={held} />
+                    ))}
+                    <View style={[styles.count, rtl ? { left: -7 } : { right: -7 }]}>
+                      <Figure text={String(count)} align="center" style={[styles.countText, { fontFamily: familyFor('display', false) }]} />
+                    </View>
+                  </View>
+                  <View style={styles.words}>
+                    {total ? (
+                      <Figure text={total} align={rtl ? 'right' : 'left'} style={[styles.total, { fontFamily: familyFor('headingStrong', false) }]} />
+                    ) : (
+                      <Text numberOfLines={1} style={[styles.total, align, { fontFamily: familyFor('headingStrong', rtl) }]}>
+                        {t('product.added')}
+                      </Text>
+                    )}
+                    <Animated.View style={[{ transformOrigin: rtl ? 'right' : 'left' }, news]}>
+                      <Text variant="hint" grow={1.2} numberOfLines={2} tone={earned ? C.success : C.textMuted} style={[styles.hint, align]}>
+                        {words}
+                      </Text>
+                    </Animated.View>
+                  </View>
+                  <View style={styles.go}>
+                    <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={20} color={C.onAccent} />
                   </View>
                 </View>
-                <View style={styles.words}>
-                  {total ? (
-                    <Figure text={total} align={rtl ? 'right' : 'left'} style={[styles.total, { fontFamily: familyFor('headingStrong', false) }]} />
-                  ) : (
-                    <Text numberOfLines={1} style={[styles.total, align, { fontFamily: familyFor('headingStrong', rtl) }]}>
-                      {t('product.added')}
-                    </Text>
-                  )}
-                  <Text variant="hint" grow={1.2} numberOfLines={2} tone={earned ? C.success : C.textMuted} style={[styles.hint, align]}>
-                    {words}
-                  </Text>
-                </View>
-                <View style={styles.go}>
-                  <Burst on={earned} key={String(earned)} />
-                  <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={20} color={C.onAccent} />
-                </View>
+                {offered ? <FillBar share={share} height={6} after={held + 120} onFull={full} style={styles.way} /> : null}
               </Pressable>
-              {offered ? <Way share={share} earned={earned} rtl={rtl} width={width} /> : null}
             </Glass>
+            {/* Over the card's edge, which the glass would cut it at. */}
+            <View style={[styles.end, rtl ? { left: PAD + 6 } : { right: PAD + 6 }]} pointerEvents="none">
+              <Burst on={reached} />
+            </View>
           </Animated.View>
         </GestureDetector>
       </GestureHandlerRootView>
@@ -223,27 +253,11 @@ function Thumb({ item, place, rtl, beat, held }: { item: CartItem; place: number
   );
 }
 
-/** How far along free delivery is, as the bar's own lower edge. */
-function Way({ share, earned, rtl, width }: { share: number; earned: boolean; rtl: boolean; width: number }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const along = useSharedValue(0);
-  useEffect(() => {
-    along.set(withDelay(160, withSpring(share, Spring.travel)));
-  }, [share, along]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: (rtl ? 1 : -1) * (1 - along.get()) * width }] }));
-  return (
-    <View style={styles.way} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={[styles.done, { backgroundColor: earned ? C.success : Brand.gold500 }, style]} />
-    </View>
-  );
-}
-
 const useStyles = themed(({ C, Elevation }) => ({
   layer: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: ZIndex.toast },
   lift: { borderRadius: 26, ...Elevation.lifted },
   bar: { borderRadius: 26, overflow: 'hidden' },
-  press: { alignItems: 'center', gap: 14, height: TALL, paddingHorizontal: PAD },
+  row: { height: ROW, alignItems: 'center', gap: 14, paddingHorizontal: PAD },
   pressed: { opacity: 0.72 },
   thumb: { position: 'absolute', top: 0, width: THUMB, height: THUMB, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 2, borderColor: C.raised, ...studio(C) },
   photo: plate(C),
@@ -253,6 +267,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   total: { fontSize: 17, lineHeight: 22, color: C.text },
   hint: { fontSize: 12.5, lineHeight: 16 },
   go: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: C.accent },
-  way: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: C.surfacePressed, overflow: 'hidden' },
-  done: { height: 3, width: '100%' },
+  // Under the row, as far from the card's sides as from its foot.
+  way: { marginTop: -3, marginHorizontal: PAD + 2 },
+  end: { position: 'absolute', bottom: 13, width: 0, height: 0 },
 }));

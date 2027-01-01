@@ -205,7 +205,7 @@ export const commerce = {
     'cart.stamp': 'Droit de timbre',
     'cart.total': 'Total',
     'cart.toFree': 'Plus que {amount} pour la livraison offerte',
-    'cart.toFreeShort': '{amount} avant la livraison offerte',
+    'cart.toFreeShort': '{amount} avant la\u00a0livraison\u00a0offerte',
     'cart.freeFrom': 'Offerte dès {amount}',
     'cart.freeEarned': 'La livraison est offerte',
     'cart.promo.ask': 'Vous avez un code promo ?',

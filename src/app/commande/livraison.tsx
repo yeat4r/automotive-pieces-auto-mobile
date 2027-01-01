@@ -13,11 +13,13 @@ import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Pill } from '@/components/ui/pill';
 import { DetailRow } from '@/components/ui/detail-row';
 import { Chevron, Fold } from '@/components/ui/fold';
 import { FormField } from '@/components/ui/form-field';
 import { Group } from '@/components/ui/group';
 import { GoButton, type GoButtonHandle } from '@/components/ui/go-button';
+import { Mark } from '@/components/ui/mark';
 import { OrderSummary } from '@/components/ui/order-summary';
 import { PartPile } from '@/components/ui/part-pile';
 import { PromoField } from '@/components/ui/promo-field';
@@ -30,6 +32,7 @@ import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } fr
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
 import { useResource } from '@/hooks/use-resource';
+import { useSeen } from '@/hooks/use-seen';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -135,6 +138,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
   // still closing, and the lists as sheets of their own never appeared.
   // `list`: the account's addresses, the first thing the address row opens on.
   const [pick, setPick] = useState<'governorate' | 'delegation' | 'map' | 'list' | null>(null);
+  const seen = useSeen();
   // The account's own addresses (api/v1/account/addresses), the last used first:
   // one tap fills the address, its landmark and its pin.
   const loadAddresses = useCallback(async (signal: AbortSignal) => {
@@ -313,7 +317,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
       savedAddressId: a.id,
     });
     setErrors((e) => ({ ...e, governorate: undefined, delegation: undefined, address: undefined }));
-    setSheet(null);
+    seen(() => setSheet(null));
   };
   const addressSet = Boolean(details.governorate && details.address.trim());
   const contactSet = Boolean(details.customerName.trim() && details.phone.trim());
@@ -493,7 +497,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                   {t('checkout.cod')}
                 </Text>
               </View>
-              <Feather name="check-circle" size={IconSize.large} color={C.success} />
+              <Mark on />
             </View>
             <PromoField quote={quote} stale={state.status === 'loading'} />
           </Group>
@@ -616,7 +620,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                   // A delegation belongs to its governorate; changing one clears the other.
                   update({ governorate: g, savedAddressId: undefined, ...(g !== details.governorate ? { delegation: '' } : {}) });
                   setErrors((e) => ({ ...e, governorate: undefined }));
-                  setPick(null);
+                  seen(() => setPick(null));
                 }}
               />
             ))}
@@ -631,7 +635,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                 onPress={() => {
                   update({ delegation: d, savedAddressId: undefined });
                   setErrors((e) => ({ ...e, delegation: undefined }));
-                  setPick(null);
+                  seen(() => setPick(null));
                 }}
               />
             ))}
@@ -680,32 +684,26 @@ function Checkout({ settings }: { settings: ShopSettings }) {
                   <Pressable
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: saveIt }}
-                    onPress={() => setSaveIt((v) => !v)}
+                    aria-checked={saveIt}
+                    onPress={() => {
+                      feel.tick();
+                      setSaveIt((v) => !v);
+                    }}
                     style={[row, styles.saveCheck]}
                     testID="checkout-save-address"
                   >
-                    <View style={[styles.box, saveIt && styles.boxOn]}>{saveIt ? <Feather name="check" size={15} color={C.onInk} /> : null}</View>
+                    <Mark on={saveIt} />
                     <Text variant="body" tone={C.text} style={[styles.flex, start]}>
                       {t('addr.saveIt')}
                     </Text>
                   </Pressable>
-                  {saveIt ? (
-                    <View style={[row, styles.labels]}>
+                  <Fold open={saveIt}>
+                    <View style={[row, styles.labels]} accessibilityRole="radiogroup">
                       {SAVE_LABELS.map((l) => (
-                        <Pressable
-                          key={l}
-                          accessibilityRole="radio"
-                          accessibilityState={{ checked: saveLabel === l }}
-                          onPress={() => setSaveLabel(l)}
-                          style={[styles.labelChip, saveLabel === l && styles.labelChipOn]}
-                        >
-                          <Text variant="hint" tone={saveLabel === l ? C.onInk : C.text}>
-                            {t(l)}
-                          </Text>
-                        </Pressable>
+                        <Pill key={l} as="answer" ground="surface" label={t(l)} selected={saveLabel === l} onPress={() => setSaveLabel(l)} />
                       ))}
                     </View>
-                  ) : null}
+                  </Fold>
                 </View>
               ) : null}
               <Button label={t('checkout.save')} onPress={() => setSheet(null)} />
@@ -818,12 +816,13 @@ function SavedRow({
   icon,
   label,
   line,
-  selected = false,
+  selected,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
   line?: string;
+  /** Left out for a row that is not an address: another one to type. */
   selected?: boolean;
   onPress: () => void;
 }) {
@@ -833,10 +832,14 @@ function SavedRow({
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      accessibilityRole={selected === undefined ? 'button' : 'radio'}
+      accessibilityState={selected === undefined ? undefined : { checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={line ? `${label}, ${line}` : label}
-      onPress={onPress}
+      onPress={() => {
+        if (selected !== undefined) feel.tick();
+        onPress();
+      }}
       style={({ pressed }) => [styles.saved, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
     >
       <View style={styles.savedIcon}>
@@ -852,7 +855,7 @@ function SavedRow({
           </Text>
         ) : null}
       </View>
-      {selected ? <Feather name="check-circle" size={IconSize.large} color={C.success} /> : null}
+      {selected === undefined ? null : <Mark on={selected} />}
     </Pressable>
   );
 }
@@ -887,20 +890,22 @@ function Select({ label, value, placeholder, error, onPress }: { label: string; 
 }
 
 function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { C } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        feel.tick();
+        onPress();
+      }}
       style={({ pressed }) => [styles.choice, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && styles.pressed]}
     >
       <Text variant="body" style={styles.flex}>
         {label}
       </Text>
-      {selected ? <Feather name="check" size={IconSize.medium} color={C.text} /> : null}
+      <Mark bare on={selected} />
     </Pressable>
   );
 }
@@ -972,11 +977,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   savedIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   saveBox: { gap: Spacing.two },
   saveCheck: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: C.text, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.ink },
   labels: { gap: Spacing.two, flexWrap: 'wrap' },
-  labelChip: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
-  labelChipOn: { backgroundColor: C.ink },
   toCheckHead: { alignItems: 'center', gap: 10, minHeight: Tap.min + 4, paddingHorizontal: Spacing.three },
   toCheckTitle: { fontSize: 15, lineHeight: 20, color: C.text },
   toCheckBody: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.one },

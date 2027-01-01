@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useRef } from 'react';
 import { Pressable, ScrollView, Switch, View, type ViewStyle, type ScrollViewInstance } from 'react-native';
 
+import { Pill } from '@/components/ui/pill';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -44,7 +45,6 @@ export function FilterChips<K extends string>({
   value: K;
   onChange: (key: K) => void;
 }) {
-  const { C } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
   const ordered = rtl ? [...options].reverse() : options;
@@ -61,20 +61,9 @@ export function FilterChips<K extends string>({
         if (rtl) scroller.current?.scrollToEnd({ animated: false });
       }}
     >
-      {ordered.map((o) => {
-        const on = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.key)}
-            style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && !on && styles.chipPressed]}
-          >
-            <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 14, color: on ? C.onInk : C.text }}>{o.label}</Text>
-          </Pressable>
-        );
-      })}
+      {ordered.map((o) => (
+        <Pill as="filter" key={o.key} label={o.label} selected={o.key === value} onPress={() => onChange(o.key)} />
+      ))}
     </ScrollView>
   );
 }
@@ -184,17 +173,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   pill: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   flex: { flex: 1, minWidth: 0 },
   chips: { gap: Spacing.two, paddingVertical: Spacing.one },
-  chip: {
-    // The 44pt floor, not the compact 40: these are thumbed at a counter.
-    minHeight: Tap.min,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.pill,
-    backgroundColor: C.card,
-    justifyContent: 'center',
-    ...Elevation.resting,
-  },
-  chipOn: { backgroundColor: C.ink },
-  chipPressed: { backgroundColor: C.surfacePressed },
   card: {
     backgroundColor: C.card,
     borderRadius: Radius.card,

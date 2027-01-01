@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { jobsApi, type JobDetail, type Product } from '@/api/catalogue';
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Figure } from '@/components/ui/figure';
 import { Group } from '@/components/ui/group';
 import { JobArt } from '@/components/ui/job-rail';
+import { Mark } from '@/components/ui/mark';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { Price } from '@/components/ui/price';
@@ -24,6 +25,7 @@ import { Border, familyFor, IconSize, MaxContentWidth, plate, Radius, Spacing, s
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
+import { useSeen } from '@/hooks/use-seen';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { shortCarName } from '@/lib/car-name';
@@ -31,7 +33,6 @@ import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT } from '@/lib/format';
 import { feel } from '@/lib/haptics';
 import { isJob, JOB_LOOKS, picksOf, sumOf, type JobId, type Pick } from '@/lib/jobs';
-import { Spring } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { track } from '@/services/analytics';
 import { useBasketBar } from '@/store/basket-bar';
@@ -111,6 +112,7 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const [choosing, setChoosing] = useState<string | null>(null);
+  const seen = useSeen();
   const items = useCart((s) => s.items);
   const inBasket = useMemo(() => new Set(items.map((i) => i.productId)), [items]);
   const picks = picksOf(detail?.kinds ?? [], chosen, ticked, inBasket);
@@ -215,7 +217,7 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
           setChosen((was) => ({ ...was, [now.kind.slug]: product.id }));
           // Chosen by hand is wanted.
           setTicked((was) => ({ ...was, [now.kind.slug]: true }));
-          setChoosing(null);
+          seen(() => setChoosing(null));
         }}
         onAll={() => {
           if (!now) return;
@@ -324,21 +326,12 @@ function Kind({ pick, car, inBasket, onTick, onOpen, onChoose, onAsk }: { pick: 
   );
 }
 
-/** The tick: it fills and gives a little, as a pen does on a list. */
+/** In or out of the list (ui/mark). */
 function Tick({ on, label, onPress, testID }: { on: boolean; label: string; onPress: () => void; testID?: string }) {
-  const { C } = useTheme();
   const styles = useStyles();
-  const full = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    full.set(withSpring(on ? 1 : 0, Spring.snappy));
-  }, [on, full]);
-  const disc = useAnimatedStyle(() => ({ opacity: Math.min(1, full.get() * 1.4), transform: [{ scale: 0.6 + full.get() * 0.4 }] }));
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onPress} hitSlop={6} style={styles.tick} testID={testID}>
-      <View style={styles.ring} />
-      <Animated.View style={[styles.disc, disc]}>
-        <Feather name="check" size={17} color={C.onInk} />
-      </Animated.View>
+      <Mark on={on} size={28} />
     </Pressable>
   );
 }
@@ -391,7 +384,7 @@ function Choices({ pick, onClose, onChoose, onAll }: { pick: Pick | null; onClos
                     ) : null}
                   </View>
                 </View>
-                <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
+                <Mark on={on} />
               </Pressable>
             );
           })}
@@ -452,8 +445,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   foot: { alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: Spacing.two, minHeight: Tap.min },
   others: { alignItems: 'center', gap: 4, minHeight: Tap.min, paddingHorizontal: 12, borderRadius: Radius.pill, backgroundColor: C.surface },
   tick: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginTop: 8, marginHorizontal: -6 },
-  ring: { position: 'absolute', width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: C.switchOff },
-  disc: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: Tap.min, justifyContent: 'center' },
   underline: { textDecorationLine: 'underline' },
   ask: { alignSelf: 'center', alignItems: 'center', gap: Spacing.two, minHeight: Tap.min, paddingHorizontal: Spacing.three },
@@ -466,9 +457,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   choiceThumb: { width: 52, height: 52, borderRadius: 12, ...studio(C), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   choiceName: { fontSize: 14, lineHeight: 18, color: C.text },
   choiceLine: { alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 2, paddingTop: 3 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: C.ink },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink },
   all: { alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: Tap.primary, marginTop: Spacing.two, borderRadius: Radius.card, backgroundColor: C.button },
   allText: { fontSize: 14, lineHeight: 19, color: C.text },
 }));

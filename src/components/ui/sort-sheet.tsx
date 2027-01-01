@@ -2,11 +2,15 @@ import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PRODUCT_SORTS, type ProductSort } from '@/api/catalogue';
-import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
-import { themed, useTheme } from '@/hooks/use-theme';
+import { familyFor, IconSize, Spacing } from '@/constants/theme';
+import { useSeen } from '@/hooks/use-seen';
+import { themed } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
+import { feel } from '@/lib/haptics';
 import { BottomSheet } from './bottom-sheet';
+import { Mark } from './mark';
+import { Pill } from './pill';
 import { Text } from './text';
 
 /** What each order is called, and — where the name alone does not say — why it is that order. */
@@ -26,33 +30,25 @@ export function sortLabel(sort: ProductSort): DictKey {
  * cheapest part is last. It replaced a chip that cycled through three
  * orders on each tap, which nobody discovered past the first.
  */
-export function SortChip({ sort, strong = false, onPress }: { sort: ProductSort; /** The size of a `Pill`'s words, in a row of them. */ strong?: boolean; onPress: () => void }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  const { t, rtl } = useI18n();
+export function SortChip({ sort, onPress }: { sort: ProductSort; onPress: () => void }) {
+  const { t } = useI18n();
+  const named = t('catalog.sortChip', { label: t(sortLabel(sort)) });
   const changed = sort !== 'relevance';
-  const label = changed ? t('catalog.sortChip', { label: t(sortLabel(sort)) }) : t('catalog.sortDefault');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('catalog.sortChip', { label: t(sortLabel(sort)) })}
-      accessibilityHint={t('catalog.sortTitle')}
+    <Pill
+      as="button"
+      label={changed ? named : t('catalog.sortDefault')}
+      selected={changed}
+      spoken={named}
+      hint={t('catalog.sortTitle')}
+      glyph={(ink) => <Feather name="bar-chart-2" size={IconSize.small} color={ink} style={SIDEWAYS} />}
+      end="chevron-down"
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        { flexDirection: rtl ? 'row-reverse' : 'row' },
-        changed && styles.chipOn,
-        pressed && !changed && styles.chipPressed,
-      ]}
-    >
-      <Feather name="bar-chart-2" size={IconSize.small} color={changed ? C.onInk : C.text} style={styles.sortIcon} />
-      <Text variant="hint" tone={changed ? C.onInk : C.text} numberOfLines={1} style={strong ? [styles.strong, { fontFamily: familyFor('bodySemi', rtl) }] : undefined}>
-        {label}
-      </Text>
-      <Feather name="chevron-down" size={IconSize.small} color={changed ? C.onInk : C.textMuted} />
-    </Pressable>
+    />
   );
 }
+
+const SIDEWAYS = { transform: [{ rotate: '90deg' }] };
 
 /** The five orders the shop can give, as radio rows in a sheet. Choosing one closes it. */
 export function SortSheet({
@@ -68,6 +64,7 @@ export function SortSheet({
 }) {
   const styles = useStyles();
   const { t, rtl } = useI18n();
+  const seen = useSeen();
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('catalog.sortTitle')}>
       <View accessibilityRole="radiogroup">
@@ -79,9 +76,11 @@ export function SortSheet({
               key={option}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              aria-checked={on}
               onPress={() => {
-                onChoose(option);
-                onClose();
+                feel.tick();
+                if (!on) onChoose(option);
+                seen(onClose);
               }}
               style={({ pressed }) => [
                 styles.option,
@@ -94,7 +93,7 @@ export function SortSheet({
                 <Text style={[styles.optionLabel, { fontFamily: familyFor(on ? 'bodySemi' : 'body', rtl) }]}>{t(sortLabel(option))}</Text>
                 {why ? <Text variant="hint">{t(why)}</Text> : null}
               </View>
-              <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.dot} /> : null}</View>
+              <Mark on={on} />
             </Pressable>
           );
         })}
@@ -103,26 +102,10 @@ export function SortSheet({
   );
 }
 
-const useStyles = themed(({ C, Elevation }) => ({
-  chip: {
-    minHeight: Tap.min,
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.chip,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
-  chipOn: { backgroundColor: C.ink },
-  chipPressed: { backgroundColor: C.surface },
-  strong: { fontSize: 14, lineHeight: 19 },
-  sortIcon: { transform: [{ rotate: '90deg' }] },
+const useStyles = themed(({ C }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   option: { alignItems: 'center', gap: Spacing.three, minHeight: 56, paddingVertical: Spacing.two },
   optionPressed: { backgroundColor: C.surface },
   optionLabel: { fontSize: 16, lineHeight: 22, color: C.text },
   rule: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: C.ink },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.ink },
 }));

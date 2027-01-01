@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { familyFor, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -16,6 +16,7 @@ const OPEN = 92;
 const PAST = 0.52;
 /** Between the row and what comes in beside it. */
 const GAP = 8;
+const MARK = OPEN - GAP;
 
 /** One row stands open at a time; the page moving closes it. */
 let closeOpen: (() => void) | null = null;
@@ -97,22 +98,35 @@ export function SwipeRow({ label, onAction, children }: { label: string; onActio
   });
 
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: aside.get() * way }] }));
-  const beside = useAnimatedStyle(() => ({ width: Math.max(0, aside.get() - GAP), opacity: Math.min(1, Math.max(0, aside.get() - GAP) / 28) }));
-  const mark = useAnimatedStyle(() => ({ transform: [{ scale: withSpring(past.get() ? 1.18 : 1, Spring.snappy) }] }));
+  // The button is as wide as the row from the start, and slides in from beyond
+  // its window's edge: nothing is laid out again on the way.
+  const beside = useAnimatedStyle(() => {
+    const seen = Math.max(0, aside.get() - GAP);
+    return { opacity: Math.min(1, seen / 28), transform: [{ translateX: -way * (wide.get() - seen) }] };
+  });
+  // What is on it stands in the middle of what is seen of it. The moment
+  // letting go is enough it jumps to the row's side and stays with the finger.
+  const enough = useDerivedValue(() => withSpring(past.get() ? 1 : 0, Spring.key));
+  const mark = useAnimatedStyle(() => {
+    const middle = (Math.max(0, aside.get() - GAP) - MARK) / 2;
+    return { transform: [{ translateX: -way * middle * (1 - enough.get()) }, { scale: 1 + 0.16 * enough.get() }] };
+  });
 
   return (
     <View onLayout={(e) => wide.set(e.nativeEvent.layout.width)}>
       {pushed ? (
-        <Animated.View style={[styles.action, rtl ? { left: 0 } : { right: 0 }, beside]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={label} aria-hidden={!open} disabled={!open} onPress={() => go()} style={styles.press} testID="swipe-action">
-            <Animated.View style={[styles.mark, mark]}>
-              <Feather name="trash-2" size={20} color={C.textInverse} />
-              <Text numberOfLines={1} style={[styles.word, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                {label}
-              </Text>
-            </Animated.View>
-          </Pressable>
-        </Animated.View>
+        <View style={styles.window} pointerEvents="box-none">
+          <Animated.View style={[styles.action, beside]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={label} aria-hidden={!open} disabled={!open} onPress={() => go()} style={[styles.press, rtl ? { right: 0 } : { left: 0 }]} testID="swipe-action">
+              <Animated.View style={[styles.mark, mark]}>
+                <Feather name="trash-2" size={20} color={C.textInverse} />
+                <Text numberOfLines={1} style={[styles.word, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                  {label}
+                </Text>
+              </Animated.View>
+            </Pressable>
+          </Animated.View>
+        </View>
       ) : null}
       {/* On the web the page still scrolls under a finger that goes up or down. */}
       <GestureDetector gesture={pan} touchAction="pan-y">
@@ -127,9 +141,11 @@ export function SwipeRow({ label, onAction, children }: { label: string; onActio
 }
 
 const useStyles = themed(({ C }) => ({
-  action: { position: 'absolute', top: 0, bottom: 0, borderRadius: Radius.card, backgroundColor: C.dangerFill, overflow: 'hidden' },
-  press: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  // As wide as when it stands open, so that nothing in it moves as it grows.
-  mark: { width: OPEN - GAP, alignItems: 'center', gap: 4, paddingHorizontal: Spacing.one },
+  // What is beside the row is seen through it, so that it ends where the row did.
+  window: { ...StyleSheet.absoluteFill, borderRadius: Radius.card, overflow: 'hidden' },
+  action: { flex: 1, borderRadius: Radius.card, backgroundColor: C.dangerFill, overflow: 'hidden' },
+  // As wide as what is seen of it when the row stands open.
+  press: { position: 'absolute', top: 0, bottom: 0, width: MARK, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: MARK, alignItems: 'center', gap: 4, paddingHorizontal: Spacing.one },
   word: { fontSize: 13, lineHeight: 17, color: C.textInverse },
 }));

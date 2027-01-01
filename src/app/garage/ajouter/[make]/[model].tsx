@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { engineDetail, vehiclesApi, type Engine } from '@/api/vehicles';
 import { PickerScreen, type PickerItem } from '@/components/picker-screen';
 import type { TrailStep } from '@/components/ui/chip';
+import { Pill } from '@/components/ui/pill';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { Text } from '@/components/ui/text';
 import { familyFor, IconSize, Radius, Spacing, Tap } from '@/constants/theme';
@@ -144,20 +145,9 @@ function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: strin
     <View style={styles.help}>
       {fuels.length > 1 ? (
         <View style={[row, styles.chips]}>
-          {[null, ...fuels].map((f) => {
-            const on = fuel === f;
-            return (
-              <Pressable
-                key={f ?? 'all'}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => onFuel(f)}
-                style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && !on && styles.chipPressed]}
-              >
-                <Text style={[styles.chipText, on && styles.chipTextOn, { fontFamily: familyFor('bodySemi', rtl) }]}>{f ?? t('picker.fuelAll')}</Text>
-              </Pressable>
-            );
-          })}
+          {[null, ...fuels].map((f) => (
+            <Pill as="filter" key={f ?? 'all'} label={f ?? t('picker.fuelAll')} selected={fuel === f} onPress={() => onFuel(f)} />
+          ))}
         </View>
       ) : null}
 
@@ -179,14 +169,14 @@ function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: strin
               {t('picker.engineHelpBody')}
             </Text>
             <View style={[row, styles.unsureActions]}>
-              <Pressable accessibilityRole="button" onPress={() => router.push('/garage/vin')} style={({ pressed }) => [row, styles.action, pressed && styles.chipPressed]}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/garage/vin')} style={({ pressed }) => [row, styles.action, pressed && styles.pressed]}>
                 <Feather name="credit-card" size={IconSize.small} color={C.text} />
                 <Text style={[styles.actionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('picker.engineByVin')}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: '/demande', params: { photo: '1', q: t('picker.engineAskQ', { car }) } })}
-                style={({ pressed }) => [row, styles.action, pressed && styles.chipPressed]}
+                style={({ pressed }) => [row, styles.action, pressed && styles.pressed]}
               >
                 <Feather name="message-square" size={IconSize.small} color={C.text} />
                 <Text style={[styles.actionText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('picker.engineAskShop')}</Text>
@@ -202,19 +192,7 @@ function EngineHelp({ fuels, fuel, onFuel, car }: { fuels: string[]; fuel: strin
 const useStyles = themed(({ C, Elevation }) => ({
   help: { gap: Spacing.three },
   chips: { flexWrap: 'wrap', gap: Spacing.two },
-  chip: {
-    minHeight: Tap.min,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Tap.min / 2,
-    backgroundColor: C.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Elevation.resting,
-  },
-  chipOn: { backgroundColor: C.ink },
-  chipPressed: { backgroundColor: C.surface },
-  chipText: { fontSize: 15, lineHeight: 20, color: C.text },
-  chipTextOn: { color: C.onInk },
+  pressed: { backgroundColor: C.surfacePressed },
   unsure: { borderRadius: Radius.card, backgroundColor: C.card, overflow: 'hidden', ...Elevation.clipped },
   unsureHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4, paddingHorizontal: Spacing.three },
   unsureTitle: { flex: 1, fontSize: 15, lineHeight: 20, color: C.text },

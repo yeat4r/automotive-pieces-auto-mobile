@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInLeft, FadeInRight, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOutLeft, FadeOutRight, LinearTransition, ReduceMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Arrive, useArrival } from '@/components/arrive';
@@ -10,6 +10,8 @@ import { Clock } from '@/components/clock';
 import { HeadLogo } from '@/components/head-logo';
 import { RoadPhoto } from '@/components/road-photo';
 import { Button } from '@/components/ui/button';
+import { Pill } from '@/components/ui/pill';
+import { StepDots } from '@/components/ui/step-dots';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { AccountIcon } from '@/illustrations/account-icons';
@@ -76,12 +78,16 @@ export default function WelcomeScreen() {
   }, [step, hour]);
   // The road takes what the words leave, the same at every step so it never jumps.
   const [room, setRoom] = useState(Math.round(height * 0.4));
+  // The first step has the most to say: what it takes is what the other two stand in.
+  const [floor, setFloor] = useState(small ? 0 : PANEL);
   // The first step comes up piece by piece behind the launch screen; the next ones come in from the side.
   const arrival = useArrival('welcome');
 
   if (alreadyDone) return <Redirect href="/" />;
 
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
+  const last = step === 2;
+  const asks = step === 1 && !signedIn;
   const lines: { icon: React.ComponentProps<typeof Feather>['name'] | 'car' | 'cash'; text: string }[] = [
     { icon: 'car', text: t('welcome.v1') },
     { icon: 'search', text: t('welcome.v2') },
@@ -106,9 +112,15 @@ export default function WelcomeScreen() {
         </View>
       </View>
 
-      <View style={[styles.panel, { minHeight: small ? 0 : PANEL, paddingBottom: insets.bottom + Spacing.three }]}>
+      <View
+        style={[styles.panel, { minHeight: floor, paddingBottom: insets.bottom + Spacing.three }]}
+        onLayout={(e) => {
+          const tall = Math.round(e.nativeEvent.layout.height);
+          if (step === 0) setFloor((f) => Math.max(f, tall));
+        }}
+      >
         <ScrollView style={styles.flex} contentContainerStyle={styles.scroll} bounces={false}>
-          <Animated.View key={step} entering={(rtl ? FadeInLeft : FadeInRight).duration(620).easing(Ease.settle).reduceMotion(ReduceMotion.System)} style={styles.column}>
+          <Animated.View key={step} exiting={(rtl ? FadeOutRight : FadeOutLeft).duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System)} style={styles.column}>
             {step === 0 ? (
               <>
                 {/* The language before anything else is read. The phone's
@@ -117,17 +129,7 @@ export default function WelcomeScreen() {
                 <Arrive by={arrival} order={1}>
                   <View style={[styles.langs, small && styles.langsSmall, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
                     {locales.map((l) => (
-                      <Pressable
-                        key={l}
-                        accessibilityRole="radio"
-                        accessibilityState={{ checked: l === locale }}
-                        onPress={() => setLocale(l)}
-                        style={[styles.lang, small && styles.langSmall, l === locale && styles.langOn]}
-                      >
-                        <Text style={[styles.langText, l === locale && styles.langTextOn, { fontFamily: familyFor('bodySemi', l === 'ar') }]}>
-                          {localeMeta[l].label}
-                        </Text>
-                      </Pressable>
+                      <Pill key={l} as="answer" label={localeMeta[l].label} arabic={l === 'ar'} selected={l === locale} onPress={() => setLocale(l)} look={LANGUAGE} />
                     ))}
                   </View>
                 </Arrive>
@@ -148,77 +150,63 @@ export default function WelcomeScreen() {
                   ))}
                 </View>
               </>
-            ) : step === 1 ? (
-              <>
-                <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
-                  {t('welcome.accountTitle')}
-                </Text>
-                <Text style={[styles.body, align, { fontFamily: familyFor('body', rtl) }]}>{t('welcome.accountWhy')}</Text>
-              </>
             ) : (
               <>
-                <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
-                  {t('welcome.carTitle')}
-                </Text>
-                <Text style={[styles.body, align, { fontFamily: familyFor('body', rtl) }]}>{t('welcome.carWhy')}</Text>
+                <Animated.View entering={coming(rtl, 90)}>
+                  <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
+                    {t(step === 1 ? 'welcome.accountTitle' : 'welcome.carTitle')}
+                  </Text>
+                </Animated.View>
+                <Animated.View entering={coming(rtl, 150)}>
+                  <Text style={[styles.body, align, { fontFamily: familyFor('body', rtl) }]}>{t(step === 1 ? 'welcome.accountWhy' : 'welcome.carWhy')}</Text>
+                </Animated.View>
               </>
             )}
           </Animated.View>
         </ScrollView>
 
         <Arrive by={arrival} order={5} style={[styles.column, styles.actions]}>
-          <View
-            style={[styles.dots, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
-            accessible
-            accessibilityLabel={t('welcome.step', { n: step + 1 })}
-          >
-            {[0, 1, 2].map((i) => (
-              <Dot key={i} on={i === step} />
-            ))}
-          </View>
-          {step === 0 ? (
-            <Button label={t('welcome.start')} onPress={() => setStep(1)} />
-          ) : step === 1 ? (
-            signedIn ? (
-              <Button label={t('welcome.start')} onPress={() => setStep(2)} />
-            ) : (
-              <>
-                <Button label={t('welcome.guest')} onPress={() => setStep(2)} />
-                <Button
-                  label={t('auth.signIn')}
-                  variant="secondary"
-                  onPress={() => {
-                    // On the way back from signing in, the car is next.
-                    setStep(2);
-                    router.push('/compte/connexion');
-                  }}
-                />
-              </>
-            )
-          ) : (
-            <>
-              <Button label={t('look.changeVehicle')} onPress={() => done('picker', 'picker')} />
-              <Button label={t('welcome.vin')} variant="secondary" onPress={() => done('vin', 'vin')} />
+          {/* The dots and the gold button are the same ones all along: they make room for what comes under them. */}
+          <Animated.View layout={gliding} style={styles.dots}>
+            <StepDots count={3} at={step} color={Brand.gold500} quiet="#48484a" label={t('welcome.step', { n: step + 1 })} />
+          </Animated.View>
+          <Animated.View layout={gliding}>
+            <Button label={t(asks ? 'welcome.guest' : last ? 'look.changeVehicle' : 'welcome.start')} onPress={() => (last ? done('picker', 'picker') : setStep(step + 1))} />
+          </Animated.View>
+          {asks || last ? (
+            <Animated.View layout={gliding} entering={FadeIn.delay(90).duration(260).reduceMotion(ReduceMotion.System)}>
+              <Button
+                label={t(last ? 'welcome.vin' : 'auth.signIn')}
+                variant="secondary"
+                onPress={() => {
+                  if (last) return done('vin', 'vin');
+                  // On the way back from signing in, the car is next.
+                  setStep(2);
+                  router.push('/compte/connexion');
+                }}
+              />
+            </Animated.View>
+          ) : null}
+          {last ? (
+            <Animated.View entering={FadeIn.delay(150).duration(260).reduceMotion(ReduceMotion.System)}>
               <Pressable accessibilityRole="button" onPress={() => done('home', 'later')} style={styles.later}>
                 <Text style={[styles.skipText, { fontFamily: familyFor('bodySemi', rtl), textAlign: 'center' }]}>{t('welcome.later')}</Text>
               </Pressable>
-            </>
-          )}
+            </Animated.View>
+          ) : null}
         </Arrive>
       </View>
     </View>
   );
 }
 
-/** The step one is at stretches into a dash. */
-function Dot({ on }: { on: boolean }) {
-  const lit = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    lit.set(withSpring(on ? 1 : 0, Spring.smooth));
-  }, [on, lit]);
-  const shape = useAnimatedStyle(() => ({ width: 8 + lit.get() * 16 }));
-  return <Animated.View style={[styles.dot, on && styles.dotOn, shape]} />;
-}
+/** What makes room as the buttons go from one to three. */
+const gliding = LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System);
+/** The next step's words come in from the side the finger would pull them from, as the last one's leave by the other. */
+const coming = (rtl: boolean, after: number) => (rtl ? FadeInLeft : FadeInRight).delay(after).duration(460).easing(Ease.settle).reduceMotion(ReduceMotion.System);
+
+/** The languages, on black whatever the hour. */
+const LANGUAGE = { ground: '#1c1c1e', chosen: Brand.white, words: '#ebebf0', onChosen: '#000000' };
 
 /** What the panel takes of the road. */
 const OVERLAP = Radius.sheet;
@@ -247,15 +235,8 @@ const styles = StyleSheet.create({
   lineText: { flex: 1, fontSize: 15, lineHeight: 20, color: '#ebebf0' },
   lineIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   actions: { gap: Spacing.three },
-  dots: { justifyContent: 'center', gap: Spacing.two, marginBottom: Spacing.one },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#48484a' },
-  dotOn: { backgroundColor: Brand.gold500 },
+  dots: { alignItems: 'center', marginBottom: Spacing.one },
   later: { minHeight: Tap.min, justifyContent: 'center' },
   langs: { gap: Spacing.two, flexWrap: 'wrap', marginBottom: Spacing.three },
   langsSmall: { gap: 6, marginBottom: 12 },
-  langSmall: { paddingHorizontal: 12 },
-  lang: { minHeight: 36, paddingHorizontal: Spacing.three, borderRadius: 18, borderWidth: 1, borderColor: '#48484a', justifyContent: 'center' },
-  langOn: { backgroundColor: Brand.white, borderColor: Brand.white },
-  langText: { fontSize: 14, color: '#ebebf0' },
-  langTextOn: { color: '#000000' },
 });

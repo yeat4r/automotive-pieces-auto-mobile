@@ -1,13 +1,14 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { Platform, Pressable, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, jobsApi } from '@/api/catalogue';
 import { ApiError, type ApiFailure } from '@/api/client';
 import { searchApi, type SearchResult } from '@/api/search';
+import { Dots } from '@/components/ui/dots';
 import { Glass } from '@/components/ui/glass';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { PartImage } from '@/components/ui/part-image';
@@ -195,10 +196,7 @@ export default function SearchScreen() {
         tone={C.success}
         selected={fitsOnly}
         hint={t('look.onlyFits')}
-        onPress={() => {
-          feel.tick();
-          setNarrowed(fitsOnly ? null : trimmed);
-        }}
+        onPress={() => setNarrowed(fitsOnly ? null : trimmed)}
         testID="search-fits"
       />
     ) : null,
@@ -260,7 +258,7 @@ export default function SearchScreen() {
           <Animated.View style={[styles.travel, travel]}>
             <Glass tone="light" style={[styles.field, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
               <View style={styles.glyph}>
-                {waiting && slow === question ? <ActivityIndicator size="small" color={C.textMuted} /> : <Feather name="search" size={IconSize.medium} color={C.text} />}
+                {waiting && slow === question ? <Dots size={4} color={C.textMuted} /> : <Feather name="search" size={IconSize.medium} color={C.text} />}
               </View>
               <TextInput
                 ref={input}

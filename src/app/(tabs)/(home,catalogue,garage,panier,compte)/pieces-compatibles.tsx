@@ -1,11 +1,13 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, productsApi, type Product, type ProductPage } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
+import { Pill } from '@/components/ui/pill';
+import { Dots } from '@/components/ui/dots';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductGrid } from '@/components/ui/product-grid';
@@ -16,7 +18,7 @@ import { StageDock, StageHead } from '@/components/ui/stage-head';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Tick } from '@/components/ui/tick';
-import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing } from '@/constants/theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useResource } from '@/hooks/use-resource';
@@ -151,16 +153,9 @@ export default function CompatiblePartsScreen() {
       <View style={styles.sheet}>
         {named.length > 1 ? (
           <Rail style={styles.chipBar} contentContainerStyle={[styles.chips, row]}>
-            {[{ slug: null, name: t('catalog.allOf') }, ...named].map((f) => {
-              const on = family === f.slug;
-              return (
-                <Pressable key={f.slug ?? 'all'} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setFamily(f.slug)} style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && !on && styles.chipPressed]}>
-                  <Text variant="hint" tone={on ? C.onInk : C.text} numberOfLines={1}>
-                    {f.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {[{ slug: null, name: t('catalog.allOf') }, ...named].map((f) => (
+              <Pill as="filter" key={f.slug ?? 'all'} label={f.name} selected={family === f.slug} onPress={() => setFamily(f.slug)} />
+            ))}
           </Rail>
         ) : null}
       </View>
@@ -195,7 +190,7 @@ export default function CompatiblePartsScreen() {
           footer={
             more.loadingMore ? (
               <View style={styles.more} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={C.textMuted} />
+                <Dots size={6} color={C.textMuted} label={t('catalog.moreLoading')} />
               </View>
             ) : more.failedMore ? (
               <View style={styles.more}>
@@ -264,9 +259,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   sheet: { marginTop: -Radius.sheet, minHeight: Radius.sheet, backgroundColor: C.background, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, paddingTop: Spacing.three, paddingHorizontal: Spacing.three },
   chipBar: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: Spacing.two, paddingBottom: Spacing.two },
-  chip: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.three, borderRadius: Radius.chip, backgroundColor: C.card, ...Elevation.resting },
-  chipOn: { backgroundColor: C.ink },
-  chipPressed: { backgroundColor: C.surface },
   section: { fontSize: 19, lineHeight: 25, color: C.text },
   pad: { padding: Spacing.three },
   more: { paddingVertical: Spacing.four },

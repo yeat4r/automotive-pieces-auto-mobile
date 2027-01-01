@@ -13,6 +13,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { BrandLogo } from '@/components/ui/brand-logo';
 import { Button } from '@/components/ui/button';
 import { Compare } from '@/components/ui/compare';
+import { Mark } from '@/components/ui/mark';
 import { PartImage } from '@/components/ui/part-image';
 import { Price } from '@/components/ui/price';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
@@ -25,6 +26,7 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { feel } from '@/lib/haptics';
 import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { useResource } from '@/hooks/use-resource';
+import { useTicked } from '@/hooks/use-seen';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useToastAbove } from '@/hooks/use-toast-above';
 import { shortCarName } from '@/lib/car-name';
@@ -1022,6 +1024,10 @@ function ShoppingFor() {
   const isFull = useGarage((s) => s.isFull);
   const line = useVehicleLine();
   const [open, setOpen] = useState(false);
+  const [chosen, choose] = useTicked(active?.engineId, (engineId) => {
+    if (engineId && engineId !== active?.engineId) setActive(engineId);
+    setOpen(false);
+  });
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   return (
@@ -1052,15 +1058,16 @@ function ShoppingFor() {
       <BottomSheet scrolls visible={open} onClose={() => setOpen(false)} title={t('look.myVehiclesTitle')}>
         <ScrollView style={styles.carList}>
           {vehicles.map((v) => {
-            const on = v.engineId === active?.engineId;
+            const on = v.engineId === chosen;
             return (
               <Pressable
                 key={v.engineId}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
+                aria-checked={on}
                 onPress={() => {
-                  if (!on) setActive(v.engineId);
-                  setOpen(false);
+                  feel.tick();
+                  choose(v.engineId);
                 }}
                 style={({ pressed }) => [styles.carRow, row, on && styles.carRowOn, pressed && { backgroundColor: C.surface }]}
               >
@@ -1073,7 +1080,7 @@ function ShoppingFor() {
                     {line(v)}
                   </Text>
                 </View>
-                {on ? <Feather name="check-circle" size={IconSize.large} color={C.success} /> : null}
+                <Mark on={on} />
               </Pressable>
             );
           })}

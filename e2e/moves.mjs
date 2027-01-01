@@ -110,7 +110,8 @@ const held = () =>
   phone(async ({ page, go, basket, text }) => {
     // ---- a part held under the finger
     await go('/famille/freinage', 2000);
-    const tile = page.locator('[role="button"][aria-label*="Disque"]:visible').first();
+    // A part says its brand first ("Febi, Disque…"); the families above say only their name.
+    const tile = page.locator('[role="button"][aria-label*=", Disque"]:visible').first();
     const name = (await tile.getAttribute('aria-label')).split(', ')[1];
     const box = await tile.boundingBox();
     const hold = async () => {

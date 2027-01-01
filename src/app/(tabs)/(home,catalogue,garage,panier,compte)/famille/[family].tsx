@@ -1,17 +1,19 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, type ProductSort, productsApi, type Family } from '@/api/catalogue';
+import { Pill } from '@/components/ui/pill';
+import { Dots } from '@/components/ui/dots';
 import { PartImage } from '@/components/ui/part-image';
 import { ProductGrid } from '@/components/ui/product-grid';
 import { ProductListSkeleton } from '@/components/ui/skeleton';
 import { StageAction, StageDock, StageHead } from '@/components/ui/stage-head';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { familyFor, Radius, Spacing, Tap } from '@/constants/theme';
+import { familyFor, Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -144,16 +146,16 @@ export default function FamilyScreen() {
             style={styles.chipBar}
             contentContainerStyle={[styles.chips, row]}
           >
-            <Chip label={t('catalog.allOf')} selected={subcategory === null} onPress={() => setSubcategory(null)} />
+            <Pill as="filter" label={t('catalog.allOf')} selected={subcategory === null} onPress={() => setSubcategory(null)} />
             {subcategories.map((sub) => (
-              <Chip key={sub.id} label={sub.name} selected={subcategory === sub.slug} onPress={() => setSubcategory(sub.slug)} />
+              <Pill as="filter" key={sub.id} label={sub.name} selected={subcategory === sub.slug} onPress={() => setSubcategory(sub.slug)} />
             ))}
           </Rail>
         ) : null}
         <Rail style={styles.chipBar} contentContainerStyle={[styles.chips, row]}>
           <SortChip sort={sort} onPress={() => setSorting(true)} />
           {engineId ? (
-            <Chip
+            <Pill as="filter"
               label={t('catalog.fitsMine')}
               selected={fits}
               onPress={() => {
@@ -162,15 +164,15 @@ export default function FamilyScreen() {
               }}
             />
           ) : null}
-          <Chip label={t('catalog.inStock')} selected={inStock} onPress={() => setInStock((v) => !v)} />
+          <Pill as="filter" label={t('catalog.inStock')} selected={inStock} onPress={() => setInStock((v) => !v)} />
           {/* Only when the shop has marked something down here: a filter
               that always empties the list is a promise the shop cannot keep. */}
           {onSaleCount > 0 || onSale ? (
-            <Chip label={t('catalog.onSale')} selected={onSale} onPress={() => setOnSale((v) => !v)} />
+            <Pill as="filter" label={t('catalog.onSale')} selected={onSale} onPress={() => setOnSale((v) => !v)} />
           ) : null}
           {brands.length > 1
             ? brands.map((b) => (
-                <Chip key={b.slug} label={b.name} selected={brand === b.slug} onPress={() => setBrand((cur) => (cur === b.slug ? null : b.slug))} />
+                <Pill as="filter" key={b.slug} label={b.name} selected={brand === b.slug} onPress={() => setBrand((cur) => (cur === b.slug ? null : b.slug))} />
               ))
             : null}
         </Rail>
@@ -206,9 +208,8 @@ export default function FamilyScreen() {
           onEndReached={more.loadMore}
           footer={
             more.loadingMore ? (
-              <View style={[styles.more, row]} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={C.textMuted} />
-                <Text variant="hint">{t('catalog.moreLoading')}</Text>
+              <View style={styles.more} accessibilityLiveRegion="polite">
+                <Dots size={6} color={C.textMuted} label={t('catalog.moreLoading')} />
               </View>
             ) : more.failedMore ? (
               <View style={styles.moreFailed}>
@@ -260,23 +261,6 @@ export default function FamilyScreen() {
   );
 }
 
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { C } = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.chipSelected, pressed && !selected && styles.chipPressed]}
-    >
-      <Text variant="hint" tone={selected ? C.onInk : C.text} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const useStyles = themed(({ C, Elevation }) => ({
   noMatch: { gap: Spacing.three },
   root: { flex: 1, backgroundColor: C.background },
@@ -293,16 +277,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   chipBar: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: Spacing.two, paddingBottom: Spacing.three },
-  chip: {
-    minHeight: Tap.min,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.chip,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
-  chipSelected: { backgroundColor: C.ink },
-  chipPressed: { backgroundColor: C.surface },
   sectionHead: { alignItems: 'baseline', justifyContent: 'space-between', paddingBottom: Spacing.two },
   section: { fontSize: 19, lineHeight: 25, color: C.text },
   pad: { padding: Spacing.three },

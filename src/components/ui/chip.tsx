@@ -1,12 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { familyFor, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
-import { Spring } from '@/lib/motion';
+import { FillBar } from './fill-bar';
 import { Text } from './text';
 
 /**
@@ -18,6 +16,11 @@ import { Text } from './text';
  * step three. An answered step is also the way back to it. There used to be
  * bars with "Étape 1 sur 3" under them and, under those, three pills saying
  * the same again.
+ *
+ * As a step opens, the bar of the one before it fills to its end and glints
+ * there: that answer is given. The step's own starts, and stands half way
+ * until it has its answer too. Three bars full while the third question was
+ * still being asked said the opposite.
  *
  * Steps not reached yet are dimmed and inert: nothing here looks pressable
  * unless it is.
@@ -49,7 +52,7 @@ export function Trail({ steps }: { steps: TrailStep[] }) {
           onPress={step.onPress}
           style={({ pressed }) => [styles.step, pressed && step.onPress && styles.pressed]}
         >
-          <View style={styles.bar}>{step.state === 'upcoming' ? null : <Reached fresh={step.state === 'current'} rtl={rtl} />}</View>
+          <Bar step={step.state} last={i === at - 1} />
           <View style={[styles.words, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
             {step.state === 'done' ? <Feather name="check" size={13} color={C.success} /> : null}
             <Text
@@ -74,23 +77,19 @@ export function Trail({ steps }: { steps: TrailStep[] }) {
   );
 }
 
-/** The gold of a step that is reached. The one just reached fills as the screen comes in: the step was taken now. */
-function Reached({ fresh, rtl }: { fresh: boolean; rtl: boolean }) {
-  const styles = useStyles();
-  const share = useSharedValue(fresh ? 0 : 1);
-  useEffect(() => {
-    share.set(withDelay(160, withSpring(1, Spring.travel)));
-  }, [share]);
-  const fill = useAnimatedStyle(() => ({ transform: [{ translateX: `${(share.get() - 1) * (rtl ? -100 : 100)}%` }] }));
-  return <Animated.View style={[styles.fill, fill]} />;
+const HALF = 0.5;
+
+/** A step's bar. The two that have just changed do it in front of the customer, as the screen comes in: the step was taken now. */
+function Bar({ step, last }: { step: TrailStep['state']; /** The answer just given. */ last: boolean }) {
+  if (step === 'upcoming') return <FillBar share={0} />;
+  if (step === 'current') return <FillBar share={HALF} from={0} after={520} />;
+  return <FillBar share={1} from={last ? HALF : 1} after={300} spark />;
 }
 
-const useStyles = themed(({ C }) => ({
-  trail: { gap: 6, paddingTop: Spacing.one },
-  step: { flex: 1, minHeight: Tap.min, gap: 6, paddingTop: Spacing.two },
+const useStyles = themed(() => ({
+  trail: { gap: 8, paddingTop: Spacing.one },
+  step: { flex: 1, minHeight: Tap.min, gap: 7, paddingTop: Spacing.two },
   pressed: { opacity: 0.6 },
-  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: C.buttonPressed },
-  fill: { height: 4, borderRadius: 2, backgroundColor: C.accent },
   words: { alignItems: 'center', gap: 4 },
   label: { flexShrink: 1, fontSize: 13, lineHeight: 18 },
 }));

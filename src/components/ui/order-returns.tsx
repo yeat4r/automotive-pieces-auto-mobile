@@ -17,6 +17,7 @@ import { useToast } from '@/store/toast';
 import { BottomSheet } from './bottom-sheet';
 import { Button } from './button';
 import { DetailRow } from './detail-row';
+import { FillBar } from './fill-bar';
 import { Group } from './group';
 import { Text } from './text';
 
@@ -135,7 +136,7 @@ function RequestCard({ request: r, order, onChanged }: { request: ReturnRequest;
         <View style={[row, styles.steps]} accessibilityLabel={t(`returns.status.${r.status}`)}>
           {RETURN_STEPS.map((s, i) => (
             <View key={s} style={styles.stepCol}>
-              <View style={[styles.stepBar, i <= step && styles.stepBarDone]} />
+              <FillBar share={i <= step ? 1 : 0} height={6} tone="success" spark />
               <Text style={[styles.stepLabel, i <= step && styles.stepLabelDone, align]} numberOfLines={2}>
                 {t(`returns.status.${s}`)}
               </Text>
@@ -206,9 +207,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   requestHead: { alignItems: 'flex-start', gap: Spacing.two },
   pill: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
   steps: { gap: 4, paddingTop: Spacing.one },
-  stepCol: { flex: 1, gap: 4 },
-  stepBar: { height: 4, borderRadius: 2, backgroundColor: C.border },
-  stepBarDone: { backgroundColor: C.success },
+  stepCol: { flex: 1, gap: 6 },
   stepLabel: { fontSize: 11, lineHeight: 14, color: C.textFaint },
   stepLabelDone: { color: C.text },
   fact: { alignItems: 'center', gap: Spacing.two },

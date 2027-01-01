@@ -10,14 +10,17 @@ import { TabScroll } from '@/components/tab-scroll';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Group } from '@/components/ui/group';
+import { Mark } from '@/components/ui/mark';
 import { Text } from '@/components/ui/text';
 import { Border, Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { useTicked } from '@/hooks/use-seen';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import { AccountIcon, type AccountIconName } from '@/illustrations/account-icons';
 import { localeMeta, locales } from '@/i18n/locales';
 import { useI18n } from '@/i18n/provider';
 import { phoneText } from '@/lib/checkout';
+import { feel } from '@/lib/haptics';
 import { pickAvatar } from '@/lib/photo';
 import { useAccount } from '@/store/account';
 import { useAppearance } from '@/store/appearance';
@@ -53,6 +56,10 @@ export default function AccountScreen() {
   const { t, rtl, locale, setLocale, needsRestartForRTL } = useI18n();
   const router = useRouter();
   const [languageSheet, setLanguageSheet] = useState(false);
+  const [language, chooseLanguage] = useTicked(locale, (code) => {
+    setLocale(code);
+    setLanguageSheet(false);
+  });
   const appearance = useAppearance((s) => s.choice);
   const orders = useOrders((s) => s.orders);
   const vehicles = useGarage((s) => s.vehicles);
@@ -236,7 +243,7 @@ export default function AccountScreen() {
       <BottomSheet visible={languageSheet} onClose={() => setLanguageSheet(false)} title={t('lang.title')}>
         <View accessibilityRole="radiogroup" style={styles.languages}>
           {locales.map((code, i) => {
-            const chosen = code === locale;
+            const chosen = code === language;
             return (
               <Pressable
                 key={code}
@@ -244,8 +251,8 @@ export default function AccountScreen() {
                 accessibilityState={{ checked: chosen }}
                 aria-checked={chosen}
                 onPress={() => {
-                  setLocale(code);
-                  setLanguageSheet(false);
+                  feel.tick();
+                  chooseLanguage(code);
                 }}
                 style={({ pressed }) => [
                   styles.language,
@@ -262,7 +269,7 @@ export default function AccountScreen() {
                 >
                   {localeMeta[code].label}
                 </Text>
-                {chosen ? <Feather name="check" size={IconSize.large} color={C.text} /> : null}
+                <Mark on={chosen} />
               </Pressable>
             );
           })}

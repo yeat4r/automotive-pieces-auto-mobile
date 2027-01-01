@@ -149,7 +149,8 @@ const parts = () =>
   phone(async ({ page, says, go }) => {
     // ---- the page opens on what the list said, whatever the shop takes to answer
     await go('/famille/filtres');
-    const tile = page.locator('[role="button"][aria-label*="Filtre à"]:visible').first();
+    // A part says its brand first ("Febi, Filtre…"); the families above say only their name.
+    const tile = page.locator('[role="button"][aria-label*=", Filtre à"]:visible').first();
     const name = plain((await tile.getAttribute('aria-label')).split(', ').find((s) => s.startsWith('Filtre')));
     let late = 0;
     await page.route('**/api/v1/products/*?engine=*', async (route) => {
@@ -336,7 +337,7 @@ const basketAndLists = () =>
     });
     await open1.click();
     await page.waitForTimeout(900);
-    const tiles = await page.locator('[aria-label*="frein"][role="button"]:visible').count();
+    const tiles = await page.locator('[aria-label*=", "][aria-label*="frein"][role="button"]:visible').count();
     check(asked === 1 && tiles > 0 && !(await says('Disque renommé')), 'lists: one already seen is shown at once while it is asked for again', { asked, tiles });
     await page.waitForTimeout(3200);
     check(await says('Disque renommé par la boutique'), 'lists: and changes by itself when the shop has changed it');

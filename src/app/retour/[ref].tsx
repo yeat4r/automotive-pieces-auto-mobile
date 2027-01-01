@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
 import { Group } from '@/components/ui/group';
 import { GrowingChoice } from '@/components/ui/growing-choice';
+import { Mark } from '@/components/ui/mark';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { QuantityStepper } from '@/components/ui/quantity-stepper';
@@ -237,7 +238,7 @@ function ReturnForm({ order }: { order: Order }) {
                     {l.returnable === 0 ? (
                       <Text variant="hint">{t('returns.form.none')}</Text>
                     ) : single ? (
-                      <View style={[styles.box, n > 0 && styles.boxOn]}>{n > 0 ? <Feather name="check" size={15} color={C.onInk} /> : null}</View>
+                      <Mark on={n > 0} size={26} />
                     ) : (
                       <QuantityStepper value={n} min={0} max={l.returnable} size="compact" onChange={(next) => pick(l.id, next)} />
                     )}
@@ -403,8 +404,6 @@ const useStyles = themed(({ C, Elevation }) => ({
   pressed: { backgroundColor: C.surfacePressed },
   art: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', ...studio(C) },
   part: { fontSize: 15, lineHeight: 20, color: C.text },
-  box: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: C.textFaint, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: C.ink, borderColor: C.ink },
   fact: { alignItems: 'flex-start', gap: Spacing.two },
   factIcon: { marginTop: 2 },
   factText: { fontSize: 13, lineHeight: 19 },

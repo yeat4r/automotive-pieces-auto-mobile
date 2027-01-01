@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, productsApi, type ProductSort } from '@/api/catalogue';
 import { Button } from '@/components/ui/button';
+import { Dots } from '@/components/ui/dots';
 import { MakerSign, SignGlow } from '@/components/ui/maker-sign';
 import { PartImage } from '@/components/ui/part-image';
 import { Pill } from '@/components/ui/pill';
@@ -21,7 +22,6 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useMoreProducts } from '@/hooks/use-more-products';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
-import { feel } from '@/lib/haptics';
 import { useGarage } from '@/store/garage';
 
 /**
@@ -100,7 +100,7 @@ export default function BrandScreen() {
         {/* One row that scrolls and stays where it was scrolled to: a family
             far along it, tapped, no longer sends it back to the first. */}
         <Rail contentContainerStyle={[styles.pills, row]} testID="brand-families">
-          <SortChip sort={sort} strong onPress={() => setSorting(true)} />
+          <SortChip sort={sort} onPress={() => setSorting(true)} />
           {offer && offer.engineId === engineId ? (
             <Pill
               label={t('search.fits')}
@@ -109,10 +109,7 @@ export default function BrandScreen() {
               tone={C.success}
               selected={fits}
               hint={t('look.onlyFits')}
-              onPress={() => {
-                feel.tick();
-                setFitsOnly((v) => !v);
-              }}
+              onPress={() => setFitsOnly((v) => !v)}
               testID="brand-fits"
             />
           ) : null}
@@ -127,10 +124,7 @@ export default function BrandScreen() {
                     picture={<PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 30 : 24} fit="cover" />}
                     selected={family === f.slug}
                     spoken={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                    onPress={() => {
-                      feel.tick();
-                      setFamily((now) => (now === f.slug ? null : f.slug));
-                    }}
+                    onPress={() => setFamily((now) => (now === f.slug ? null : f.slug))}
                     testID={`brand-family-${f.slug}`}
                   />
                 ))
@@ -180,7 +174,7 @@ export default function BrandScreen() {
             </View>
           ) : more.loadingMore ? (
             <View style={styles.more}>
-              <ActivityIndicator color={C.textMuted} />
+              <Dots size={6} color={C.textMuted} label={t('catalog.moreLoading')} />
             </View>
           ) : more.failedMore ? (
             <View style={styles.more}>

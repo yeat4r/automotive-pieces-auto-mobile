@@ -9,18 +9,22 @@ import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Pill } from '@/components/ui/pill';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormField } from '@/components/ui/form-field';
+import { Mark } from '@/components/ui/mark';
 import { Failed, Loading } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
+import { useSeen } from '@/hooks/use-seen';
 import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { AddressArt } from '@/illustrations/address-art';
 import { DELEGATIONS } from '@/lib/delegations';
+import { feel } from '@/lib/haptics';
 import { governorateFromRegion, type LatLng } from '@/lib/map-tiles';
 import { accountToken } from '@/store/account';
 import { useToast } from '@/store/toast';
@@ -67,6 +71,7 @@ export default function AddressesScreen() {
   const list = useResource(load);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [pick, setPick] = useState<'governorate' | 'delegation' | 'map' | null>(null);
+  const seen = useSeen();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DictKey | null>(null);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
@@ -222,15 +227,16 @@ export default function AddressesScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: g === (pick === 'governorate' ? draft.governorate : draft.delegation) }}
                 onPress={() => {
+                  feel.tick();
                   setDraft(pick === 'governorate' ? { ...draft, governorate: g, delegation: g === draft.governorate ? draft.delegation : '' } : { ...draft, delegation: g });
-                  setPick(null);
+                  seen(() => setPick(null));
                 }}
                 style={({ pressed }) => [styles.option, row, pressed && styles.pressed]}
               >
                 <Text variant="body" style={styles.flex}>
                   {g}
                 </Text>
-                {g === (pick === 'governorate' ? draft.governorate : draft.delegation) ? <Feather name="check" size={IconSize.medium} color={C.text} /> : null}
+                <Mark bare on={g === (pick === 'governorate' ? draft.governorate : draft.delegation)} />
               </Pressable>
             ))}
           </ScrollView>
@@ -239,23 +245,10 @@ export default function AddressesScreen() {
             <View style={styles.fields}>
               {/* The door first, on the map, as at checkout. */}
               <PinCard pin={draft.pin} height={130} onPress={() => setPick('map')} testID="address-pin" />
-              <View style={[row, styles.presets]}>
-                {PRESETS.map((key) => {
-                  const on = draft.label === t(key);
-                  return (
-                    <Pressable
-                      key={key}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      onPress={() => setDraft({ ...draft, label: t(key) })}
-                      style={[styles.preset, on && styles.presetOn]}
-                    >
-                      <Text variant="hint" tone={on ? C.onInk : C.text}>
-                        {t(key)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              <View style={[row, styles.presets]} accessibilityRole="radiogroup">
+                {PRESETS.map((key) => (
+                  <Pill key={key} as="answer" ground="surface" label={t(key)} selected={draft.label === t(key)} onPress={() => setDraft({ ...draft, label: t(key) })} />
+                ))}
               </View>
               <FormField label={t('addr.label')} value={draft.label} onChangeText={(v) => setDraft({ ...draft, label: v })} maxLength={40} />
               <Select label={t('checkout.governorate')} value={draft.governorate} placeholder={t('checkout.chooseGovernorate')} onPress={() => setPick('governorate')} />
@@ -334,7 +327,5 @@ const useStyles = themed(({ C, Elevation }) => ({
   },
   option: { minHeight: Tap.primary, alignItems: 'center', paddingHorizontal: Spacing.two, borderRadius: Radius.tile },
   presets: { gap: Spacing.two, flexWrap: 'wrap' },
-  preset: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
-  presetOn: { backgroundColor: C.ink },
   delete: { minHeight: Tap.min, alignItems: 'center', justifyContent: 'center' },
 }));
