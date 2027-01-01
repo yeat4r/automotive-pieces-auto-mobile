@@ -5,6 +5,8 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { formatDT } from '@/lib/format';
 import { useI18n } from '@/i18n/provider';
 import { Figure } from './figure';
+import { Fold } from './fold';
+import { Swap } from './swap';
 import { Text } from './text';
 
 /**
@@ -54,6 +56,8 @@ export function OrderSummary({
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
+  const travels = deliveryLabel ?? t('cart.delivery');
+  const waived = deliveryFee === 0 && deliveryFeeWaived > 0;
 
   return (
     <View style={[styles.figures, !bare && styles.card, stale && styles.stale]} accessibilityState={{ busy: stale }}>
@@ -61,30 +65,35 @@ export function OrderSummary({
         <Text variant="body">{t('cart.subtotal')}</Text>
         <Text variant="body">{formatDT(subtotal)}</Text>
       </View>
-      {discount > 0 ? (
+      {/* A code that has just been accepted makes room for itself, and gives it back when it is taken out. */}
+      <Fold open={discount > 0} gap={Spacing.two}>
         <View style={[styles.row, row]}>
           <Text variant="body" tone={C.success}>
             {t('cart.promo.applied', { code: promoCode ?? '' })}
           </Text>
           <Text variant="body" tone={C.success}>{`−${formatDT(discount)}`}</Text>
         </View>
-      ) : null}
+      </Fold>
       <View style={[styles.row, row]}>
-        <Text variant="body">{deliveryLabel ?? t('cart.delivery')}</Text>
-        {deliveryFee === 0 && deliveryFeeWaived > 0 ? (
-          <View style={[styles.waived, row]} accessibilityLabel={`${t('cart.free')}, ${formatDT(deliveryFeeWaived)}`}>
-            <View style={styles.badge}>
-              <Text style={[styles.badgeText, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('cart.freeBadge')}</Text>
+        <Swap of={travels}>
+          <Text variant="body">{travels}</Text>
+        </Swap>
+        <Swap of={waived ? 'waived' : deliveryFee}>
+          {waived ? (
+            <View style={[styles.waived, row]} accessibilityLabel={`${t('cart.free')}, ${formatDT(deliveryFeeWaived)}`}>
+              <View style={styles.badge}>
+                <Text style={[styles.badgeText, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('cart.freeBadge')}</Text>
+              </View>
+              <Text variant="body" tone={C.textMuted} style={styles.struck}>
+                {formatDT(deliveryFeeWaived)}
+              </Text>
             </View>
-            <Text variant="body" tone={C.textMuted} style={styles.struck}>
-              {formatDT(deliveryFeeWaived)}
+          ) : (
+            <Text variant="body" tone={deliveryFee === 0 ? C.success : C.text}>
+              {deliveryFee === 0 ? t('cart.free') : formatDT(deliveryFee)}
             </Text>
-          </View>
-        ) : (
-          <Text variant="body" tone={deliveryFee === 0 ? C.success : C.text}>
-            {deliveryFee === 0 ? t('cart.free') : formatDT(deliveryFee)}
-          </Text>
-        )}
+          )}
+        </Swap>
       </View>
       {stampDuty > 0 ? (
         <View style={[styles.row, row]}>

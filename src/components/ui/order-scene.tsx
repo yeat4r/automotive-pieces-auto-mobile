@@ -13,6 +13,7 @@ import borne from '@/illustrations/drawn/borne';
 import { Drawing } from '@/illustrations/drawing';
 import { ParcelArt } from '@/illustrations/milestone';
 import { Spring } from '@/lib/motion';
+import { Burst } from './confetti';
 import { Tick } from './tick';
 
 const TALL = 142;
@@ -35,7 +36,7 @@ const STONE_EVERY = 3400;
  * Decorative: the state is said in words under it. After Shop's and Wolt's
  * tracking, in Open UI (1654998547, 1333551306).
  */
-export function OrderScene({ status, pickup = false }: { status: OrderStatus; pickup?: boolean }) {
+export function OrderScene({ status, pickup = false, glad = false }: { status: OrderStatus; pickup?: boolean; /** It has just come, and this is the first look at it: a handful of paper. */ glad?: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
   const [width, setWidth] = useState(0);
@@ -64,7 +65,14 @@ export function OrderScene({ status, pickup = false }: { status: OrderStatus; pi
             ) : (
               <ShopFront width={122} />
             )}
-            {status === 'DELIVERED' ? <Tick size={38} after={420} style={styles.tick} /> : null}
+            {status === 'DELIVERED' ? (
+              <>
+                <Tick size={38} after={420} style={styles.tick} />
+                <View style={styles.paper}>
+                  <Burst on={glad} count={20} />
+                </View>
+              </>
+            ) : null}
           </Animated.View>
           <Crosses at={[{ x: middle - 104, y: 40, arm: 5.5, line: 2.8 }, { x: middle + 102, y: 30, arm: 5, line: 2.8 }, { x: middle + 118, y: 84, arm: 4.5, line: 2.8 }]} />
         </>
@@ -127,4 +135,6 @@ const useStyles = themed(({ C, dark }) => ({
   stone: { position: 'absolute', left: 0, top: ROAD - (STONE * 86) / 70 + 3 },
   art: { position: 'absolute' },
   tick: { right: -8, bottom: 2, borderColor: C.raised },
+  // From the middle of the tick.
+  paper: { position: 'absolute', right: 11, bottom: 21 },
 }));

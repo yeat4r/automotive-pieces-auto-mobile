@@ -12,6 +12,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { DrawnTick } from '@/components/ui/drawn-tick';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, Spacing, ZIndex } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -47,6 +48,7 @@ export function AuthMoment() {
   const pop = useSharedValue(0);
   const ring = useSharedValue(0);
   const words = useSharedValue(0);
+  const written = useSharedValue(0);
 
   useEffect(() => {
     if (!moment) return;
@@ -64,13 +66,16 @@ export function AuthMoment() {
       pop.value = 1;
       ring.value = 0;
       words.value = 1;
+      written.value = 1;
       return;
     }
     pop.value = 0;
     ring.value = 0;
     words.value = 0;
+    written.value = 0;
     pop.value = withDelay(IN_MS * 0.6, withSpring(1, Spring.bouncy));
     ring.value = withDelay(IN_MS, withTiming(1, timed(1000)));
+    written.value = withDelay(IN_MS + 90, withTiming(1, timed(320, Ease.inOut)));
     words.value = withDelay(IN_MS + 120, withTiming(1, timed(520)));
     // `at` makes a second sign-in in a row a new moment; t and clear are stable enough.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,12 +105,7 @@ export function AuthMoment() {
       <View style={styles.stage}>
         <Animated.View style={[styles.ring, { borderColor: accent }, ringStyle]} />
         <Animated.View style={[styles.disc, { backgroundColor: accent }, discStyle]}>
-          <Feather
-            name={signedIn ? 'check' : 'log-out'}
-            size={40}
-            color={signedIn ? C.onAccent : C.onInk}
-            style={!signedIn && rtl ? { transform: [{ scaleX: -1 }] } : undefined}
-          />
+          {signedIn ? <DrawnTick size={58} color={C.onAccent} weight={2.6} done={written} /> : <Feather name="log-out" size={40} color={C.onInk} style={rtl ? { transform: [{ scaleX: -1 }] } : undefined} />}
         </Animated.View>
       </View>
       <Animated.View style={[styles.words, wordsStyle]}>

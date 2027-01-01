@@ -188,6 +188,7 @@ function ReturnForm({ order }: { order: Order }) {
       for (const p of photos) await appendPhoto(form, 'photos', p);
       const result = await ordersApi.fileReturn(order.ref, token, form);
       track('return_requested', { reason: rule.reason, cover: rule.cover, photos: photos.length, wish });
+      feel.done();
       setSent(result.returnRef);
     } catch (err) {
       const failure = err instanceof ApiError ? err.failure : null;

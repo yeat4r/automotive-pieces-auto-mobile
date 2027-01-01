@@ -4,6 +4,7 @@ import Animated, { cancelAnimation, FadeIn, FadeOut, interpolateColor, ReduceMot
 
 import { Border, familyFor, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
+import { useShake } from '@/hooks/use-shake';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 import { Ease, Spring, timed } from '@/lib/motion';
@@ -98,13 +99,7 @@ export function CodeField({ label, entry, error, autoFocus = false, onFull, onSu
     return () => clearTimeout(id);
   }, [autoFocus]);
 
-  const shake = useSharedValue(0);
-  useEffect(() => {
-    if (!refused || reduced) return;
-    const step = (to: number) => withTiming(to, timed(58, Ease.inOut));
-    shake.set(withSequence(step(-9), step(8), step(-7), step(5), step(-3), withSpring(0, Spring.snappy)));
-  }, [refused, reduced, shake]);
-  const head = useAnimatedStyle(() => ({ transform: [{ translateX: shake.get() }] }));
+  const head = useShake(refused);
 
   return (
     <View style={styles.root}>

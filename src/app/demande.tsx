@@ -1,11 +1,12 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Switch, View, type TextInputInstance } from 'react-native';
-import Animated, { FadeInDown, FadeOut, LinearTransition, ReduceMotion, ZoomIn } from 'react-native-reanimated';
+import Animated, { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { questionsApi } from '@/api/questions';
+import { Arrive } from '@/components/arrive';
 import { AskAbout, AskComposer } from '@/components/ui/ask-composer';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -17,6 +18,7 @@ import { whatsappUrl } from '@/components/ui/shop-contact';
 import { BAR_CORNER, StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
 import { Thumbs } from '@/components/ui/thumbs';
+import { Tick } from '@/components/ui/tick';
 import { Brand, familyFor, IconSize, MaxContentWidth, Spacing, studio, Tap } from '@/constants/theme';
 import { useKeyboardUp } from '@/hooks/use-keyboard-up';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -29,7 +31,7 @@ import { shortCarName } from '@/lib/car-name';
 import { phoneText, tunisianDigits } from '@/lib/checkout';
 import { ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
-import { Spring } from '@/lib/motion';
+import { Move, timed } from '@/lib/motion';
 import { appendPhoto, pickPhoto, type PickedPhoto } from '@/lib/photo';
 import { HELD } from '@/lib/text-size';
 import { track } from '@/services/analytics';
@@ -37,6 +39,7 @@ import { pushAvailable, pushToken } from '@/services/notifications';
 import { accountToken, useAccount } from '@/store/account';
 import { useCheckout } from '@/store/checkout';
 import { useGarage, vehicleLabel } from '@/store/garage';
+import { COMING } from '@/store/launch';
 import { useOrders } from '@/store/orders';
 import { useQuestions } from '@/store/questions';
 
@@ -48,9 +51,6 @@ const TRIES = {
   part: ['fits', 'when', 'other'],
   any: ['part', 'delivery', 'return'],
 } as const;
-
-/** What stands under the card moves with it. */
-const following = LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System);
 
 /**
  * "Demander à la boutique" — the one way to reach the shop that never
@@ -270,7 +270,7 @@ export default function AskScreen() {
           />
 
           {!photoFirst && !body.trim() ? (
-            <Animated.View exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}>
+            <Animated.View exiting={Move.goes}>
               <Rail style={styles.bleed} contentContainerStyle={[styles.tries, row]} keyboardShouldPersistTaps="handled" testID="ask-tries">
                 {tries.map((id) => (
                   <Pill
@@ -287,7 +287,7 @@ export default function AskScreen() {
             </Animated.View>
           ) : null}
 
-          <Animated.View layout={following} style={known ? undefined : styles.fields}>
+          <Animated.View layout={Move.glides} style={known ? undefined : styles.fields}>
             {known ? (
               <View style={[row, styles.who]} testID="ask-who">
                 <View style={styles.avatar}>
@@ -367,16 +367,18 @@ function Sent({ title, phone, order, about, question }: { title: () => ReactNode
   const { t, rtl } = useI18n();
   const router = useRouter();
   const body = question.body || t('questions.photos', { n: question.photoCount });
+  const come = useSharedValue(0);
+  useEffect(() => {
+    come.set(withTiming(1, timed(COMING, Easing.linear)));
+  }, [come]);
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ title: t('ask.title'), headerTitle: title }} />
       <ScrollView contentContainerStyle={styles.sentScroll}>
         <View style={styles.sentHead}>
-          <Animated.View entering={ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={styles.shop}>
+          <Animated.View entering={Move.pops} style={styles.shop}>
             <LogoMark size={40} />
-            <Animated.View entering={ZoomIn.delay(220).springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={[styles.tick, rtl ? { left: -4 } : { right: -4 }]}>
-              <Feather name="check" size={16} color={Brand.white} />
-            </Animated.View>
+            <Tick size={30} after={240} style={[styles.tick, rtl ? { left: -5 } : { right: -5 }]} />
           </Animated.View>
           <Text accessibilityRole="header" style={[styles.sentTitle, { fontFamily: familyFor('headingStrong', rtl) }]}>
             {t('ask.sentTitle')}
@@ -385,12 +387,12 @@ function Sent({ title, phone, order, about, question }: { title: () => ReactNode
             {order ? t('ask.sentOrder', { ref: order }) : t('ask.sentBody', { phone })}
           </Text>
         </View>
-        <Animated.View entering={FadeInDown.delay(140).springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System)} style={styles.sentCard}>
+        <Arrive by={come} order={1.4} style={styles.sentCard}>
           {about}
           <View style={styles.sentThread}>
             <QuestionThread q={{ ...question, body, photoCount: question.body ? question.photoCount : 0 }} />
           </View>
-        </Animated.View>
+        </Arrive>
       </ScrollView>
       <StickyBar>
         {order ? (
@@ -428,7 +430,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   sentScroll: { flexGrow: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.four, paddingBottom: BAR_CORNER + Spacing.three, gap: Spacing.four },
   sentHead: { alignItems: 'center', gap: Spacing.two },
   shop: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: C.slab, marginBottom: Spacing.two },
-  tick: { position: 'absolute', bottom: -2, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.successFill, borderWidth: 2.5, borderColor: C.background },
+  tick: { bottom: -3, borderColor: C.background },
   sentTitle: { fontSize: 24, lineHeight: 30, color: C.text, textAlign: 'center' },
   sentBody: { maxWidth: 310, textAlign: 'center', color: C.textMuted },
   sentCard: { padding: 12, gap: Spacing.two, borderRadius: 24, backgroundColor: C.card, ...Elevation.resting },

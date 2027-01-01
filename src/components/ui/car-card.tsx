@@ -3,17 +3,20 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { Brand, familyFor, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { ltr, yearSpan } from '@/lib/format';
 import { feel } from '@/lib/haptics';
+import { Move } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { useGarage, type SavedVehicle } from '@/store/garage';
 import { Glass } from './glass';
 import { findMark, initials, MakeLogo, MarkGlyph } from './make-logo';
 import { Key } from './key';
+import { Swap } from './swap';
 import { Text } from './text';
 
 /** The end of the day over the hills, cut from the owner's photograph above the car in it (scripts/make-night-photos.py). */
@@ -83,12 +86,15 @@ export function CarCard({ vehicle, width, main, several, mileage, onMileage }: {
       <View style={[styles.head, row, { marginBottom: Math.max(Spacing.three, sky + 8 - PAD - BADGE) }]}>
         <MakeLogo name={vehicle.makeName} slug={vehicle.makeSlug} size={BADGE} lifted={false} />
         <View style={styles.flex} />
-        {several && main ? (
-          <View style={[styles.tag, row]}>
-            <Feather name="star" size={11} color={Brand.navy950} />
-            <Text style={[styles.tagText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.principalShort')}</Text>
-          </View>
-        ) : null}
+        {/* It lands on the car that has just been made the main one. */}
+        <LayoutAnimationConfig skipEntering>
+          {several && main ? (
+            <Animated.View entering={Move.pops} exiting={Move.goes} style={[styles.tag, row]}>
+              <Feather name="star" size={11} color={Brand.navy950} />
+              <Text style={[styles.tagText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('look.principalShort')}</Text>
+            </Animated.View>
+          ) : null}
+        </LayoutAnimationConfig>
         <Glass tone="dark" interactive style={styles.info}>
           <Pressable
             accessibilityRole="button"
@@ -117,30 +123,25 @@ export function CarCard({ vehicle, width, main, several, mileage, onMileage }: {
         <Fact label={t('garage.mileage')} value={km ? ltr(km) : t('look.add')} icon={km ? 'edit-2' : 'plus'} onPress={onMileage} next={!stacked} />
       </View>
 
-      {main ? (
-        <Key radius={Radius.pill} onPress={() => router.push({ pathname: '/pieces-compatibles', params: { engine: vehicle.engineId } })} style={styles.ctaRoom} face={[styles.cta, row]} testID="garage-parts">
-          <Feather name="check-circle" size={18} color={C.onAccent} />
+      {/* One button, and what it does changes under the thumb that has just pressed it. */}
+      <Key
+        radius={Radius.pill}
+        onPress={() => {
+          if (main) return router.push({ pathname: '/pieces-compatibles', params: { engine: vehicle.engineId } });
+          feel.done();
+          setActive(vehicle.engineId);
+        }}
+        style={styles.ctaRoom}
+        face={styles.cta}
+        testID={main ? 'garage-parts' : 'garage-use'}
+      >
+        <Swap of={main} style={[styles.ctaWords, row]}>
+          <Feather name={main ? 'check-circle' : 'star'} size={18} color={C.onAccent} />
           <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]}>
-            {t('look.bento.parts')}
+            {t(main ? 'look.bento.parts' : 'look.setPrincipal')}
           </Text>
-        </Key>
-      ) : (
-        <Key
-          radius={Radius.pill}
-          onPress={() => {
-            feel.done();
-            setActive(vehicle.engineId);
-          }}
-          style={styles.ctaRoom}
-          face={[styles.cta, row]}
-          testID="garage-use"
-        >
-          <Feather name="star" size={17} color={C.onAccent} />
-          <Text grow={1.35} style={[styles.ctaText, { fontFamily: familyFor('display', rtl) }]}>
-            {t('look.setPrincipal')}
-          </Text>
-        </Key>
-      )}
+        </Swap>
+      </Key>
     </EveningCard>
   );
 }
@@ -200,6 +201,7 @@ const useStyles = themed(({ C, dark, Elevation }) => ({
   factLine: { alignItems: 'center', gap: 5 },
   factValue: { fontSize: 15, lineHeight: 20, color: Brand.white, flexShrink: 1 },
   ctaRoom: { marginTop: 12 },
-  cta: { gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three },
+  cta: { minHeight: Tap.primary, paddingHorizontal: Spacing.three },
+  ctaWords: { alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   ctaText: { fontSize: 16, lineHeight: 21, color: C.onAccent },
 }));

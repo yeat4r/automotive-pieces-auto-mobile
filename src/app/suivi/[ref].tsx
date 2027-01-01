@@ -24,6 +24,7 @@ import { QuestionThread } from '@/components/ui/question-thread';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studio, Tap } from '@/constants/theme';
+import { useGreeting } from '@/hooks/use-greeting';
 import { useOrder } from '@/hooks/use-order';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useShopSettings } from '@/hooks/use-shop-settings';
@@ -141,6 +142,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
   const reached = cancelled ? -1 : FLOW.indexOf(pickup && order.status === 'SHIPPED' ? 'PREPARED' : order.status);
   const when = (status: OrderStatus) => order.history.filter((h) => h.status === status).at(-1)?.at ?? null;
   const lastAt = reached >= 0 ? when(FLOW[reached]) : null;
+  const glad = useGreeting(order.ref, order.status === 'DELIVERED' ? when('DELIVERED') : null);
   const [steps, setSteps] = useState(false);
   const y = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -207,7 +209,8 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
 
   return (
     <View style={styles.root}>
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} refreshControl={refreshControl}>
+      {/* A word about a delivered order is typed on the page itself: on an iPhone it has to rise above the keyboard on its own. */}
+      <Animated.ScrollView automaticallyAdjustKeyboardInsets onScroll={onScroll} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.scroll} refreshControl={refreshControl}>
       <View style={styles.column}>
         {cancelled ? (
           <View style={[styles.statusCard, styles.statusCancelled]}>
@@ -221,7 +224,7 @@ function Tracking({ order, onRefresh }: { order: Order; onRefresh: () => void })
           // tap that opened this lands on what it was looking at.
           <View style={styles.hero} testID="track-hero">
             <View style={styles.heroTop}>
-              <OrderScene status={order.status} pickup={pickup} />
+              <OrderScene status={order.status} pickup={pickup} glad={glad} />
             </View>
             <View style={styles.heroBody}>
               <View style={[row, styles.heroHead]}>

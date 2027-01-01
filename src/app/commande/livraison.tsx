@@ -331,7 +331,8 @@ function Checkout({ settings }: { settings: ShopSettings }) {
 
   return (
     <View style={styles.root}>
-      <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+      {/* A code is typed on the page itself: on an iPhone it has to rise above the keyboard on its own. */}
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
           {/* What is being bought: the parts themselves, their number and the
               car, and the lines when it is opened. A part not confirmed for
@@ -493,7 +494,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
               </View>
               <Mark on />
             </View>
-            <PromoField quote={quote} stale={state.status === 'loading'} />
+            <PromoField state={state} />
           </Group>
         </View>
 

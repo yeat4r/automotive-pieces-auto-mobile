@@ -11,8 +11,10 @@ import { useI18n } from '@/i18n/provider';
 import { ltr } from '@/lib/format';
 import { HELD } from '@/lib/text-size';
 import { dialArc, dialColours, dialLength } from '@/lib/dashboard-art';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, Move, Spring, timed } from '@/lib/motion';
 import type { DialFace } from '@/lib/widget-faces';
+import { Figure } from './figure';
+import { Swap } from './swap';
 import { Text } from './text';
 
 const Needle = Animated.createAnimatedComponent(Path);
@@ -55,12 +57,10 @@ export function Dial({ dial, size, delay = 0, ignition = false, icon }: { dial: 
         <Path d={dialArc(c, r, 1)} fill="none" stroke={track} strokeWidth={w} strokeLinecap="round" />
         {share > 0 ? <Needle d={dialArc(c, r, 1)} fill="none" stroke={fill} strokeWidth={w} strokeLinecap="round" strokeDasharray={[whole, whole * 2]} animatedProps={props} /> : null}
       </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.middle]}>
+      <Swap of={dial ? 'figure' : 'sign'} style={[StyleSheet.absoluteFill, styles.middle]}>
         {dial ? (
           <>
-            <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27)), lineHeight: Math.round(size * 0.32), color: tone === 'late' ? C.danger : C.text, textAlign: 'center' }}>
-              {ltr(dial.value)}
-            </Text>
+            <Figure text={ltr(dial.value)} align="center" most={HELD} style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: Math.round(size * (dial.value.length > 4 ? 0.2 : 0.27)), lineHeight: Math.round(size * 0.32), color: tone === 'late' ? C.danger : C.text, textAlign: 'center' }} />
             <Text numberOfLines={1} maxFontSizeMultiplier={HELD} style={{ fontFamily: familyFor('bodyMedium', rtl), fontSize: Math.max(10, Math.round(size * 0.115)), lineHeight: Math.max(13, Math.round(size * 0.15)), color: C.textMuted, textAlign: 'center' }}>
               {dial.unit}
             </Text>
@@ -68,11 +68,11 @@ export function Dial({ dial, size, delay = 0, ignition = false, icon }: { dial: 
         ) : icon ? (
           <Feather name={icon} size={Math.round(size * 0.27)} color={C.text} />
         ) : null}
-      </View>
+      </Swap>
       {dial ? null : (
-        <View style={[styles.add, { width: badge, height: badge, borderRadius: badge / 2, left: c - badge / 2, backgroundColor: C.ink }]}>
+        <Animated.View exiting={Move.goes} style={[styles.add, { width: badge, height: badge, borderRadius: badge / 2, left: c - badge / 2, backgroundColor: C.ink }]}>
           <Feather name="plus" size={Math.round(badge * 0.62)} color={C.onInk} />
-        </View>
+        </Animated.View>
       )}
     </View>
   );

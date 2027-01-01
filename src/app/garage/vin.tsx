@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { Text } from '@/components/ui/text';
+import { Tick } from '@/components/ui/tick';
 import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useSaveVehicle } from '@/hooks/use-save-vehicle';
@@ -197,9 +198,7 @@ function VinResult({
     return (
       <View style={styles.success}>
         <View style={[styles.successHead, row]}>
-          <View style={styles.successTick}>
-            <Feather name="check" size={18} color={C.textInverse} />
-          </View>
+          <Tick size={32} style={styles.successTick} />
           <View style={styles.infoText}>
             <Text variant="rowTitle" accessibilityLiveRegion="polite" style={align}>
               {t('look.vinOk', { make: make.name })}
@@ -304,7 +303,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   underline: { textDecorationLine: 'underline' },
   success: { gap: Spacing.three, padding: Spacing.three, borderRadius: 16, backgroundColor: C.successSurface },
   successHead: { alignItems: 'flex-start', gap: Spacing.three },
-  successTick: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
+  successTick: { position: 'relative', borderWidth: 0 },
   infoText: { flex: 1, gap: 2 },
   scroll: { paddingBottom: Spacing.six },
   column: {

@@ -1,16 +1,21 @@
-import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { ordersApi } from '@/api/orders';
-import { IconSize, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { feel } from '@/lib/haptics';
+import { Move } from '@/lib/motion';
 import { mayNotify, pushAvailable, pushToken } from '@/services/notifications';
 import { useNotify } from '@/store/notify';
 import { registerAccountPush } from '@/store/account';
 import { useOrders } from '@/store/orders';
+import { Bell } from './bell';
 import { Button } from './button';
+import { Fold } from './fold';
+import { Swap } from './swap';
 import { Text } from './text';
 
 /**
@@ -47,6 +52,7 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
       const key = await tokenFor(orderRef);
       if (!key) return setProblem('failed');
       await ordersApi.subscribe(orderRef, key, push, locale);
+      if (ask) feel.done();
       setOrder(orderRef, true);
       // Signed in: now that notifications are allowed, every order of the
       // account reaches this phone, not just this one.
@@ -85,23 +91,26 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
   if (!pushAvailable) return null;
 
   return (
-    <View style={[styles.card, on && styles.cardOn]}>
+    <View style={styles.card}>
+      <LayoutAnimationConfig skipEntering>{on ? <Animated.View entering={Move.comes} exiting={Move.goes} style={[StyleSheet.absoluteFill, styles.on]} /> : null}</LayoutAnimationConfig>
       <View style={[row, styles.head]}>
-        <Feather name={on ? 'bell' : 'bell-off'} size={IconSize.medium} color={on ? C.success : C.text} />
+        <Bell on={on} />
         <View style={styles.flex}>
           <Text variant="rowTitle" style={align}>
             {t('notify.order.title')}
           </Text>
-          <Text variant="hint" style={align}>
-            {on ? t('notify.order.active') : t('notify.order.body')}
-          </Text>
+          <Swap of={on}>
+            <Text variant="hint" style={align} accessibilityLiveRegion="polite">
+              {on ? t('notify.order.active') : t('notify.order.body')}
+            </Text>
+          </Swap>
         </View>
       </View>
-      {problem ? (
+      <Fold open={Boolean(problem)} gap={Spacing.two}>
         <Text variant="hint" tone={C.danger} style={align} accessibilityLiveRegion="polite">
-          {t(problem === 'denied' ? 'notify.denied' : 'notify.failed')}
+          {problem ? t(problem === 'denied' ? 'notify.denied' : 'notify.failed') : null}
         </Text>
-      ) : null}
+      </Fold>
       <Button
         label={on ? t('notify.order.off') : t('notify.order.on')}
         variant={on ? 'secondary' : 'primary'}
@@ -115,7 +124,7 @@ export function OrderNotify({ orderRef, auto = false }: { orderRef: string; auto
 
 const useStyles = themed(({ C, Elevation }) => ({
   card: { gap: Spacing.two, padding: Spacing.three, borderRadius: Radius.card, backgroundColor: C.card, ...Elevation.resting },
-  cardOn: { backgroundColor: C.successSurface },
+  on: { borderRadius: Radius.card, backgroundColor: C.successSurface },
   head: { alignItems: 'flex-start', gap: Spacing.two },
   flex: { flex: 1, gap: 2 },
 }));

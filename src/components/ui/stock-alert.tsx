@@ -1,14 +1,16 @@
-import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { productApi } from '@/api/product';
-import { IconSize, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
+import { feel } from '@/lib/haptics';
 import { mayNotify, pushAvailable, pushToken } from '@/services/notifications';
 import { useNotify } from '@/store/notify';
+import { Bell } from './bell';
 import { Button } from './button';
+import { Fold } from './fold';
 import { Text } from './text';
 
 /**
@@ -22,6 +24,7 @@ export function StockAlert({ slug }: { slug: string }) {
   const on = useNotify((s) => s.stock.includes(slug));
   const setStock = useNotify((s) => s.setStock);
   const [busy, setBusy] = useState(false);
+  const [news, setNews] = useState(false);
   const [problem, setProblem] = useState<'denied' | 'failed' | null>(null);
   if (!pushAvailable) return null;
 
@@ -32,6 +35,8 @@ export function StockAlert({ slug }: { slug: string }) {
       const push = await pushToken({ ask: true });
       if (!push) return setProblem((await mayNotify({ ask: false })) ? 'failed' : 'denied');
       await productApi.alertWhenBack(slug, push, locale);
+      feel.done();
+      setNews(true);
       setStock(slug, true);
     } catch {
       setProblem('failed');
@@ -54,14 +59,14 @@ export function StockAlert({ slug }: { slug: string }) {
 
   return (
     <View style={styles.wrap}>
-      {on ? (
+      <Fold open={on} gap={Spacing.two}>
         <View style={[styles.on, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          <Feather name="bell" size={IconSize.medium} color={C.success} />
-          <Text variant="hint" tone={C.success} style={[styles.flex, { textAlign: rtl ? 'right' : 'left' }]}>
+          <Bell on={on} news={news} />
+          <Text variant="hint" tone={C.success} style={[styles.flex, { textAlign: rtl ? 'right' : 'left' }]} accessibilityLiveRegion="polite">
             {t('notify.stock.active')}
           </Text>
         </View>
-      ) : null}
+      </Fold>
       <Button
         label={on ? t('notify.stock.off') : t('notify.stock.ask')}
         variant="secondary"
@@ -69,11 +74,11 @@ export function StockAlert({ slug }: { slug: string }) {
         loading={busy}
         onPress={() => void (on ? turnOff() : turnOn())}
       />
-      {problem ? (
+      <Fold open={Boolean(problem)} gap={Spacing.two}>
         <Text variant="hint" tone={C.danger} accessibilityLiveRegion="polite">
-          {t(problem === 'denied' ? 'notify.denied' : 'notify.failed')}
+          {problem ? t(problem === 'denied' ? 'notify.denied' : 'notify.failed') : null}
         </Text>
-      ) : null}
+      </Fold>
     </View>
   );
 }

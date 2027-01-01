@@ -34,3 +34,16 @@ export function liveFrom(order: Order, delay: string | null = null, now = new Da
     seenAt: now.toISOString(),
   };
 }
+
+/** How long a parcel that has arrived is still news. */
+const NEWS_MS = 7 * 86_400_000;
+
+/**
+ * It has come, and lately. `at` is when the shop marked it delivered: the
+ * first time its page is seen so, the page is glad (hooks/use-greeting). One
+ * delivered months ago and opened again for its invoice is not.
+ */
+export function justArrived(at: string | null, now = Date.now()): boolean {
+  const since = at ? now - Date.parse(at) : Number.NaN;
+  return since < NEWS_MS;
+}

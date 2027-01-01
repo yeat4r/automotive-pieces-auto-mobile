@@ -22,7 +22,7 @@ const MOST = 1.3;
  * about half a second and are then gone. With reduced motion it simply
  * changes.
  */
-export function Figure({ text, style, align = 'left', testID }: { text: string; style?: StyleProp<TextStyle>; align?: 'left' | 'right' | 'center'; testID?: string }) {
+export function Figure({ text, style, align = 'left', most = MOST, testID }: { text: string; style?: StyleProp<TextStyle>; align?: 'left' | 'right' | 'center'; /** How much larger a phone's text setting may make it, where there is less room than that. */ most?: number; testID?: string }) {
   const [last, setLast] = useState(text);
   const [turn, setTurn] = useState<{ from: string; to: string } | null>(null);
   // Adjusted during render: the old digits are over the new ones from the very frame they change in.
@@ -32,17 +32,17 @@ export function Figure({ text, style, align = 'left', testID }: { text: string; 
   }
   return (
     <View style={{ alignSelf: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }}>
-      <Text numberOfLines={1} maxFontSizeMultiplier={MOST} testID={testID} style={[style, TABULAR, turn && styles.under]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={most} testID={testID} style={[style, TABULAR, turn && styles.under]}>
         {text}
       </Text>
-      {turn ? <Rolling key={`${turn.from}>${turn.to}`} {...turn} style={style} align={align} onEnd={() => setTurn(null)} /> : null}
+      {turn ? <Rolling key={`${turn.from}>${turn.to}`} {...turn} style={style} align={align} most={most} onEnd={() => setTurn(null)} /> : null}
     </View>
   );
 }
 
 const amount = (s: string) => Number(s.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
 
-function Rolling({ from, to, style, align, onEnd }: { from: string; to: string; style?: StyleProp<TextStyle>; align: 'left' | 'right' | 'center'; onEnd: () => void }) {
+function Rolling({ from, to, style, align, most, onEnd }: { from: string; to: string; style?: StyleProp<TextStyle>; align: 'left' | 'right' | 'center'; most: number; onEnd: () => void }) {
   // Its own, and new with each turn: the first frame shows the old digits, never the new ones.
   const progress = useSharedValue(0);
   useEffect(() => {
@@ -67,12 +67,12 @@ function Rolling({ from, to, style, align, onEnd }: { from: string; to: string; 
       importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, styles.row, { justifyContent: align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center' }]}
     >
-      {cells.map((c, i) => (c.was === c.is ? <Text key={i} maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{c.is}</Text> : <Cell key={i} {...c} place={turning.length - 1 - turning.indexOf(i)} up={up} progress={progress} style={style} />))}
+      {cells.map((c, i) => (c.was === c.is ? <Text key={i} maxFontSizeMultiplier={most} style={[style, TABULAR]}>{c.is}</Text> : <Cell key={i} {...c} most={most} place={turning.length - 1 - turning.indexOf(i)} up={up} progress={progress} style={style} />))}
     </View>
   );
 }
 
-function Cell({ was, is, place, up, progress, style }: { was: string; is: string; place: number; up: boolean; progress: SharedValue<number>; style?: StyleProp<TextStyle> }) {
+function Cell({ was, is, place, up, progress, style, most }: { was: string; is: string; place: number; up: boolean; progress: SharedValue<number>; style?: StyleProp<TextStyle>; most: number }) {
   const start = Math.min(0.42, place * 0.12);
   const eased = (p: number) => {
     'worklet';
@@ -90,10 +90,10 @@ function Cell({ was, is, place, up, progress, style }: { was: string; is: string
   return (
     <View>
       <Animated.View style={arriving}>
-        <Text maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{is}</Text>
+        <Text maxFontSizeMultiplier={most} style={[style, TABULAR]}>{is}</Text>
       </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, leaving]}>
-        <Text maxFontSizeMultiplier={MOST} style={[style, TABULAR]}>{was}</Text>
+        <Text maxFontSizeMultiplier={most} style={[style, TABULAR]}>{was}</Text>
       </Animated.View>
     </View>
   );

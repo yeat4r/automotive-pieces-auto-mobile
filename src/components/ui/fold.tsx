@@ -89,4 +89,19 @@ export function Chevron({ open }: { open: boolean }) {
   );
 }
 
+/** The sign that something can be given here. Open, it is the cross that takes it back: the same two strokes, turned. */
+export function Plus({ open }: { open: boolean }) {
+  const { C } = useTheme();
+  const turn = useSharedValue(open ? 1 : 0);
+  useEffect(() => {
+    turn.set(withSpring(open ? 1 : 0, Spring.smooth));
+  }, [open, turn]);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get() * 135}deg` }] }));
+  return (
+    <Animated.View style={style}>
+      <Feather name="plus" size={IconSize.large} color={C.textMuted} />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({ window: { overflow: 'hidden' } });
