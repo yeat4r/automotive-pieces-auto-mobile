@@ -65,20 +65,20 @@ export function OrderSummary({
   return (
     <Animated.View style={[styles.figures, !bare && styles.card, dim]} accessibilityState={{ busy: stale }}>
       <View style={[styles.row, row]}>
-        <Text variant="body">{t('cart.subtotal')}</Text>
+        <Text variant="body" style={styles.words}>{t('cart.subtotal')}</Text>
         <Text variant="body">{formatDT(subtotal)}</Text>
       </View>
       {/* A code that has just been accepted makes room for itself, and gives it back when it is taken out. */}
       <Fold open={discount > 0} gap={Spacing.two}>
         <View style={[styles.row, row]}>
-          <Text variant="body" tone={C.success}>
+          <Text variant="body" tone={C.success} style={styles.words}>
             {t('cart.promo.applied', { code: promoCode ?? '' })}
           </Text>
           <Text variant="body" tone={C.success}>{`−${formatDT(discount)}`}</Text>
         </View>
       </Fold>
       <View style={[styles.row, row]}>
-        <Swap of={travels}>
+        <Swap of={travels} style={styles.words}>
           <Text variant="body">{travels}</Text>
         </Swap>
         <Swap of={waived ? 'waived' : deliveryFee}>
@@ -100,12 +100,12 @@ export function OrderSummary({
       </View>
       {stampDuty > 0 ? (
         <View style={[styles.row, row]}>
-          <Text variant="body">{t('cart.stamp')}</Text>
+          <Text variant="body" style={styles.words}>{t('cart.stamp')}</Text>
           <Text variant="body">{formatDT(stampDuty)}</Text>
         </View>
       ) : null}
       <View style={[styles.row, styles.totalRow, row]}>
-        <Text variant="rowTitle">{t('cart.total')}</Text>
+        <Text variant="rowTitle" style={styles.words}>{t('cart.total')}</Text>
         <Figure text={formatDT(total)} align="right" style={{ fontFamily: familyFor('headingStrong', rtl), fontSize: 20, lineHeight: 26, color: C.text }} />
       </View>
     </Animated.View>
@@ -120,6 +120,8 @@ const useStyles = themed(({ C, Elevation }) => ({
     alignItems: 'baseline',
     gap: Spacing.three,
   },
+  /** What a line is about takes a second one before it pushes the price out, on a phone with larger text. */
+  words: { flexShrink: 1 },
   waived: { alignItems: 'center', gap: Spacing.two },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: Brand.red600 },
   badgeText: { fontSize: 12, lineHeight: 16, letterSpacing: 0.4, color: Brand.white },

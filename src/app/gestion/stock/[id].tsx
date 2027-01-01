@@ -183,7 +183,7 @@ function Editor({ product, onChange }: { product: ProductDetail; onChange: (p: P
 
         <Card>
           <View style={[row, styles.between]}>
-            <Text variant="label" tone={C.textMuted}>
+            <Text variant="label" tone={C.textMuted} style={styles.shrink}>
               {t('staff.p.photos')}
             </Text>
             <Text variant="hint">{product.images.length}/8</Text>
@@ -228,7 +228,7 @@ function Editor({ product, onChange }: { product: ProductDetail; onChange: (p: P
 
         <Card>
           <View style={[row, styles.between]}>
-            <Text variant="label" tone={C.textMuted}>
+            <Text variant="label" tone={C.textMuted} style={styles.shrink}>
               {t('staff.p.stock')}
             </Text>
             <Tag
@@ -369,6 +369,7 @@ const useStyles = themed(({ C }) => ({
   photoWays: { flexWrap: 'wrap', gap: Spacing.two },
   photoWay: { flexGrow: 1, flexBasis: 240 },
   flex: { flex: 1, minWidth: 0 },
+  shrink: { flexShrink: 1 },
   between: { justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   gap: { gap: Spacing.two },
   photos: { gap: Spacing.two },

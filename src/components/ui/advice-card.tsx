@@ -67,5 +67,5 @@ const useStyles = themed(({ C, Elevation }) => ({
   body: { flex: 1, minWidth: 0, gap: Spacing.one },
   title: { fontSize: 17, lineHeight: 22, color: C.text },
   link: { alignItems: 'center', gap: 6, marginTop: Spacing.one, minHeight: 28 },
-  linkText: { fontSize: 15, lineHeight: 20, color: C.text, textDecorationLine: 'underline' },
+  linkText: { flexShrink: 1, fontSize: 15, lineHeight: 20, color: C.text, textDecorationLine: 'underline' },
 }));

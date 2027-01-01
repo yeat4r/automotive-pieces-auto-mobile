@@ -408,8 +408,8 @@ const useStyles = themed(({ C, Elevation }) => ({
     paddingTop: Spacing.four,
     minHeight: 420,
   },
-  sectionHead: { alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontSize: 20, lineHeight: 26, color: C.text },
+  sectionHead: { alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
+  sectionTitle: { flexShrink: 1, fontSize: 20, lineHeight: 26, color: C.text },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
   // The first disc stands under the title's first letter: 6 is the room a disc has inside its cell.
   rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 6, paddingTop: Spacing.two, paddingBottom: Spacing.one },

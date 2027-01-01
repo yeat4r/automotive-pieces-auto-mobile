@@ -98,9 +98,16 @@ the sweep reads too.
 
 Opens every shopper screen as it is, then at 135 % and 180 %, and says only
 what the larger text did: a text cut that was whole, one out of the box that
-clips it, one over another. The app reads the browser's own text size as a
-phone's (`src/lib/text-size`). `SCALES=`, `LOCALES=`, `WIDTH=`, `ONLY=`, and
-`SHOTS=folder` for the pictures.
+clips it, one over another, a row that holds more than it has room for. The
+app reads the browser's own text size as a phone's (`src/lib/text-size`).
+`SCALES=`, `LOCALES=`, `WIDTH=`, `ONLY=`, and `SHOTS=folder` for the pictures.
+
+**A row is laid out as on a phone.** In a browser the words of a row give way
+to what stands beside them; on a phone they keep their width and push the rest
+out, unless they are told to shrink (`flexShrink: 1`). So a price could be off
+the screen of every phone with larger text and whole in the browser. `open()`
+now gives every page the phone's rule, and `pushedOut()` (`lib/inspect.mjs`)
+names the rows whose end is past their edge.
 
 ## The staff screens (`e2e/staff.mjs`)
 
@@ -136,7 +143,8 @@ emptying the basket. It never places an order.
 `npm run e2e:sweep` loads all 28 shopper screens at 320, 360, 375, 390, 393,
 414 and 430, in French and in Arabic, with a car in the garage and a part
 in the basket, and fails on sideways scroll, clipped text, anything past the
-edge, a control under 44pt, or a console error. `WIDTHS=` and `LOCALES=`
+edge, a row that holds more than it has room for, a control under 44pt, or a
+console error. `WIDTHS=` and `LOCALES=`
 narrow it.
 
 

@@ -52,6 +52,13 @@ export async function open({ width = 390, height = 844, locale = 'fr-FR', firstL
       } catch {}
     }, token);
   }
+  // In a browser the words of a row give way to what stands beside them. On a phone they keep their width, up to the row's own, unless they are
+  // told to shrink (`flexShrink: 1`), and push the rest out. Laid out here as on a phone, or a suite sees a row whole that is not.
+  await context.addInitScript(() => {
+    const tell = () => { const rule = document.createElement('style'); rule.textContent = ':where(div[dir],span[dir]){flex-shrink:0;max-width:100%}'; document.head.append(rule); };
+    if (document.head) tell();
+    else new MutationObserver((_, me) => { if (document.head) { me.disconnect(); tell(); } }).observe(document, { childList: true, subtree: true });
+  });
   // The map's streets are drawn here: a suite asks nothing of OpenStreetMap's own servers, and does not fail where they cannot be reached.
   await context.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#f2efe9"/><path d="M0 96H256M160 0V256" stroke="#fff" stroke-width="14"/></svg>' }));
   const page = await context.newPage();

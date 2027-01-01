@@ -144,7 +144,7 @@ export default function VehicleScreen() {
               {isMain ? (
                 <View style={[row, styles.mainPill]}>
                   <Feather name="check-circle" size={12} color={C.success} />
-                  <Text variant="hint" tone={C.success}>
+                  <Text variant="hint" tone={C.success} style={styles.shrink}>
                     {t('car.isMain')}
                   </Text>
                 </View>
@@ -276,6 +276,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three },
   flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
   hero: { alignItems: 'center', gap: Spacing.three, padding: Spacing.four, borderRadius: Radius.sheet, overflow: 'hidden', backgroundColor: C.card },
   watermark: { position: 'absolute', top: -16, opacity: 0.07 },
   name: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3, color: C.text },

@@ -1295,31 +1295,27 @@ square would be a white blob.
 
 **The launch screen** (`components/preloader.tsx`) is the shop's name and
 nothing else — AUTOMOTIVE and PIÈCES AUTO in white on the shop's navy
-(`Brand.navy950`, `#081633`), no tile, no frame (the owner's call, September
-28: the glass square was the icon, not the brand). Its only motion is the
-logo's own red swoosh drawing itself in under the name, left to right, as a
-pen would. It is in two halves:
+(`Brand.navy950`, `#081633`), on black by night, no tile, no frame (the
+owner's call, September 28: the glass square was the icon, not the brand).
+It is in two halves:
 
 1. The native splash (`expo-splash-screen` in `app.json`: `splash-icon.png`,
-   360 wide, on `#081633`) shows the name without the swoosh from the moment
-   the phone starts the app, before any JavaScript.
+   360 wide) shows the name without the red stroke from the moment the phone
+   starts the app, before any JavaScript.
 2. The preloader draws the same picture, at the same size and place, on the
-   same colour, and hides the native splash on its first frame — so the
-   hand-over cannot be seen — then reveals `splash-swoosh.png` over it
-   through a window that opens from the left.
+   same colour, and hides the native splash on its first frame, so the
+   hand-over cannot be seen. What it does from there is §49.
 
 Both pictures are cut by `make-icons.mjs` from the logo file (everything to
-the right of the hexagon; the red pixels are the swoosh, the rest the
+the right of the hexagon; the red pixels are the stroke, the rest the
 lettering) onto the same transparent square, the wordmark at 60% of its
 width so Android 12's circular splash mask never reaches its ends. The
-logo is never mirrored, so the swoosh draws left to right in Arabic too.
+logo is never mirrored, so the stroke draws left to right in Arabic too.
 
-It leaves when the fonts are in and the home's first data has been asked for
-(families, shop settings, promotions — they land in the API cache, so the
-home opens filled, not on skeletons), and never before 1 s (a flash of the
-logo reads as a glitch) or after 2.6 s whatever the network does (a launch
-screen that waits on a slow connection is a hang with a logo on it). With
-reduced motion on the swoosh is simply there; the screen fades.
+It leaves when the home's first data has been asked for (families, shop
+settings, promotions — they land in the API cache, so the home opens filled,
+not on skeletons), and at the latest after 2.6 s whatever the network does (a
+launch screen that waits on a slow connection is a hang with a logo on it).
 The clock is light while it is up.
 
 `LaunchBackground` in `constants/theme.ts` is the launch navy and is written
@@ -1334,9 +1330,9 @@ What to know when checking it:
 - On the web, a browser driven by a test (`navigator.webdriver`) skips the
   launch screen so the suites can get on with the app. `e2e/launch.mjs`
   turns the flag off and checks it: up on the first frames, on the right
-  colour, the name where the native splash leaves it, the swoosh drawing in,
-  gone between its minimum and its cap, the home underneath, and the
-  reduced-motion version.
+  colour, the name where the native splash leaves it, the stroke drawing in,
+  the name landing on the page's own logo, gone before its cap, the home
+  underneath, and the reduced-motion version.
 
 **The home shows no products** (September 28, the owner's call). The rows
 "Pour votre <car>", "Commander à nouveau" and "Packs entretien" are gone
@@ -1551,11 +1547,11 @@ the .ts. `EmptyState scene` stands such a full scene on the page without the
 round halo.
 
 Signing in, up or out is a moment over the whole app
-(`components/auth-moment.tsx`): the navy washes in, a disc springs up with a
-ring opening behind it — gold with a tick and "Bienvenue, Prénom", or white
-with the door and "À bientôt" — and the navy lifts onto the screen the app
-has moved to underneath, in about a second and a half. It never takes a
-tap. The account store's `moment` drives it; `restore` never sets it, so
+(`components/auth-moment.tsx`): the page's own ground washes in, a disc
+springs up with a ring opening behind it — gold with a tick and "Bienvenue,
+Prénom", or dark with the door and "À bientôt" — and the ground lifts onto the
+screen the app has moved to underneath, in about a second and a half. It never
+takes a tap. The account store's `moment` drives it; `restore` never sets it, so
 opening the app signed in is not a sign-in. It replaces the welcome and
 signed-out toasts.
 
@@ -2937,3 +2933,138 @@ five stars and nothing to fill in until one is given.
   and it always answers.** React Native does not call back for a view that has
   gone, and what waits for the answer is the search page opening and an order
   the shop has already taken.
+
+## 49. Keys, waits and small successes (January 1, 2027)
+
+"Improve the animations like Duolingo and Spotify, the preloader, make it
+smoother, and the UI and UX elements." From Duolingo: a button is a thing one
+pushes, a bar is a thing one fills, and something that went well is said there
+and then. From Spotify: nothing flashes, nothing jumps, and what is on its way
+has the shape of what will be there. Behaviour only, looked up in Open UI by
+number as in §48; no drawing, colour or word of theirs is here.
+
+The rule of §48 stands: a movement says something true. A tick is the shop's
+answer, a full bar is the amount reached.
+
+### The launch screen (Spotify for Podcasters 1657347007)
+
+It moved while the phone was still building the home under it, and that is
+what made it jerk. Now **nothing moves until the phone is drawing on time
+again** (`lib/calm` `whenCalm`): the app is laid out under a picture that
+stands still. Then a headlamp goes by under the name and leaves the logo's red
+stroke behind it; while the shop has not answered, it goes by again. And then
+the screen does not fade: the name goes up and **becomes the logo at the top of
+the page** (`components/head-logo`, `lib/logo` `nameOver`), the dark opens onto
+the road, and the page comes up piece by piece.
+
+- All of that is one clock (`store/launch` `launchClock`, 0 to 1 over
+  `COMING`), read on the drawing thread by both sides. Nothing waits for
+  anything and nothing is there twice.
+- Only the place, the size and the strength of things change. Nothing is laid
+  out again while it moves.
+- A page with no logo at its top (a notification, a link) has nothing for the
+  name to become: the dark goes up like a shutter.
+- `lib/curves` `sprung` is a spring written as a sum, for what is read from a
+  clock; `lib/motion` has the ones for what a finger starts. The file has no
+  import, so the unit tests can read it.
+
+### A button is a key (Duolingo 1737040752)
+
+`ui/key` stands on its own darker side. The finger pushes it down in 70 ms
+(`KEY_DOWN`: shorter than the shortest tap, so every one is seen), the phone
+answers with its softest tap, and it comes back up past its place by a hair.
+Gold, grey, red, green; the "+" of a part too. The home's gold arrow stays
+flat: it is the owner's picture.
+
+- One that cannot be pressed yet is down and grey. It comes up in its colour
+  when the page has what it needs.
+- One that waits for the shop **stays down** until the answer, and its words
+  glide aside for three dots (`ui/dots`, the same everywhere). `loading` is
+  the customer's own press, and is shown at once; `working` is the page's own
+  business (a basket priced again), and only once it has lasted 280 ms.
+
+### Bars, ticks and choices (Duolingo 1957144768, 1016003574; Spotify 1868520227)
+
+- `ui/fill-bar` is the one bar: it starts from where it was, and lights up as
+  it fills (`ui/spark` at the end of it). The basket's, the free delivery's,
+  the steps of the picker and of the welcome (`ui/step-dots`).
+- `ui/mark` is the one mark of a choice, and `ui/pill` the one chip. The tick
+  is written, as a pen writes one (`ui/drawn-tick`). A choice with a drawing
+  of its own, like the three hours of Apparence, takes the same two movements
+  from `useMarked`.
+- **A choice is seen before the sheet it was made in goes**
+  (`hooks/use-seen`, 210 ms). The language, the sort, the car.
+- Chips never change place under a finger: the one that is chosen swells where
+  it is, and the rail keeps its order and its scroll (§29).
+
+### What is on its way has the shape of what will be there
+
+- `ui/awaited` holds the ghost and the page in one place: the page comes up
+  over the ghost, which goes only then (`Move.melts`). `ui/skeleton` has one
+  light going over the whole of it, and not one blink per block.
+- **An answer that was here already is announced by nothing**
+  (`hooks/use-waited`, `AT_ONCE`): a list that had no wait has no entrance.
+- **An order opens on what the shop has just said of it** (`hooks/use-order`),
+  and is asked again in silence. What is kept is given back only to the key
+  that read it, and goes with the account.
+- A figure that is being worked out again dims, and only if that lasts
+  (`hooks/use-dim`). A basket counted up quickly does not blink at each tap.
+- The message at the foot is a pill that opens and closes (Duolingo
+  1564132383, Spotify 1472871852). One more on a list, one less, another
+  order: what is left glides to its place.
+
+### One thing in the place of another
+
+This is where a page breaks most often, and it has its own words in
+`lib/motion` and one piece:
+
+- `ui/swap`: words that have become others. They wait for those to have all
+  but gone (`Move.follows` after `Move.goes`), or the two are read one through
+  the other. `glides` when the new ones may take one line more.
+- `Move.rises`: a part of the page that an answer has just called for, like
+  the photos a return asks for once its reason is chosen.
+- `stepIn` and `stepOut`: one step after another, from the side that reading
+  goes to. A step that can be left both ways only goes out: a view that leaves
+  is what it was when it was last drawn, before it knew which way.
+- `ui/layer`: a colour over a card, a line round it. It is there all along,
+  seen or not. Put in and taken out, it would leave in the shape the card had
+  then, and stick out of a card that is already closing.
+- `components/arrive` `useMoment`: the launch's clock, for what has just
+  happened on a page (a question sent, a return, a car found by its VIN). The
+  drawing, then what it says, then the way on. `ui/empty-state` takes it as
+  `by`.
+- **What comes in over what goes out has no ground of its own.** The new view
+  lies above the old one while that one leaves, and a ground would hide it at
+  once.
+- `entering` and `exiting` go on the one view that has the `key`, whose parent
+  stays. On the children, a browser plays them again in the copy it keeps of
+  what leaves, and there is an empty frame between the two.
+- A `BottomSheet` keeps what it showed on its way down: the page has moved on
+  by then, and has nothing left to ask.
+
+### Small successes (Duolingo 1576687178, 1331010684, 1133334259)
+
+`ui/tick` is the one tick for what went well: its disc sets down, then it is
+written on it. A promo code opens under its line, turns green with what it
+takes off, and shakes its head at a code the shop does not know
+(`hooks/use-shake`). Stars given are thanked one by one. The bell rings once
+when it is turned on (`ui/bell`). The maintenance dial rolls to its figure. An
+order is greeted the first time it is seen delivered, and only then
+(`hooks/use-greeting`, `store/live-orders` `greeted`).
+
+### Words give way in a row
+
+On a phone, words in a row keep their width and push out what stands at the
+end of it, unless they are told to shrink. A browser shrinks them by itself,
+so the suites saw a delivery price whole that larger text had put off the
+screen. A label beside a figure, a button or an arrow takes `flexShrink: 1`,
+and so does the `Swap` that holds it. The suites now lay a row out as a phone
+does (`e2e/lib/drive.mjs`), and name the ones that hold too much.
+
+### Names in Arabic
+
+"1.4 TSI" was laid out "TSI 1.4" on an iPhone: a name that opens on a figure
+takes the page's direction. `ui/text` now reads any text that has Latin letters
+and no Arabic its own way (`lib/format` `reading`), and a car's name inside an
+Arabic sentence is wrapped (`ltr`). The engines a VIN answers with have their
+fuel in the customer's language, as the picker's do.

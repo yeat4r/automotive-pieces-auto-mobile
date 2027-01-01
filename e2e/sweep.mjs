@@ -1,12 +1,12 @@
 import { APP_URL, addBmw, open } from './lib/drive.mjs';
-import { inspect } from './lib/inspect.mjs';
+import { inspect, pushedOut } from './lib/inspect.mjs';
 import { shopperRoutes } from './lib/routes.mjs';
 
 /**
  * Every shopper screen, at every phone width the brief names, in French and
  * in Arabic, with a car in the garage and a part in the basket: no sideways
- * scroll, no clipped text, nothing past the edge, no control under 44pt, no
- * console error. The layout checks (checks.mjs) go deep on a few screens;
+ * scroll, no clipped text, nothing past the edge, no row that holds more than
+ * it has room for, no control under 44pt, no console error. The layout checks (checks.mjs) go deep on a few screens;
  * this goes wide on all of them.
  */
 const WIDTHS = (process.env.WIDTHS ?? '320,360,375,390,393,414,430').split(',').map(Number);
@@ -36,12 +36,13 @@ for (const locale of LOCALES) {
         await page.goto(`${APP_URL}${route}`, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
         await page.waitForTimeout(2200);
         const r = await inspect(page, width);
+        const pushed = (await pushedOut(page)).map((x) => `${x.text} +${x.by}`);
         const newErrors = errors.slice(before);
-        const bad = r.hScroll || r.offscreen.length || r.clipped.length || r.small.length || newErrors.length;
+        const bad = r.hScroll || r.offscreen.length || r.clipped.length || pushed.length || r.small.length || newErrors.length;
         if (bad) {
           failures++;
           results.push({ locale, width, route, ...r, errors: newErrors.slice(0, 2) });
-          console.log(`FAIL  ${locale} ${width} ${route} ${JSON.stringify({ h: r.hScroll, off: r.offscreen.slice(0, 3), clip: r.clipped.slice(0, 3), small: r.small.slice(0, 3), err: newErrors.slice(0, 1) })}`);
+          console.log(`FAIL  ${locale} ${width} ${route} ${JSON.stringify({ h: r.hScroll, off: r.offscreen.slice(0, 3), clip: r.clipped.slice(0, 3), rows: pushed.slice(0, 3), small: r.small.slice(0, 3), err: newErrors.slice(0, 1) })}`);
         } else {
           console.log(`ok    ${locale} ${width} ${route}`);
         }

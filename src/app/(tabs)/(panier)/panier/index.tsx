@@ -79,8 +79,9 @@ export default function CartScreen() {
   const tabBarSpace = useTabBarSpace();
   const { t, rtl } = useI18n();
   const router = useRouter();
-  // The figure over the button, once a larger text setting leaves no room beside it.
-  const stacked = useTextScale() > 1.2;
+  const { width } = useWindowDimensions();
+  // The figure over the button, where a larger text setting or a narrow phone leaves no room beside it.
+  const stacked = useTextScale() > 1.2 || width < 350;
   const items = useCart((s) => s.items);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);

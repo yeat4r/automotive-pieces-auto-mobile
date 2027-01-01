@@ -191,5 +191,5 @@ const useStyles = themed(({ C, Elevation }) => ({
     borderRadius: Radius.pill,
     backgroundColor: C.successSurface,
   },
-  pillText: { fontSize: 12, lineHeight: 16, color: C.success },
+  pillText: { flexShrink: 1, fontSize: 12, lineHeight: 16, color: C.success },
 }));

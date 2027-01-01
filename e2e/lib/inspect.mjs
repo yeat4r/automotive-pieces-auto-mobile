@@ -54,3 +54,40 @@ export async function inspect(page, width) {
   }, width);
 }
 
+
+/**
+ * Rows that hold more than they have room for: what stands at their end is
+ * pushed past it, out of its card or off the screen, and nothing says so.
+ * Each with its words and by how much. `open` lays rows out as a phone does,
+ * so what a browser would have squeezed is seen here.
+ */
+export async function pushedOut(page) {
+  return page.evaluate(() => {
+    const found = [];
+    const seen = new Set();
+    for (const el of document.querySelectorAll('div')) {
+      const cs = getComputedStyle(el);
+      if (cs.display !== 'flex' || !cs.flexDirection.startsWith('row') || cs.flexWrap !== 'nowrap' || /auto|scroll/.test(cs.overflowX) || el.closest('[inert]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 4) continue;
+      let slides = false;
+      for (let n = el.parentElement; n && n !== document.body && !slides; n = n.parentElement) slides = /auto|scroll/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth + 4;
+      if (slides) continue;
+      let left = Infinity;
+      let right = -Infinity;
+      for (const child of el.children) {
+        const s = getComputedStyle(child);
+        const b = child.getBoundingClientRect();
+        if (s.position === 'absolute' || s.position === 'fixed' || !b.width) continue;
+        // With its margins: one pulled over the edge on purpose, a back arrow or a tick, is not pushed there.
+        left = Math.min(left, b.left - (parseFloat(s.marginLeft) || 0));
+        right = Math.max(right, b.right + (parseFloat(s.marginRight) || 0));
+      }
+      const by = Math.max(right - (r.right - parseFloat(cs.paddingRight)), r.left + parseFloat(cs.paddingLeft) - left);
+      // Without the icons, which are letters of a font of their own.
+      const text = (el.textContent || '').replace(/[\ue000-\uf8ff]/g, '').trim().slice(0, 40);
+      if (by > 1.5 && !seen.has(text)) { seen.add(text); found.push({ text, by: Math.round(by) }); }
+    }
+    return found;
+  });
+}

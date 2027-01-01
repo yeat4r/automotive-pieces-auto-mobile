@@ -267,8 +267,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   chipBar: { flexGrow: 0, flexShrink: 0, marginHorizontal: -Spacing.three },
   chips: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingBottom: Spacing.two },
   // As tall with the way to take the filters off as without it.
-  sectionHead: { alignItems: 'center', justifyContent: 'space-between', minHeight: Tap.min },
-  section: { fontSize: 19, lineHeight: 25, color: C.text },
+  sectionHead: { alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, minHeight: Tap.min },
+  section: { flexShrink: 1, fontSize: 19, lineHeight: 25, color: C.text },
   found: { alignItems: 'center' },
   off: { width: Tap.min, height: Tap.min, marginHorizontal: -6, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
   offPressed: { backgroundColor: C.surface },

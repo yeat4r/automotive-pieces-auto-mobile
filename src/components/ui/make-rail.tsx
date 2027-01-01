@@ -109,8 +109,8 @@ export function MakeRail() {
 const useStyles = themed(({ C }) => ({
   wrap: { paddingTop: Spacing.four },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
-  head: { alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 20, lineHeight: 26, color: C.text },
+  head: { alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
+  title: { flexShrink: 1, fontSize: 20, lineHeight: 26, color: C.text },
   seeAll: { alignItems: 'center', gap: 4, minHeight: Tap.min },
   rail: { gap: Spacing.two, paddingHorizontal: Spacing.three - 8, paddingTop: Spacing.two, paddingBottom: Spacing.two },
   ghosts: { gap: Spacing.two },

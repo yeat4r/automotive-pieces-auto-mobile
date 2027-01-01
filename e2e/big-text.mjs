@@ -1,8 +1,10 @@
 import { APP_URL, addBmw, open, testAccount } from './lib/drive.mjs';
+import { pushedOut } from './lib/inspect.mjs';
 
 /**
  * Every shopper screen with the phone's text made larger: nothing cut that
- * was whole before, nothing out of its box, no word over another. The app
+ * was whole before, nothing out of its box or pushed out of its row, no word
+ * over another. The app
  * reads the browser's own text size as a phone's (src/lib/text-size).
  *
  *   SCALES=1.35,1.8  LOCALES=fr,ar  WIDTH=390  ONLY=/panier,/  SHOTS=dir
@@ -92,13 +94,13 @@ await Promise.all(
         await page.evaluate((items) => localStorage.setItem('apa-cart', JSON.stringify({ state: { items }, version: 0 })), route === '/panier?vide' ? [] : cart);
         await page.goto(APP_URL + route, { waitUntil: 'networkidle' }).catch(() => undefined);
         await page.waitForTimeout(700);
-        const now = await read(page);
+        const now = { ...(await read(page)), pushed: (await pushedOut(page)).map((x) => x.text) };
         if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${locale}_${scale}_${route.replace(/[^a-z0-9]+/gi, '_')}.png` });
         if (scale === 1) { found[route] = now; continue; }
         // Only what the larger text did: a name the design shortens is shortened at any size.
-        const was = found[route] ?? { cut: [], out: [], over: [] };
-        const news = Object.fromEntries(['cut', 'out', 'over'].map((k) => [k, now[k].filter((x) => !was[k].includes(x))]));
-        const n = news.cut.length + news.out.length + news.over.length;
+        const was = found[route] ?? { cut: [], out: [], over: [], pushed: [] };
+        const news = Object.fromEntries(['cut', 'out', 'over', 'pushed'].map((k) => [k, now[k].filter((x) => !was[k].includes(x))]));
+        const n = Object.values(news).flat().length;
         if (n) bad++;
         console.log(`${n ? 'FAIL ' : 'ok   '} ${locale} ×${scale} ${route}${n ? ` ${JSON.stringify(news)}` : ''}`);
       }
