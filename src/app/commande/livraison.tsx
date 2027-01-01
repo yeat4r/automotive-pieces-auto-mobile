@@ -13,13 +13,18 @@ import { PinCard } from '@/components/pin-card';
 import { PinPicker } from '@/components/pin-picker';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Chevron, Fold } from '@/components/ui/fold';
 import { FormField } from '@/components/ui/form-field';
 import { Group } from '@/components/ui/group';
+import { GoButton, type GoButtonHandle } from '@/components/ui/go-button';
 import { OrderSummary } from '@/components/ui/order-summary';
+import { PartPile } from '@/components/ui/part-pile';
 import { PromoField } from '@/components/ui/promo-field';
 import { Failed, Loading } from '@/components/ui/states';
 import { StickyBar } from '@/components/ui/sticky-bar';
 import { Text } from '@/components/ui/text';
+import { TextLink } from '@/components/ui/text-link';
+import { WayCard } from '@/components/ui/way-card';
 import { Border, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { quoteOf, useCartQuote } from '@/hooks/use-cart-quote';
@@ -28,8 +33,8 @@ import { useShopSettings } from '@/hooks/use-shop-settings';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { AccountIcon } from '@/illustrations/account-icons';
-import { MapPin } from '@/illustrations/address-art';
-import { checkoutProblems, deliveryDelay, estimateFor, type CheckoutField } from '@/lib/checkout';
+import { AddressArt, MapPin } from '@/illustrations/address-art';
+import { checkoutProblems, deliveryDelay, estimateFor, phoneText, type CheckoutField } from '@/lib/checkout';
 import { estimateLine } from '@/lib/estimate-text';
 import { feel } from '@/lib/haptics';
 import { governorateFromRegion } from '@/lib/map-tiles';
@@ -38,10 +43,11 @@ import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT, ltr } from '@/lib/format';
 import { track } from '@/services/analytics';
 import { accountToken, useAccount } from '@/store/account';
-import { useCart } from '@/store/cart';
+import { useCart, type CartItem } from '@/store/cart';
 import { useCheckout } from '@/store/checkout';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { noteOrder } from '@/services/live-orders';
+import { COVER_MS, useOrderMoment } from '@/store/order-moment';
 import { useOrders } from '@/store/orders';
 
 /**
@@ -109,14 +115,19 @@ function Checkout({ settings }: { settings: ShopSettings }) {
   const details = useCheckout((s) => s.details);
   const update = useCheckout((s) => s.update);
   const settle = useCheckout((s) => s.settle);
-  const items = useCart((s) => s.items);
+  const basket = useCart((s) => s.items);
   const clearCart = useCart((s) => s.clear);
   const active = useGarage((s) => s.active);
   const remember = useOrders((s) => s.remember);
   const guest = useAccount((s) => s.status === 'guest');
   const method = settings.pickup ? details.deliveryMethod : 'DELIVERY';
   const { state, retry } = useCartQuote(method);
-  const quote = quoteOf(state);
+  // What was ordered stays on the page while the shop is asked, and until the
+  // ticket has taken its place: the basket is emptied in between.
+  const [held, setHeld] = useState<{ items: CartItem[]; quote: ReturnType<typeof quoteOf> } | null>(null);
+  const placing = held !== null;
+  const items = held?.items ?? basket;
+  const quote = held ? held.quote : quoteOf(state);
   const [sheet, setSheet] = useState<Sheet>(null);
   // Inside the address sheet: the form, or one of its two lists. One sheet
   // whose content changes — iOS cannot present a modal while another is
@@ -141,11 +152,12 @@ function Checkout({ settings }: { settings: ShopSettings }) {
   const [open, setOpen] = useState(false);
   const [whyCheck, setWhyCheck] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({});
-  const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<DictKey | null>(null);
   const attempt = useRef<{ body: string; key: string } | null>(null);
   // A ref, not the state: two taps inside one frame both see `placing` still false.
   const busy = useRef(false);
+  // Where the button is, once it has gone round on itself (ui/go-button).
+  const go = useRef<GoButtonHandle>(null);
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const start = { textAlign: rtl ? ('right' as const) : ('left' as const) };
 
@@ -172,7 +184,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
     if (busy.current) return;
     busy.current = true;
     setError(null);
-    setPlacing(true);
+    setHeld({ items, quote });
     try {
       const input: OrderInput = {
         customerName: details.customerName.trim(),
@@ -219,6 +231,11 @@ function Checkout({ settings }: { settings: ShopSettings }) {
         payment: 'COD',
         vehicle: Boolean(active),
       });
+      // The tick leaves from the button and covers the page; the page changes under it.
+      const from = await go.current?.where();
+      const covered = from ? new Promise((done) => setTimeout(done, COVER_MS)) : null;
+      if (from) useOrderMoment.getState().start(from);
+      feel.done();
       clearCart();
       settle();
       // A new address goes into the account, as asked — after the order,
@@ -238,10 +255,10 @@ function Checkout({ settings }: { settings: ShopSettings }) {
           .then(({ address }) => update({ savedAddressId: address.id }))
           .catch(() => undefined);
       }
+      await covered;
       // The stack ends up [tabs, confirmation]: "back" lands in the app.
       // Reached straight from sign-in, checkout can be alone in the stack.
       if (router.canDismiss()) router.dismissAll();
-      feel.done();
       router.push({ pathname: '/commande/confirmation/[ref]', params: { ref: result.ref } });
     } catch (err) {
       track('purchase_failed', { reason: err instanceof ApiError ? err.failure.kind : 'offline' });
@@ -249,7 +266,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
       setError(messageFor(failure));
       // The code stopped applying between the quote and the order: price again.
       if (failure.kind === 'invalid' && failure.field === 'promoCode') retry();
-      setPlacing(false);
+      setHeld(null);
       busy.current = false;
     }
   };
@@ -304,8 +321,10 @@ function Checkout({ settings }: { settings: ShopSettings }) {
   // Home delivery's own price, whichever option is picked: the quote's fee
   // when it was priced for delivery; priced for pickup (0), the shop's fee
   // unless the basket is over its free threshold. The order is priced again.
+  // Until the shop has priced this one: the last figures were for the other, and its fee was nothing.
+  const priced = held !== null || state.status === 'loaded';
   const fee =
-    method === 'DELIVERY' && quote
+    method === 'DELIVERY' && quote && priced
       ? quote.deliveryFee
       : quote && quote.subtotal - quote.discount >= quote.freeShippingThreshold
         ? 0
@@ -315,123 +334,129 @@ function Checkout({ settings }: { settings: ShopSettings }) {
     <View style={styles.root}>
       <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
-          {/* What is being bought, folded to one line. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            onPress={() => setOpen((v) => !v)}
-            style={[styles.orderHead, row]}
-          >
-            <View style={styles.flex}>
-              <Text style={[styles.h1, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.yourOrder')}</Text>
-              <Text variant="hint" style={start}>
-                {active ? `${t('cart.itemCount', { n: count })} · ${t('checkout.forVehicle', { vehicle: ltr(vehicleLabel(active) ?? '') })}` : t('cart.itemCount', { n: count })}
-              </Text>
-            </View>
-            <Feather name={open ? 'chevron-up' : 'chevron-down'} size={24} color={C.textMuted} />
-          </Pressable>
-          {open ? (
-            <Group inset={Spacing.three} style={styles.lines}>
-              {items.map((i) => {
-                const line = quote?.lines.find((l) => l.productId === i.productId);
-                const fit = active && line?.product ? fitState(line.product) : null;
-                return (
-                  <View key={i.productId} style={[styles.lineRow, row]}>
-                    <View style={styles.flex}>
-                      <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
-                        {`${i.qty} × ${line?.product?.name ?? i.name}`}
-                      </Text>
-                      {fit ? (
-                        <View style={[row, styles.fitLine]}>
-                          <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
-                          <Text variant="hint" tone={C[FIT_LOOK[fit].tone]}>
-                            {t(FIT_LOOK[fit].short)}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text variant="body">{line ? formatDT(line.lineTotal) : '—'}</Text>
-                  </View>
-                );
-              })}
-            </Group>
-          ) : null}
-
-          {/* Parts not confirmed for the car: one short line in bold; the
-              why, the promise and the way to ask behind the (i). */}
-          {toCheck > 0 ? (
-            <View style={styles.toCheck}>
+          {/* What is being bought: the parts themselves, their number and the
+              car, and the lines when it is opened. A part not confirmed for
+              the car is said under them, in one short line; the why, the
+              promise and the way to ask behind the (i). */}
+          <Group inset={0} style={styles.order}>
+            <View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ expanded: whyCheck }}
-                accessibilityHint={t('product.fitWhy')}
-                onPress={() => setWhyCheck((v) => !v)}
-                testID="checkout-to-check"
-                style={({ pressed }) => [styles.toCheckHead, row, pressed && { opacity: 0.7 }]}
+                accessibilityState={{ expanded: open }}
+                aria-expanded={open}
+                onPress={() => setOpen((v) => !v)}
+                testID="checkout-order"
+                style={({ pressed }) => [styles.orderHead, row, pressed && styles.pressed]}
               >
-                <Feather name="help-circle" size={IconSize.medium} color={C.cautionText} />
-                <Text style={[styles.flex, styles.toCheckTitle, start, { fontFamily: familyFor('bodySemi', rtl) }]}>
-                  {t('checkout.toCheckTitle', { n: toCheck })}
-                </Text>
-                <Feather name={whyCheck ? 'x' : 'info'} size={IconSize.medium} color={C.text} />
-              </Pressable>
-              {whyCheck ? (
-                <View style={styles.toCheckBody}>
-                  <Text variant="hint" tone={C.text} style={start}>
-                    {t('checkout.toCheckWhy', { n: toCheck })}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={() => router.push('/demande')}
-                    style={[styles.toCheckLink, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}
-                  >
-                    <Text variant="hint" tone={C.text} style={styles.underline}>
-                      {t('expert.askShop')}
+                <PartPile parts={items.map((i) => ({ key: i.productId, familySlug: i.familySlug, imageUrl: i.imageUrl }))} />
+                <View style={styles.flex}>
+                  <Text style={[styles.orderTitle, start, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('cart.itemCount', { n: count })}</Text>
+                  {active ? (
+                    <Text variant="hint" style={start} numberOfLines={1}>
+                      {t('checkout.forVehicle', { vehicle: ltr(vehicleLabel(active) ?? '') })}
                     </Text>
-                  </Pressable>
+                  ) : null}
                 </View>
-              ) : null}
+                <Chevron open={open} />
+              </Pressable>
+              <Fold open={open}>
+                <View style={styles.lines}>
+                  {items.map((i) => {
+                    const line = quote?.lines.find((l) => l.productId === i.productId);
+                    const fit = active && line?.product ? fitState(line.product) : null;
+                    return (
+                      <View key={i.productId} style={[styles.lineRow, row]}>
+                        <View style={styles.flex}>
+                          <Text variant="body" tone={C.text} numberOfLines={2} style={start}>
+                            {`${i.qty} × ${line?.product?.name ?? i.name}`}
+                          </Text>
+                          {fit ? (
+                            <View style={[row, styles.fitLine]}>
+                              <Feather name={FIT_LOOK[fit].icon} size={13} color={C[FIT_LOOK[fit].iconTone]} />
+                              <Text variant="hint" tone={C[FIT_LOOK[fit].tone]}>
+                                {t(FIT_LOOK[fit].short)}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text variant="body">{line ? formatDT(line.lineTotal) : '—'}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Fold>
             </View>
-          ) : null}
+            {toCheck > 0 ? (
+              <View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: whyCheck }}
+                  aria-expanded={whyCheck}
+                  accessibilityHint={t('product.fitWhy')}
+                  onPress={() => setWhyCheck((v) => !v)}
+                  testID="checkout-to-check"
+                  style={({ pressed }) => [styles.toCheckHead, row, pressed && styles.pressed]}
+                >
+                  <Feather name="help-circle" size={IconSize.medium} color={C.cautionText} />
+                  <Text style={[styles.flex, styles.toCheckTitle, start, { fontFamily: familyFor('bodyMedium', rtl) }]}>{t('checkout.toCheckTitle', { n: toCheck })}</Text>
+                  <Feather name={whyCheck ? 'x' : 'info'} size={IconSize.medium} color={C.textMuted} />
+                </Pressable>
+                <Fold open={whyCheck}>
+                  <View style={styles.toCheckBody}>
+                    <Text variant="hint" tone={C.text} style={start}>
+                      {t('checkout.toCheckWhy', { n: toCheck })}
+                    </Text>
+                    <TextLink label={t('expert.askShop')} onPress={() => router.push('/demande')} style={[styles.toCheckLink, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]} />
+                  </View>
+                </Fold>
+              </View>
+            ) : null}
+          </Group>
 
           {/* How it travels first — it decides whether there is an address to give:
               the shop's options, its delay, the basket's fee. */}
-          <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.method')}</Text>
-          <View style={styles.options}>
-            <Option
+          <Text style={[styles.h2, start, { fontFamily: familyFor('heading', rtl) }]}>{t('checkout.method')}</Text>
+          <View style={styles.options} accessibilityRole={settings.pickup ? 'radiogroup' : undefined}>
+            <WayCard
+              way="home"
               selected={method === 'DELIVERY'}
+              alone={!settings.pickup}
               title={t('checkout.home')}
-              sub={estimate ? t('eta.line', { when: estimateLine(estimate, locale) }) : delay}
+              detail={estimate ? t('eta.line', { when: estimateLine(estimate, locale) }) : delay}
               price={fee === 0 ? t('cart.free') : formatDT(fee)}
               free={fee === 0}
               onPress={() => update({ deliveryMethod: 'DELIVERY' })}
+              testID="way-home"
             />
             {settings.pickup ? (
-              <Option
+              <WayCard
+                way="shop"
                 selected={method === 'PICKUP'}
                 title={t('checkout.pickup')}
-                sub={settings.pickup.hours}
+                detail={settings.pickup.hours}
                 price={t('checkout.pickupFree')}
                 free
                 onPress={() => update({ deliveryMethod: 'PICKUP' })}
+                testID="way-shop"
               />
             ) : null}
           </View>
 
           {/* Where, and who. */}
-          <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t(method === 'PICKUP' ? 'checkout.pickupAt' : 'checkout.addressTitle')}</Text>
+          <Text style={[styles.h2, start, { fontFamily: familyFor('heading', rtl) }]}>{t(method === 'PICKUP' ? 'checkout.pickupAt' : 'checkout.addressTitle')}</Text>
           {/* Glovo's checkout: the door on the map, the address under it, who
-              opens it — one card. Collected in store, the shop is the place
-              and there is no address to give. */}
+              opens it — one card. Before there is either, it is asked once,
+              beside the artist's map. Collected in store, the shop is the
+              place and there is no address to give. */}
           <Group
-            head={method === 'DELIVERY' ? <PinCard bare pin={details.pin ?? null} onPress={() => openSheet('address', 'map')} testID="checkout-map" /> : null}
+            head={method === 'DELIVERY' && (addressSet || details.pin) ? <PinCard bare pin={details.pin ?? null} onPress={() => openSheet('address', 'map')} testID="checkout-map" /> : null}
           >
             {method === 'PICKUP' && settings.pickup ? (
               <Row icon="home" title={settings.pickup.address} sub={settings.pickup.hours} />
             ) : null}
             {method === 'DELIVERY' ? (
               <Row
-                lead={<MapPin size={26} shadow={false} />}
+                lead={addressSet || details.pin ? <MapPin size={26} shadow={false} /> : <AddressArt width={92} />}
                 title={addressSet ? details.address.trim() : details.pin ? t('addr.addStreet') : t('checkout.addAddress')}
                 sub={addressSet ? where : null}
                 strong={!addressSet}
@@ -443,7 +468,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
             <Row
               icon="user"
               title={contactSet ? details.customerName.trim() : t('checkout.addContact')}
-              sub={contactSet ? ltr(`+216 ${details.phone.trim()}`) : null}
+              sub={contactSet ? ltr(phoneText(details.phone)) : null}
               strong={!contactSet}
               error={contactError}
               testID="checkout-contact"
@@ -457,7 +482,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
           </Group>
 
           {/* How it is paid: one way, said plainly. */}
-          <Text style={[styles.h2, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.paymentTitle')}</Text>
+          <Text style={[styles.h2, start, { fontFamily: familyFor('heading', rtl) }]}>{t('checkout.paymentTitle')}</Text>
           <Group>
             <View style={[styles.row, row]} accessibilityRole="radio" accessibilityState={{ checked: true }}>
               {/* A banknote, not a dollar: this shop is paid in dinars. */}
@@ -476,7 +501,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
         {/* The shop's figures, on a receipt. */}
         <Receipt>
           <View style={styles.column}>
-            <Text style={[styles.h2, styles.receiptTitle, start, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('checkout.summary')}</Text>
+            <Text style={[styles.h2, styles.receiptTitle, start, { fontFamily: familyFor('heading', rtl) }]}>{t('checkout.summary')}</Text>
             {quote ? (
               <OrderSummary
                 bare
@@ -509,12 +534,7 @@ function Checkout({ settings }: { settings: ShopSettings }) {
             {t(error)}
           </Text>
         ) : null}
-        <Button
-          label={quote ? `${t('cart.go')} · ${formatDT(quote.total)}` : t('checkout.place')}
-          onPress={submit}
-          disabled={!canPlace}
-          loading={placing || state.status === 'loading'}
-        />
+        <GoButton ref={go} label={quote ? `${t('cart.go')} · ${formatDT(quote.total)}` : t('checkout.place')} onPress={submit} disabled={!canPlace} loading={!placing && state.status === 'loading'} waiting={placing} />
       </StickyBar>
 
       {/* Where: the form, and the governorate and delegation lists inside
@@ -892,46 +912,6 @@ function SavedRow({
   );
 }
 
-/** One delivery option, as a card that is either chosen or not. */
-function Option({
-  selected,
-  title,
-  sub,
-  price,
-  free,
-  onPress,
-}: {
-  selected: boolean;
-  title: string;
-  sub: string | null;
-  price: string;
-  free: boolean;
-  onPress: () => void;
-}) {
-  const styles = useStyles();
-  const { rtl } = useI18n();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      onPress={onPress}
-      style={({ pressed }) => [styles.option, { flexDirection: rtl ? 'row-reverse' : 'row' }, selected && styles.optionOn, pressed && !selected && styles.pressed]}
-    >
-      <View style={[styles.flex, { flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'baseline', gap: Spacing.two, flexWrap: 'wrap' }]}>
-        <Text style={[styles.optionTitle, { fontFamily: familyFor('bodySemi', rtl) }]}>{title}</Text>
-        {sub ? <Text variant="hint">{sub}</Text> : null}
-      </View>
-      {free ? (
-        <View style={styles.freeTag}>
-          <Text style={[styles.freeText, { fontFamily: familyFor('bodySemi', rtl) }]}>{price}</Text>
-        </View>
-      ) : (
-        <Text style={[styles.optionPrice, { fontFamily: familyFor('bodySemi', rtl) }]}>{price}</Text>
-      )}
-    </Pressable>
-  );
-}
-
 function Select({ label, value, placeholder, error, onPress }: { label: string; value: string; placeholder: string; error?: string; onPress: () => void }) {
   const { C } = useTheme();
   const styles = useStyles();
@@ -1043,7 +1023,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   flex: { flex: 1, minWidth: 0, gap: 2 },
   pressed: { backgroundColor: C.surface },
   underline: { textDecorationLine: 'underline' },
-  lead: { width: IconSize.large, alignItems: 'center' },
+  lead: { minWidth: IconSize.large, alignItems: 'center' },
   saved: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two, borderRadius: Radius.tile },
   savedIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
   saveBox: { gap: Spacing.two },
@@ -1053,44 +1033,20 @@ const useStyles = themed(({ C, Elevation }) => ({
   labels: { gap: Spacing.two, flexWrap: 'wrap' },
   labelChip: { minHeight: Tap.min - 8, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, backgroundColor: C.surface, justifyContent: 'center' },
   labelChipOn: { backgroundColor: C.ink },
-  toCheckHead: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.min + 4 },
+  toCheckHead: { alignItems: 'center', gap: 10, minHeight: Tap.min + 4, paddingHorizontal: Spacing.three },
   toCheckTitle: { fontSize: 15, lineHeight: 20, color: C.text },
-  toCheckBody: { paddingBottom: Spacing.two },
-  toCheckLink: { minHeight: Tap.min, justifyContent: 'center' },
-  orderHead: { alignItems: 'center', gap: Spacing.two, paddingTop: Spacing.four, paddingBottom: Spacing.two },
-  h1: { fontSize: 26, lineHeight: 32, letterSpacing: -0.3, color: C.text },
-  h2: { fontSize: 21, lineHeight: 27, color: C.text, paddingTop: Spacing.four, paddingBottom: Spacing.two },
-  lines: { marginBottom: Spacing.two },
-  lineRow: { gap: Spacing.three, alignItems: 'flex-start', paddingHorizontal: Spacing.three, paddingVertical: Spacing.two + 4 },
+  toCheckBody: { paddingHorizontal: Spacing.three, paddingBottom: Spacing.one },
+  toCheckLink: { paddingHorizontal: 0 },
+  order: { marginTop: Spacing.three },
+  orderHead: { alignItems: 'center', gap: Spacing.three - 2, minHeight: 74, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two + 2 },
+  orderTitle: { fontSize: 16, lineHeight: 22, color: C.text },
+  h2: { fontSize: 18, lineHeight: 24, color: C.text, paddingTop: Spacing.four, paddingBottom: 12 },
+  lines: { gap: 14, paddingHorizontal: Spacing.three, paddingTop: Spacing.one, paddingBottom: Spacing.three },
+  lineRow: { gap: Spacing.three, alignItems: 'flex-start' },
   fitLine: { alignItems: 'center', gap: Spacing.one, marginTop: 2 },
-  toCheck: {
-    paddingHorizontal: Spacing.three,
-    marginTop: Spacing.two,
-    borderRadius: Radius.card,
-    borderWidth: Border.thin,
-    backgroundColor: C.cautionSurface,
-    borderColor: C.cautionBorder,
-  },
   row: { alignItems: 'center', gap: Spacing.three, minHeight: Tap.primary + 12, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   rowTitle: { fontSize: 16, lineHeight: 22, color: C.text },
-  options: { gap: Spacing.two },
-  option: {
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: Tap.primary + 4,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Radius.tile,
-    borderWidth: Border.selected,
-    borderColor: C.card,
-    backgroundColor: C.card,
-    ...Elevation.resting,
-  },
-  optionOn: { borderColor: C.ink },
-  optionTitle: { fontSize: 16, lineHeight: 22, color: C.text },
-  optionPrice: { fontSize: 16, lineHeight: 22, color: C.text },
-  freeTag: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 6, backgroundColor: C.successSurface },
-  freeText: { fontSize: 14, lineHeight: 20, color: C.success },
+  options: { gap: Spacing.two + 2 },
   receipt: { marginTop: Spacing.four, flexGrow: 1 },
   teeth: { marginBottom: -1 },
   receiptBody: { flexGrow: 1, backgroundColor: C.card, paddingBottom: Spacing.five },

@@ -14,6 +14,7 @@ import { catalogueApi } from '@/api/catalogue';
 import { promotionsApi } from '@/api/promotions';
 import { shopApi } from '@/api/shop';
 import { AuthMoment } from '@/components/auth-moment';
+import { OrderMoment } from '@/components/order-moment';
 import { Clock, useClock } from '@/components/clock';
 import { useStackOptions } from '@/components/stack-options';
 import { NotificationRouter } from '@/components/notification-router';
@@ -143,6 +144,8 @@ function Shell({ launching }: { launching: boolean }) {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           {/* The staff screens bring their own stack and headers. */}
           <Stack.Screen name="gestion" options={{ headerShown: false }} />
+          {/* Comes in under the order's own moment (components/order-moment), which is its way in. */}
+          <Stack.Screen name="commande/confirmation/[ref]" options={{ headerShown: false, gestureEnabled: false, animation: 'none' }} />
         </Stack>
       </LocaleProvider>
       {/* Above every screen, so what they say survives the navigation that
@@ -155,6 +158,8 @@ function Shell({ launching }: { launching: boolean }) {
       <AddFlightHost />
       {/* Over everything, toasts included: signing in or out is the moment. */}
       <AuthMoment />
+      {/* The shop has an order: the tick, and the ticket under it. */}
+      <OrderMoment />
       {/* Orders that moved and answers that came, said while the app is open. */}
       <OrderWatch />
       {/* What the home-screen widgets show, kept in step with the app. */}

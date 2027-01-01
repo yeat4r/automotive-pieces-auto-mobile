@@ -22,6 +22,7 @@ import { useI18n } from '@/i18n/provider';
 import { estimateDays, estimateHours } from '@/lib/estimate-text';
 import { formatDate, formatDT, ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
+import { coveredFor } from '@/store/order-moment';
 import { useOrders } from '@/store/orders';
 
 /**
@@ -75,6 +76,8 @@ function Body({ order, refNumber }: { order: Order | null; refNumber?: string })
   const insets = useSafeAreaInsets();
   const settings = useShopSettings();
   const still = useReducedMotion();
+  // The order's tick is still over the page when it comes straight from the checkout.
+  const [after] = useState(coveredFor);
   const [printed, setPrinted] = useState(still);
   const out = useCallback(() => {
     feel.done();
@@ -106,6 +109,7 @@ function Body({ order, refNumber }: { order: Order | null; refNumber?: string })
         <View style={styles.column}>
           <Ticket
             code={ref}
+            after={after}
             onOut={out}
             stub={
               <>

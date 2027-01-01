@@ -23,7 +23,7 @@ const FEED = 1250;
  * so nothing under it moves. `onOut` is for what follows: the paper bits, a
  * tap in the hand. With reduced motion it is simply there.
  */
-export function Ticket({ stub, children, code, onOut }: { stub: ReactNode; children: ReactNode; /** What the barcode says, and is written under it. */ code: string; onOut?: () => void }) {
+export function Ticket({ stub, children, code, after = 0, onOut }: { stub: ReactNode; children: ReactNode; /** What the barcode says, and is written under it. */ code: string; /** Something is still over the page: the paper waits this long. */ after?: number; onOut?: () => void }) {
   const { C, dark } = useTheme();
   const styles = useStyles();
   const still = useReducedMotion();
@@ -43,13 +43,13 @@ export function Ticket({ stub, children, code, onOut }: { stub: ReactNode; child
     if (!measured || still) return;
     out.set(
       withDelay(
-        160,
+        160 + after,
         withTiming(1, timed(FEED, Ease.inOut), (finished) => {
           if (finished) runOnJS(done)();
         }),
       ),
     );
-    slot.set(withDelay(FEED + 120, withTiming(0, timed(360))));
+    slot.set(withDelay(FEED + 120 + after, withTiming(0, timed(360))));
     // Once, when the paper is measured: a ticket is printed one time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measured, still]);

@@ -13,7 +13,7 @@ import { Text } from './text';
  * Two or three ways of doing the same thing, side by side in one track, the
  * chosen one on a card that slides to it — the system's segmented control.
  */
-export function Segmented<K extends string>({ options, value, onChange, testID }: { options: { key: K; label: string }[]; value: K; onChange: (key: K) => void; /** Each option's is this and its key. */ testID?: string }) {
+export function Segmented<K extends string>({ options, value, onChange, answers = false, testID }: { options: { key: K; label: string }[]; value: K; onChange: (key: K) => void; /** They are answers to a question, not parts of a page. */ answers?: boolean; /** Each option's is this and its key. */ testID?: string }) {
   const styles = useStyles();
   const { rtl } = useI18n();
   const [width, setWidth] = useState(0);
@@ -26,7 +26,7 @@ export function Segmented<K extends string>({ options, value, onChange, testID }
   }, [place, x]);
   const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * slot }] }));
   return (
-    <View accessibilityRole="tablist" style={[styles.track, { flexDirection: rtl ? 'row-reverse' : 'row' }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+    <View accessibilityRole={answers ? 'radiogroup' : 'tablist'} style={[styles.track, { flexDirection: rtl ? 'row-reverse' : 'row' }]} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
       {width ? <Animated.View pointerEvents="none" style={[styles.thumb, { width: slot }, thumb]} /> : null}
       {options.map((o) => {
         const on = o.key === value;
@@ -34,9 +34,9 @@ export function Segmented<K extends string>({ options, value, onChange, testID }
           <Pressable
             key={o.key}
             testID={testID ? `${testID}-${o.key}` : undefined}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            aria-selected={on}
+            accessibilityRole={answers ? 'radio' : 'tab'}
+            accessibilityState={answers ? { checked: on } : { selected: on }}
+            {...(answers ? { 'aria-checked': on } : { 'aria-selected': on })}
             onPress={() => {
               if (on) return;
               feel.tick();

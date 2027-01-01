@@ -53,10 +53,11 @@ type AccountState = {
    * The SMS code, typed back. Signed in when the number has an account;
    * otherwise the ticket that opens one (`signUpWithTicket`). `yes` is told
    * the moment the shop agrees, while the orders are still being fetched;
-   * the welcome waits for it.
+   * the welcome waits for it. `quiet`: no welcome, for a code that only
+   * confirms an order (the order's own moment follows).
    */
-  signInWithCode: (phone: string, code: string, yes?: () => Promise<void>) => Promise<{ ticket: string } | null>;
-  signUpWithTicket: (ticket: string, name: string, email: string) => Promise<void>;
+  signInWithCode: (phone: string, code: string, how?: { yes?: () => Promise<void>; quiet?: boolean }) => Promise<{ ticket: string } | null>;
+  signUpWithTicket: (ticket: string, name: string, email: string, how?: { quiet?: boolean }) => Promise<void>;
   signOut: () => Promise<void>;
   /** The password re-entered, or the code for an account without one; throws the shop's refusal. */
   deleteAccount: (proof: { password: string } | { code: string }) => Promise<void>;
@@ -180,24 +181,24 @@ export const useAccount = create<AccountState>()(
         set({ moment: { kind: 'in', name: firstName(account.name), at: Date.now() } });
       },
 
-      signInWithCode: async (phone, code, yes) => {
+      signInWithCode: async (phone, code, how) => {
         const result = await accountApi.verifyCode(phone, code);
         if ('ticket' in result) return { ticket: result.ticket };
-        const seen = yes?.();
+        const seen = how?.yes?.();
         await adopt(result.token, result.account, set);
         track('login', { method: 'phone' });
         await claimAndSync(result.token, get);
         await seen;
-        set({ moment: { kind: 'in', name: firstName(result.account.name), at: Date.now() } });
+        if (!how?.quiet) set({ moment: { kind: 'in', name: firstName(result.account.name), at: Date.now() } });
         return null;
       },
 
-      signUpWithTicket: async (ticket, name, email) => {
+      signUpWithTicket: async (ticket, name, email, how) => {
         const { token, account } = await accountApi.signUpWithTicket(ticket, name, email);
         await adopt(token, account, set);
         track('sign_up', { method: 'phone' });
         await claimAndSync(token, get);
-        set({ moment: { kind: 'in', name: firstName(account.name), at: Date.now() } });
+        if (!how?.quiet) set({ moment: { kind: 'in', name: firstName(account.name), at: Date.now() } });
       },
 
       setAccount: (account) => set({ account }),

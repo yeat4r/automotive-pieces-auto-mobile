@@ -57,7 +57,9 @@ export function PhoneSignIn({
   const [lost, setLost] = useState<DictKey | null>(null);
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
 
-  const known = Boolean(preset) && name.trim().length >= 2 && (!email.trim() || isEmail(email));
+  // From the checkout the code is for the order, whose own moment comes next.
+  const quiet = Boolean(preset);
+  const known = quiet && name.trim().length >= 2 && (!email.trim() || isEmail(email));
 
   const create = async () => {
     setProblem(null);
@@ -66,7 +68,7 @@ export function PhoneSignIn({
     if (!ticket) return;
     setBusy(true);
     try {
-      await signUpWithTicket(ticket, name, email);
+      await signUpWithTicket(ticket, name, email, { quiet });
       onDone();
     } catch (err) {
       const f = failureOf(err);
@@ -99,13 +101,13 @@ export function PhoneSignIn({
             return accountApi.sendCode(digits, locale);
           }}
           check={async (digits, code, yes) => {
-            const result = await signInWithCode(digits, code, yes);
+            const result = await signInWithCode(digits, code, { yes, quiet });
             // The checkout already has the name: open the account in it. An
             // e-mail already taken, a name refused: the name step, filled in,
             // says which — the code is spent, the ticket is not.
             if (result && known) {
               void yes();
-              const opened = await signUpWithTicket(result.ticket, name, email).then(
+              const opened = await signUpWithTicket(result.ticket, name, email, { quiet }).then(
                 () => true,
                 () => false,
               );

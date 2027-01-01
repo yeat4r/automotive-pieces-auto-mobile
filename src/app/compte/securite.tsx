@@ -1,8 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Redirect, Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { accountApi, type SignedInDevice } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
@@ -14,6 +13,7 @@ import { Group } from '@/components/ui/group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
+import { Tick } from '@/components/ui/tick';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useShopSettings } from '@/hooks/use-shop-settings';
@@ -24,7 +24,6 @@ import { LockedPhoneArt } from '@/illustrations/lock-art';
 import { PASSWORD_MIN, passwordProblem } from '@/lib/account';
 import { ltr, shortDate } from '@/lib/format';
 import { feel } from '@/lib/haptics';
-import { Spring } from '@/lib/motion';
 import { accountToken, useAccount } from '@/store/account';
 import { useToast } from '@/store/toast';
 
@@ -190,11 +189,6 @@ function WhoIsIn({ here, others, hasPassword }: { here: SignedInDevice | null; /
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const alone = others === 0;
   const { model, system } = named(here, t('security.unknownDevice'));
-  const come = useSharedValue(0);
-  useEffect(() => {
-    if (others !== null) come.set(withDelay(180, withSpring(1, Spring.bouncy)));
-  }, [others, come]);
-  const pop = useAnimatedStyle(() => ({ opacity: Math.min(1, come.get() * 2), transform: [{ scale: come.get() }] }));
 
   return (
     <View style={[styles.who, row]} testID="signed-in-devices">
@@ -228,11 +222,7 @@ function WhoIsIn({ here, others, hasPassword }: { here: SignedInDevice | null; /
       </View>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <LockedPhoneArt width={ART} />
-        {alone ? (
-          <Animated.View style={[styles.tick, pop]}>
-            <Feather name="check" size={18} color={C.textInverse} />
-          </Animated.View>
-        ) : null}
+        <Tick show={alone} style={styles.tick} />
       </View>
     </View>
   );
@@ -436,7 +426,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   whoWords: { flex: 1, minWidth: 0, gap: 10 },
   answer: { fontSize: 21, lineHeight: 27, letterSpacing: -0.3, color: C.text },
   phone: { gap: 1 },
-  tick: { position: 'absolute', right: 8, bottom: 6, width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: C.card, backgroundColor: C.successFill, alignItems: 'center', justifyContent: 'center' },
+  tick: { right: 8, bottom: 6 },
   waitTitle: { width: '90%', height: 24, borderRadius: 8 },
   waitLine: { width: '60%', height: 14, borderRadius: 6 },
 
