@@ -40,7 +40,8 @@ exports.answer = async (url, { method = 'GET', headers = {}, body } = {}) => {
     // The phone in these tests is signed in as "customer" and "staff": the real keys stay in record.mjs.
     const key = { 'Bearer customer': process.env.CUSTOMER, 'Bearer staff': process.env.STAFF }[headers.Authorization];
     known[asked] = await askTheShop(method, at, key ? { ...headers, Authorization: `Bearer ${key}` } : headers, body);
-    writeFileSync(FILE, `${JSON.stringify(known, null, 0).replace(/("(?:GET|POST|PUT|PATCH|DELETE) )/g, '\n$1')}\n`);
+    // An order's own key stays out of the file as well: any will do here.
+    writeFileSync(FILE, `${JSON.stringify(known, null, 0).replace(/"token":"[^"]+"/g, '"token":"key"').replace(/("(?:GET|POST|PUT|PATCH|DELETE) )/g, '\n$1')}\n`);
   }
   if (!known[asked]) console.error(`shop.json has no answer for: ${asked}. Record it again (tests/iphone/record.mjs).`);
   return reply(known[asked] ?? { status: 404, body: { error: 'not_recorded' } });

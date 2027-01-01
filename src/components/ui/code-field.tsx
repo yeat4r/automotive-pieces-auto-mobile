@@ -180,8 +180,16 @@ function Cell({ figure, order, state, next, still }: { figure: string; order: nu
   const caret = useAnimatedStyle(() => ({ opacity: blink.get() }));
   return (
     <Animated.View style={[styles.cell, order === CODE / 2 && styles.half, box]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {/* Once the figure that was there has gone. */}
-      {figure ? <Figure figure={figure} state={state} /> : next ? <Animated.View entering={FadeIn.delay(140).duration(120).reduceMotion(ReduceMotion.System)} style={[styles.caret, caret]} /> : null}
+      {/* Once the figure that was there has gone. What comes in or goes out is not what moves by itself: on a phone the two would write over each other. */}
+      {figure ? (
+        <Animated.View exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}>
+          <Figure figure={figure} state={state} />
+        </Animated.View>
+      ) : next ? (
+        <Animated.View entering={FadeIn.delay(140).duration(120).reduceMotion(ReduceMotion.System)}>
+          <Animated.View style={[styles.caret, caret]} />
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 }
@@ -200,7 +208,7 @@ function Figure({ figure, state }: { figure: string; state: CodeState }) {
   }, [figure, here]);
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, here.get() * 1.5), transform: [{ translateY: (1 - here.get()) * 10 }, { scale: 0.7 + here.get() * 0.3 }] }));
   return (
-    <Animated.View style={style} exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}>
+    <Animated.View style={style}>
       <Text maxFontSizeMultiplier={HELD} style={[styles.figure, { fontFamily: familyFor('headingStrong', false) }, state === 'wrong' && { color: C.danger }, state === 'right' && { color: C.success }]}>
         {figure}
       </Text>

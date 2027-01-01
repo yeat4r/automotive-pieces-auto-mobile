@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 
-/** Where something is on the screen, in the window's own measure. */
-export type Rect = { x: number; y: number; width: number; height: number };
+import type { Rect } from '@/lib/where';
 
 /** A part that has just gone in, and where its picture was when it did. */
 export type Added = { id: number; productId: string; slug: string | null; imageUrl: string | null; from: Rect | null };

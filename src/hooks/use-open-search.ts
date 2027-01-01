@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import type { HostInstance } from 'react-native';
 import { create } from 'zustand';
 
-import type { Rect } from '@/store/basket-bar';
+import { whereIs, type Rect } from '@/lib/where';
 
 /** The box that was pressed, for the search page to start from it. */
 export const useSearchBox = create<{ from: Rect | null }>()(() => ({ from: null }));
@@ -16,13 +16,9 @@ export const useSearchBox = create<{ from: Rect | null }>()(() => ({ from: null 
 export function useOpenSearch() {
   const router = useRouter();
   const box = useRef<HostInstance>(null);
-  const open = () => {
-    const go = (from: Rect | null) => {
-      useSearchBox.setState({ from });
-      router.push('/recherche');
-    };
-    if (!box.current) return go(null);
-    box.current.measureInWindow((x, y, width, height) => go(width ? { x, y, width, height } : null));
+  const open = async () => {
+    useSearchBox.setState({ from: await whereIs(box.current) });
+    router.push('/recherche');
   };
   return { box, open };
 }

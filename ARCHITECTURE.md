@@ -2800,3 +2800,121 @@ With a larger text setting the families stand in a row under the basket.
 Two drawings are new, in the artist's hand: the stone (`borne.svg`) and the
 phone with its padlock (`telephone-verrou.svg`). `colis.svg` and `panier.svg`
 are the artist's box and basket, alone.
+
+## 48. What moves, and why (January 1, 2027)
+
+"Use Open UI fully to improve our UI and UX from A to Z." Open UI
+(github.com/21ar/open-ui, MIT) is a library of recorded interactions from real
+apps, not code: each has a number, and the numbers below are its. What was
+taken is how something behaves. Every drawing, colour and word is ours, and
+nothing of it is copied into the app.
+
+One rule decided what got in: **a movement has to say something that is
+true**. The van rolls only for an order the shop has marked shipped; the tick
+comes when the shop has the order, not when the button is pressed; the figure
+on the basket's bar is the shop's quote, not a sum made here.
+
+### The basket comes up (Shop 1266376332, 1661625660; Blinkit 1100277946; Zomato 1345970641)
+
+- **`components/basket-bar`** stands over the tab bar each time something goes
+  in: the last parts on a pile, how many, what it comes to, what is left before
+  delivery is free. It replaces a black strip that said "Ajouté au panier".
+  Left alone it goes down into the basket's tab, which feels it
+  (`store/basket-bar` `landed`).
+- **The part's own picture flies there** (`components/add-flight`), from where
+  it is and at its size. `hooks/use-foot-room` says how high something may
+  float over any page.
+- **The "+" is a counter** (`ui/add-button`): one press puts one in and opens
+  − 1 + with the plus still under the thumb; left alone it closes on its
+  number, so a list says what is already in the basket.
+
+### A card becomes its page (Blinkit 1968847408, Family 1379546130, App Store 1035001654)
+
+`ui/zoom` is the iPhone's own zoom (iOS 18). It now takes families, jobs,
+makers, the car and an order, not only a part. **A part held under the finger**
+(Swiggy 1866342686, Linear 1379141033) comes up off the page with its three
+actions under it (`components/peek`, `store/peek`); all three can be done
+without it, and a screen reader is offered it by name.
+
+### Searching (Airbnb 1855533807; Swiggy 1781546001, 1800117350; Uber 1920758992)
+
+The box that is pressed is the one that is typed in: it goes up from where it
+was, and the page comes up under it (`hooks/use-open-search`). Empty, it says
+in turn the names of parts the shop really has (`ui/search-hint`).
+
+### A code by SMS (Toss 1625659006, 1390079480; Swiggy 1262971527; Tilt 1118790957)
+
+`components/phone-code` is the number and then its code, for the sign-in, the
+checkout and the security page; a deletion and a new e-mail use the boxes
+alone (`ui/code-field`). The sixth figure is the button. Refused, the code
+leaves the field at once, so the next can be typed while the boxes still shake
+their head. `useCode` holds the code through an outage: the shop not answering
+is not a wrong code.
+
+The sign-in opens on the shop's road and asks one thing at a time (1085260209).
+
+### An order leaves as a tick (Swiggy 1875271590, Opal 1590015945)
+
+The button draws in on itself and becomes its own wait (`ui/go-button`); the
+shop's answer makes that same disc the tick that covers the page
+(`components/order-moment`), and the ticket is under it. The checkout keeps
+the order it is showing while it is sent, since the basket is emptied
+meanwhile.
+
+**Answers that grow** (Uber 1466726810): the chosen way to travel
+(`ui/way-card`) and the reason for a return (`ui/growing-choice`) open to say
+what goes with them; the others keep to one line. `ui/fold` is the one way
+anything opens, and the accordion is now made of it.
+
+### The mileage (Baristro 1482507439, Rapido 1632817038)
+
+Six wheels that turn (`ui/odometer`) and a rule to pull from the last reading
+(`ui/ruler`). The counter is also the field: the exact figure can always be
+typed, and the first time there is nothing to pull from.
+
+### Pulled down (Zomato 1961183046, Wise 1585131760, Swiggy 1839072206)
+
+`hooks/use-pull-refresh` returns a `refreshControl` and a `gauge`. On the
+iPhone the system pulls and the page uncovers a dial whose needle follows the
+thumb; Android keeps its disc, in the shop's gold.
+
+### Where an order is (Shop 1654998547, Wolt 1333551306)
+
+`ui/order-scene`: the shop's front, its box, its van on the road, the door.
+The van, its wheel and the shop are new drawings in the artist's hand
+(`camion.svg`, `camion-roue.svg`, `boutique.svg`). The little red crosses the
+artist puts round every drawing are found in it by their shape and colour
+(`lib/crosses`) and twinkle four times as it is met: nothing moves for ever on
+a page being read.
+
+### Pages brought up to the rest
+
+"Pièces compatibles" has the family page's head, chips and tiles, and says
+once what is true of them all (`ui/product-card` is gone). "Retrouver ma
+commande" asks for two numbers, the letters already there. "Mes véhicules" has
+one dashed card, in the place it will take, to add a car. A delivered order has
+five stars and nothing to fill in until one is given.
+
+### What a browser's picture could not show
+
+`e2e/moves.mjs` found the first two, and the simulated iPhone
+(`tests/iphone/moves.test.js`) the next.
+
+- A `BottomSheet` whose content grew **while it was closing** re-aimed at its
+  new height, which was "open": it stayed over the page, unseen, and took every
+  tap. Saving a first mileage did it. A sheet that is leaving now aims off the
+  screen whatever its height becomes.
+- **With Reduce Motion no sheet came into view at all**, and this one was older
+  than this work: the animated style left `transform` out instead of setting it
+  to nought, and the sheet kept the place it starts from, below the screen. An
+  animated style must always return the same keys.
+- **A delivered order's page fell over on an iPhone**: a finger slides along
+  the stars, and a gesture outside a `GestureHandlerRootView` throws there and
+  says nothing in a browser. Each thing that is pulled or slid brings its own.
+- What comes in or goes out (`entering`, `exiting`) is never the view that
+  also moves by itself: on a phone the two write over each other. One goes
+  inside the other (`ui/code-field`).
+- **`lib/where` is the one place that asks where something is on the screen,
+  and it always answers.** React Native does not call back for a view that has
+  gone, and what waits for the answer is the search page opening and an order
+  the shop has already taken.

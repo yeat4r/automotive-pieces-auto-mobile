@@ -54,6 +54,8 @@ export function Trail({ steps }: { steps: TrailStep[] }) {
             {step.state === 'done' ? <Feather name="check" size={13} color={C.success} /> : null}
             <Text
               numberOfLines={1}
+              // Three to a row: past this "Motorisation" would break in two.
+              grow={1.25}
               style={[
                 styles.label,
                 {

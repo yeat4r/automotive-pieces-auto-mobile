@@ -206,6 +206,7 @@ const useStyles = themed(({ C }) => ({
   // The rail bleeds to the screen edge so the next badge peeks.
   railBar: { flexGrow: 0, flexShrink: 0, marginHorizontal: -Spacing.three },
   rail: { gap: Spacing.three, paddingVertical: Spacing.one, paddingHorizontal: Spacing.three },
-  badge: { width: 72, alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.one, borderRadius: Radius.tile },
+  // As wide as its name: "Volkswagen" in a larger text is wider than its logo.
+  badge: { minWidth: 72, alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.one, borderRadius: Radius.tile },
   badgeName: { textAlign: 'center' },
 }));

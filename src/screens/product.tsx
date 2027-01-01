@@ -39,8 +39,8 @@ import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { useCheckout } from '@/store/checkout';
 import { delaySpan, deliveryDelay, estimateFor } from '@/lib/checkout';
 import { estimateDays } from '@/lib/estimate-text';
+import { whereIs } from '@/lib/where';
 import { useRecentParts } from '@/store/recent-parts';
-import type { Rect } from '@/store/basket-bar';
 import { useCartCount } from '@/store/cart';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
@@ -254,16 +254,14 @@ function ProductBody({
     // The part's own picture leaves the page for the basket up in the header
     // (components/add-flight); from the button once the page has covered it.
     const fallback = { x: screenWidth - 38, y: insets.top + (Platform.OS === 'ios' ? 22 : 28) };
-    const fly = (to: { x: number; y: number }) => {
-      const leave = (from: Rect) => launch({ from, to, small: 22, slug: product.familySlug, imageUrl: product.gallery[0] ? `${API_BASE_URL}${product.gallery[0]}` : null, confirm: SYSTEM_GLASS });
-      picture.current?.measureInWindow((x, top, width, height) => {
-        if (width && top + height / 2 > insets.top + 90) return leave({ x, y: top, width, height });
-        addButton.current?.measureInWindow((bx, by, w, h) => leave({ x: bx + w / 2 - 28, y: by + h / 2 - 28, width: 56, height: 56 }));
-      });
+    const fly = async () => {
+      const cart = SYSTEM_GLASS ? null : await whereIs(cartSpot.current);
+      const shown = await whereIs(picture.current);
+      const button = await whereIs(addButton.current);
+      const from = shown && shown.y + shown.height / 2 > insets.top + 90 ? shown : button && { x: button.x + button.width / 2 - 28, y: button.y + button.height / 2 - 28, width: 56, height: 56 };
+      if (from) launch({ from, to: cart ? { x: cart.x + cart.width / 2, y: cart.y + cart.height / 2 } : fallback, small: 22, slug: product.familySlug, imageUrl: product.gallery[0] ? `${API_BASE_URL}${product.gallery[0]}` : null, confirm: SYSTEM_GLASS });
     };
-    const cart = SYSTEM_GLASS ? null : cartSpot.current;
-    if (cart) cart.measureInWindow((x, y, w, h) => fly(w ? { x: x + w / 2, y: y + h / 2 } : fallback));
-    else fly(fallback);
+    void fly();
   };
 
   const [barTall, setBarTall] = useState(0);

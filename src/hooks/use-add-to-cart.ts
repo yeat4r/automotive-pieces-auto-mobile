@@ -3,6 +3,7 @@ import { AccessibilityInfo, type HostInstance } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
 import { useI18n } from '@/i18n/provider';
+import { whereIs } from '@/lib/where';
 import { useBasketBar } from '@/store/basket-bar';
 import { useCart } from '@/store/cart';
 import { useToast } from '@/store/toast';
@@ -45,9 +46,7 @@ export function useAddToCart() {
       AccessibilityInfo.announceForAccessibility(t('product.added'));
       useToast.getState().hide();
       const said = { productId: product.id, slug: product.familySlug, imageUrl: product.imageUrl };
-      const at = options.from?.current;
-      if (at) at.measureInWindow((x, y, width, height) => useBasketBar.getState().show({ ...said, from: width ? { x, y, width, height } : null }));
-      else useBasketBar.getState().show(said);
+      void whereIs(options.from?.current).then((from) => useBasketBar.getState().show({ ...said, from }));
       return true;
     },
     [add, show, t],

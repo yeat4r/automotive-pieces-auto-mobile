@@ -7,7 +7,7 @@ import { familyFor, Radius, Tap, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Spring } from '@/lib/motion';
-import type { Rect } from '@/store/basket-bar';
+import { whereIs, type Rect } from '@/lib/where';
 import { useOrderMoment } from '@/store/order-moment';
 import { Button } from './button';
 import { Text } from './text';
@@ -47,16 +47,12 @@ export function GoButton({ ref, label, onPress, disabled = false, loading = fals
   useImperativeHandle(
     ref,
     () => ({
-      where: () =>
-        new Promise((tell) => {
-          const tellWhere = () => {
-            if (!disc.current) return tell(null);
-            disc.current.measureInWindow((x, y, w, h) => tell(w ? { x, y, width: w, height: h } : null));
-          };
-          // A shop that answers at once still sees the button go round first.
-          if (!disc.current) tell(null);
-          else setTimeout(tellWhere, Math.max(0, since.current + DRAW_IN - Date.now()));
-        }),
+      where: async () => {
+        if (!disc.current) return null;
+        // A shop that answers at once still sees the button go round first.
+        await new Promise((done) => setTimeout(done, Math.max(0, since.current + DRAW_IN - Date.now())));
+        return whereIs(disc.current);
+      },
     }),
     [],
   );

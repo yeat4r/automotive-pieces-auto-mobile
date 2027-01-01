@@ -89,7 +89,9 @@ const jobs = () =>
     const wanted = sure.filter((k) => k.slug !== off.slug).map((k) => (k.slug === many.slug ? k.products[1] : k.products[0]).id);
     const inside = await basket();
     check(inside.length === wanted.length && wanted.every((id) => inside.includes(id)), 'job: one button puts in what is ticked, and only that', { inside: inside.length, wanted: wanted.length });
-    const bar = plain(await page.getByTestId('basket-bar').innerText());
+    // What it comes to is the shop's own answer: the bar says "Ajouté au panier" until it is there.
+    let bar = '';
+    for (let i = 0; i < 12 && !/ DT/.test(bar); i++, await page.waitForTimeout(250)) bar = plain(await page.getByTestId('basket-bar').innerText());
     check(bar.startsWith(String(wanted.length)) && / DT/.test(bar), 'job: the basket comes up with its number and what it comes to', bar);
   });
 
@@ -165,6 +167,7 @@ const parts = () =>
 
     // ---- side by side with its kind, under a header that says which part this is
     await scrollTo(page, 700);
+    await page.waitForTimeout(500);
     const head = await header(page);
     check(head.seen && head.back[1] <= head.name[0] && head.name[1] <= head.buttons[0], 'part: its name in the header stands between the way back and the buttons', head);
     const table = page.getByTestId('compare').last();

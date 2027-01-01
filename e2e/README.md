@@ -73,6 +73,19 @@ list shown from memory while the shop is slow and has renamed a part. In
 Arabic, the header turned as the page is, and an address that is gone. `ONLY=`
 runs one of `jobs`, `searches`, `parts`, `photos`, `basket`, `arabic`.
 
+## What moves, and what it leaves behind (`e2e/moves.mjs`)
+
+`npm run e2e:moves`, on four phones. The basket's bar and the "+" that counts,
+on a 320 one, against the shop's own quote; a part held, the search box that
+becomes the field, the mileage pulled on its rule; a sign-in by SMS with a
+wrong code first, then an order pressed twice and sent once, its tick, its
+ticket, and the tracking picture through each state; and the same on a phone
+that asks for less motion. Each movement is checked for what it says and for
+what is true once it has stopped. It reads the codes from the website's
+`.sms-outbox.jsonl` (`WEBSITE_DIR=`, beside this folder by default), places
+orders and opens an account: local shop only. `ONLY=` runs one of `basket`,
+`held`, `signin`, `calm`.
+
 ## The room under the clock (`e2e/clock.mjs`)
 
 Gives the browser an iPhone's insets and opens every shopper screen, signed in

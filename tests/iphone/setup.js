@@ -36,6 +36,10 @@ const mockNotifications = new Proxy(
 );
 jest.mock('expo-notifications', () => mockNotifications);
 
+// Where something is on the screen: the kit's stand-in never says, a phone does. (That the app goes on
+// when it is not told is src/lib/__tests__/where.test.ts.)
+require('./node_modules/@react-native/jest-preset/jest/MockNativeMethods').default.measureInWindow.mockImplementation((tell) => tell(16, 300, 170, 240));
+
 const { Platform } = require('react-native');
 Object.defineProperty(Platform, 'Version', { configurable: true, get: () => global.IPHONE });
 // The app as a customer has it, a build of its own: jest-expo says it runs inside Expo Go, which is only ever the developer's.

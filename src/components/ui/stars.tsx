@@ -1,7 +1,7 @@
 import { FontAwesome } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 
 import { Brand } from '@/constants/theme';
@@ -48,16 +48,18 @@ export function Stars({ value, onChange, disabled = false }: { value: number; on
     },
   });
   return (
-    <GestureDetector gesture={slide}>
-      <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
-        {Array.from({ length: MOST }, (_, i) => i + 1).map((n) => (
-          <Pressable key={n} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: value === n, disabled }} aria-checked={value === n} accessibilityLabel={t('rating.star', { n })} onPress={() => choose(n)} style={styles.slot}>
-            <Star on={n <= value} after={Math.max(0, n - was - 1) * STEP} />
-            {n === MOST && cheer ? <Burst key={cheer} on /> : null}
-          </Pressable>
-        ))}
-      </View>
-    </GestureDetector>
+    <GestureHandlerRootView style={styles.root}>
+      <GestureDetector gesture={slide}>
+        <View style={[styles.row, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
+          {Array.from({ length: MOST }, (_, i) => i + 1).map((n) => (
+            <Pressable key={n} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: value === n, disabled }} aria-checked={value === n} accessibilityLabel={t('rating.star', { n })} onPress={() => choose(n)} style={styles.slot}>
+              <Star on={n <= value} after={Math.max(0, n - was - 1) * STEP} />
+              {n === MOST && cheer ? <Burst key={cheer} on /> : null}
+            </Pressable>
+          ))}
+        </View>
+      </GestureDetector>
+    </GestureHandlerRootView>
   );
 }
 
@@ -79,7 +81,8 @@ function Star({ on, after }: { on: boolean; after: number }) {
 }
 
 const styles = StyleSheet.create({
-  row: { width: SLOT * MOST, alignSelf: 'center' },
+  root: { alignSelf: 'center' },
+  row: { width: SLOT * MOST },
   slot: { width: SLOT, height: SLOT, alignItems: 'center', justifyContent: 'center' },
   star: { alignItems: 'center', justifyContent: 'center' },
 });

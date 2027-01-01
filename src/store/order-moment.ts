@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { Rect } from '@/store/basket-bar';
+import type { Rect } from '@/lib/where';
 
 /** The page is covered, the tick is looked at, the page comes back (components/order-moment). */
 export const COVER_MS = 320;

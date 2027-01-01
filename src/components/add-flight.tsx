@@ -11,7 +11,7 @@ import { Brand, familyFor, Radius, Spacing, studio, ZIndex } from '@/constants/t
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Ease, Spring } from '@/lib/motion';
-import type { Rect } from '@/store/basket-bar';
+import type { Rect } from '@/lib/where';
 
 type Point = { x: number; y: number };
 

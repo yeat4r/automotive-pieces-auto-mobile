@@ -21,7 +21,7 @@ import { fitState, FIT_LOOK } from '@/lib/fit';
 import { feel } from '@/lib/haptics';
 import { Ease, Spring, timed } from '@/lib/motion';
 import { askedAbout, sharePart } from '@/lib/share-part';
-import type { Rect } from '@/store/basket-bar';
+import type { Rect } from '@/lib/where';
 import { useGarage } from '@/store/garage';
 import { usePeek } from '@/store/peek';
 
@@ -185,7 +185,7 @@ function Action({ icon, label, onPress, first = false }: { icon: React.Component
   const styles = useStyles();
   const { rtl } = useI18n();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, { flexDirection: rtl ? 'row-reverse' : 'row' }, !first && styles.rule, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.action, { flexDirection: rtl ? 'row-reverse' : 'row' }, !first && styles.rule, pressed && styles.pressed]}>
       <Text grow={1.4} style={[styles.actionText, { textAlign: rtl ? 'right' : 'left', fontFamily: familyFor('bodyMedium', rtl) }]}>
         {label}
       </Text>

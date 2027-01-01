@@ -7,7 +7,7 @@ import { ZIndex } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { Ease, Spring, timed } from '@/lib/motion';
 import { COVER_MS, HOLD_MS, LIFT_MS, useOrderMoment } from '@/store/order-moment';
-import type { Rect } from '@/store/basket-bar';
+import type { Rect } from '@/lib/where';
 
 const DISC = 104;
 /** The tick, and how long its line is. */

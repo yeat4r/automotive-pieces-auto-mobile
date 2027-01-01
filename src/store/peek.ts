@@ -4,7 +4,8 @@ import { create } from 'zustand';
 
 import type { Product } from '@/api/catalogue';
 import { feel } from '@/lib/haptics';
-import { useBasketBar, type Rect } from './basket-bar';
+import { whereIs, type Rect } from '@/lib/where';
+import { useBasketBar } from './basket-bar';
 
 type State = {
   /** The part held, where it was, and which of the page's tiles it came from. */
@@ -29,13 +30,12 @@ export function usePickUp(part: Product) {
   const key = useId();
   const place = useRef<HostInstance>(null);
   const up = usePeek((s) => s.held?.key === key);
-  const pickUp = () => {
-    place.current?.measureInWindow((x, y, width, height) => {
-      if (!width) return;
-      feel.grab();
-      useBasketBar.getState().hide();
-      usePeek.getState().hold({ part, key, from: { x, y, width, height } });
-    });
+  const pickUp = async () => {
+    const from = await whereIs(place.current);
+    if (!from) return;
+    feel.grab();
+    useBasketBar.getState().hide();
+    usePeek.getState().hold({ part, key, from });
   };
   return { place, up, pickUp };
 }
