@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 
 /**
- * What a touch feels like, in four words — the phone's own haptics, never a
+ * What a touch feels like, in a few words — the phone's own haptics, never a
  * buzz of our own. On Android they are the system's haptic constants
  * (View.performHapticFeedback): they follow the phone's "touch feedback"
  * setting and need no vibration permission. Nothing on the web, and a phone
@@ -27,6 +27,13 @@ export const feel = {
       android
         ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm)
         : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+    ),
+  /** No: a code that is not the right one. */
+  no: () =>
+    run(() =>
+      android
+        ? Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject)
+        : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
     ),
   /** Taking hold of something: the tab bar's lens, a pin on the map. */
   grab: () =>

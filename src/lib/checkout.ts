@@ -22,6 +22,24 @@ export function phoneText(typed: string): string {
   return d ? ['+216', d.slice(0, 2), d.slice(2, 5), d.slice(5)].join('\u00a0') : typed.trim();
 }
 
+/**
+ * A number while it is being typed, in the groups it is written in here:
+ * "22 334 4". Its country, pasted with it, is already said beside the field.
+ *
+ * Changed in its middle it is left as it was typed: the caret is there, and
+ * regrouping would throw it to the end.
+ */
+export function phoneAsTyped(next: string, before: string): string {
+  const bare = (s: string) => {
+    const d = s.replace(/\D/g, '');
+    return d.startsWith('00216') ? d.slice(5) : d.startsWith('216') && d.length > 8 ? d.slice(3) : d;
+  };
+  const d = bare(next);
+  const was = bare(before);
+  if (d.length > 8 || !(d.startsWith(was) || was.startsWith(d))) return next;
+  return [d.slice(0, 2), d.slice(2, 5), d.slice(5)].filter(Boolean).join(' ');
+}
+
 export type CheckoutField = 'customerName' | 'phone' | 'email' | 'governorate' | 'delegation' | 'address';
 
 /**

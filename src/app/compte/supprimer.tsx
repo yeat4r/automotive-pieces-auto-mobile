@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { accountApi } from '@/api/account';
 import { ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
+import { CODE, CodeField, useCode } from '@/components/ui/code-field';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -38,7 +39,7 @@ export default function DeleteAccountScreen() {
   const byCode = useAccount((s) => s.account?.hasPassword === false);
   const deleteAccount = useAccount((s) => s.deleteAccount);
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
+  const entry = useCode();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DictKey | null>(null);
@@ -64,12 +65,15 @@ export default function DeleteAccountScreen() {
     setError(null);
     setBusy(true);
     try {
-      await deleteAccount(byCode ? { code } : { password });
+      if (byCode) entry.checking();
+      await deleteAccount(byCode ? { code: entry.code } : { password });
       toast({ message: t('auth.deleteDone'), tone: 'neutral' });
       if (router.canGoBack()) router.dismissTo('/compte');
       else router.replace('/compte');
     } catch (err) {
       const f = err instanceof ApiError ? err.failure : ({ kind: 'offline' } as const);
+      if (f.kind === 'invalid' && f.field === 'code') entry.wrong(entry.code);
+      else entry.kept();
       setError(
         f.kind === 'invalid' && f.field === 'code'
           ? f.reason === 'too_many'
@@ -101,18 +105,10 @@ export default function DeleteAccountScreen() {
           <Text variant="rowTitle">{t('auth.deleteFinal')}</Text>
           {byCode ? (
             sentTo ? (
-              <FormField
-                label={t('delete.code')}
-                hint={t('delete.codeLead', { phone: sentTo })}
-                value={code}
-                onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={6}
-                ltr
-                onSubmitEditing={submit}
-              />
+              <>
+                <Text variant="hint">{t('delete.codeLead', { phone: sentTo })}</Text>
+                <CodeField label={t('delete.code')} entry={entry} autoFocus onSubmit={submit} />
+              </>
             ) : null
           ) : (
             <FormField
@@ -137,7 +133,7 @@ export default function DeleteAccountScreen() {
           {byCode && !sentTo ? (
             <Button label={t('delete.sendCode')} variant="secondary" icon="message-square" onPress={() => void sendCode()} loading={busy} />
           ) : (
-            <Button label={t('auth.deleteSubmit')} variant="danger" onPress={submit} loading={busy} disabled={byCode ? code.length !== 6 : !password} />
+            <Button label={t('auth.deleteSubmit')} variant="danger" onPress={submit} loading={busy} disabled={byCode ? entry.code.length !== CODE : !password} />
           )}
         </View>
       </ScrollView>

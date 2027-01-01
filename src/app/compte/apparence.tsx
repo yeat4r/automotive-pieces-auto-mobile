@@ -1,14 +1,15 @@
 import { Feather } from '@expo/vector-icons';
-import { Stack, useIsFocused, useRouter } from 'expo-router';
+import { Stack, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Clock } from '@/components/clock';
 import { RoadPhoto } from '@/components/road-photo';
+import { PhotoBack } from '@/components/ui/photo-back';
 import { PressScale } from '@/components/ui/press-scale';
-import { Brand, familyFor, Palettes, Radius, Spacing, Tap } from '@/constants/theme';
+import { Brand, familyFor, Palettes, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { ScreenPreview } from '@/illustrations/screen-preview';
@@ -38,7 +39,6 @@ const HALF_WAY = [0, 0.4, 0.6, 1];
 export default function AppearanceScreen() {
   const { dark } = useTheme();
   const { t, rtl } = useI18n();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const choice = useAppearance((s) => s.choice);
@@ -113,14 +113,7 @@ export default function AppearanceScreen() {
           </View>
         </Animated.View>
       </ScrollView>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/compte'))}
-        style={({ pressed }) => [styles.back, { top: insets.top + Spacing.two }, rtl ? { right: Spacing.three } : { left: Spacing.three }, pressed && styles.backPressed]}
-      >
-        <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={22} color={Brand.white} />
-      </Pressable>
+      <PhotoBack otherwise="/compte" />
     </Animated.View>
   );
 }
@@ -179,9 +172,6 @@ const styles = StyleSheet.create({
   tick: { position: 'absolute', bottom: RING + 6, width: 26, height: 26, borderRadius: 13, backgroundColor: Brand.gold500, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   why: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  // Smoked, not frosted: it lies on an evening sky and on a black one.
-  back: { position: 'absolute', width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(60,60,64,0.5)' },
-  backPressed: { backgroundColor: 'rgba(90,90,96,0.6)' },
 });
 
 export { RouteError as ErrorBoundary } from '@/components/ui/route-error';

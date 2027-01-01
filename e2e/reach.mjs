@@ -200,7 +200,7 @@ const digits = `9${String(Date.now()).slice(-7)}`;
 try {
   const { page } = phoneB;
   await go(page, '/compte/connexion', 3000);
-  check((await page.getByTestId('auth-method-phone').getAttribute('aria-selected')) === 'true', 'sign-in: the SMS code comes first');
+  check((await page.getByTestId('phone-number').isVisible()) && (await page.getByTestId('auth-method-email').isVisible()), 'sign-in: the SMS code comes first, the e-mail one tap away');
   await page.getByTestId('phone-number').fill('1234');
   await page.getByTestId('phone-send').click();
   await page.waitForTimeout(600);
@@ -214,7 +214,7 @@ try {
   await page.getByTestId('phone-code').fill(wrong);
   check(await shows(page, 'Ce n’est pas le bon code'), 'sign-in: a wrong code is said plainly');
   await page.getByTestId('phone-code').fill(code);
-  check(await shows(page, 'Comment vous appelez-vous'), 'sign-in: a new number is asked for a name, nothing else');
+  check(await shows(page, 'Quel est votre nom'), 'sign-in: a new number is asked for a name, nothing else');
   await page.getByLabel('Nom et prénom', { exact: true }).fill('Sami Texto');
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   check(await shows(page, 'Bienvenue, Sami'), 'sign-in: account opened, welcomed by name');

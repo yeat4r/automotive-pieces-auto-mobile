@@ -34,8 +34,10 @@ export const FormField = forwardRef<
     prefix?: string;
     /** A password, hidden, with an eye to read it back: what a second field typed blind was for. */
     secret?: boolean;
+    /** The only question of its page, whose title asks it just above: bigger, and not asked a second time. */
+    large?: boolean;
   }
->(function FormField({ label, hint, error, counter, ltr = false, prefix, secret = false, style, ...input }, ref) {
+>(function FormField({ label, hint, error, counter, ltr = false, prefix, secret = false, large = false, style, ...input }, ref) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
@@ -47,19 +49,21 @@ export const FormField = forwardRef<
 
   return (
     <View style={styles.field}>
-      <View style={[styles.labelRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-        <Text variant="hint" tone={C.text} style={styles.label}>
-          {label}
-        </Text>
-        {counter ? (
-          <Text variant="hint" tone={C.textMuted}>
-            {counter}
+      {large ? null : (
+        <View style={[styles.labelRow, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+          <Text variant="hint" tone={C.text} style={styles.label}>
+            {label}
           </Text>
-        ) : null}
-      </View>
-      <View style={boxed ? [styles.prefixed, focused && styles.inputFocused, error ? styles.inputError : null] : undefined}>
+          {counter ? (
+            <Text variant="hint" tone={C.textMuted}>
+              {counter}
+            </Text>
+          ) : null}
+        </View>
+      )}
+      <View style={boxed ? [styles.prefixed, large && styles.boxLarge, focused && styles.inputFocused, error ? styles.inputError : null] : undefined}>
       {prefix ? (
-        <Text style={[styles.prefix, { fontFamily: familyFor('bodySemi', false) }]} accessibilityElementsHidden importantForAccessibility="no">
+        <Text style={[styles.prefix, large && styles.prefixLarge, { fontFamily: familyFor('bodySemi', false) }]} accessibilityElementsHidden importantForAccessibility="no">
           {/* Isolated left-to-right: in Arabic "+216" otherwise reads "216+". */}
           {`\u2066${prefix}\u2069`}
         </Text>
@@ -90,6 +94,7 @@ export const FormField = forwardRef<
           !boxed && focused && styles.inputFocused,
           !boxed && error ? styles.inputError : null,
           prefix ? styles.inputBare : secret ? styles.inputSecret : null,
+          large && [styles.inputLarge, { fontFamily: familyFor('bodySemi', rtl && !ltr) }],
           style,
         ]}
       />
@@ -109,6 +114,8 @@ export const FormField = forwardRef<
     </View>
   );
 });
+
+const LARGE = 64;
 
 const useStyles = themed(({ C }) => ({
   field: {
@@ -157,7 +164,11 @@ const useStyles = themed(({ C }) => ({
     paddingStart: Spacing.three,
   },
   prefix: { fontSize: 16, color: C.textMuted, paddingEnd: Spacing.two, borderEndWidth: Border.thin, borderEndColor: C.border },
-  inputBare: { flex: 1, borderWidth: 0, minHeight: Tap.primary - 2 },
-  inputSecret: { flex: 1, borderWidth: 0, minHeight: Tap.primary - 2, paddingHorizontal: 0 },
+  // In a browser an input asks for twenty letters' room, and pushes past the box without the nought.
+  inputBare: { flex: 1, minWidth: 0, borderWidth: 0, minHeight: Tap.primary - 2 },
+  inputSecret: { flex: 1, minWidth: 0, borderWidth: 0, minHeight: Tap.primary - 2, paddingHorizontal: 0 },
+  boxLarge: { minHeight: LARGE, paddingStart: Spacing.four - 4 },
+  prefixLarge: { fontSize: 22, lineHeight: 30, paddingEnd: Spacing.three - 2 },
+  inputLarge: { fontSize: 22, lineHeight: 28, letterSpacing: 0.6, minHeight: LARGE - 2 },
   eye: { width: Tap.primary, minHeight: Tap.min, alignItems: 'center', justifyContent: 'center' },
 }));

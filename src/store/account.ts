@@ -51,9 +51,11 @@ type AccountState = {
   signUp: (input: { name: string; email: string; phone: string; password: string }) => Promise<void>;
   /**
    * The SMS code, typed back. Signed in when the number has an account;
-   * otherwise the ticket that opens one (`signUpWithTicket`).
+   * otherwise the ticket that opens one (`signUpWithTicket`). `yes` is told
+   * the moment the shop agrees, while the orders are still being fetched;
+   * the welcome waits for it.
    */
-  signInWithCode: (phone: string, code: string) => Promise<{ ticket: string } | null>;
+  signInWithCode: (phone: string, code: string, yes?: () => Promise<void>) => Promise<{ ticket: string } | null>;
   signUpWithTicket: (ticket: string, name: string, email: string) => Promise<void>;
   signOut: () => Promise<void>;
   /** The password re-entered, or the code for an account without one; throws the shop's refusal. */
@@ -178,12 +180,14 @@ export const useAccount = create<AccountState>()(
         set({ moment: { kind: 'in', name: firstName(account.name), at: Date.now() } });
       },
 
-      signInWithCode: async (phone, code) => {
+      signInWithCode: async (phone, code, yes) => {
         const result = await accountApi.verifyCode(phone, code);
         if ('ticket' in result) return { ticket: result.ticket };
+        const seen = yes?.();
         await adopt(result.token, result.account, set);
         track('login', { method: 'phone' });
         await claimAndSync(result.token, get);
+        await seen;
         set({ moment: { kind: 'in', name: firstName(result.account.name), at: Date.now() } });
         return null;
       },

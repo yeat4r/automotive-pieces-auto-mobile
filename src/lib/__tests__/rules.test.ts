@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 
 import type { ShopSettings } from '@/api/shop';
 import { fieldProblem, isEmail, signupProblems } from '@/lib/account';
-import { checkoutProblems, delaySpan, deliveryDelay } from '@/lib/checkout';
+import { checkoutProblems, delaySpan, deliveryDelay, phoneAsTyped } from '@/lib/checkout';
 import { formatDT, yearSpan } from '@/lib/format';
 import type { CheckoutDetails } from '@/store/checkout';
 
@@ -128,5 +128,27 @@ describe('delaySpan', () => {
   assert.equal(delaySpan('24h', '48–72h'), '24–72h');
   assert.equal(delaySpan('24h', null), '24h');
     assert.equal(delaySpan('24h', '2 à 3 jours'), '24h / 2 à 3 jours');
+  });
+});
+
+describe('a number while it is typed', () => {
+  const typed = (keys: string) => [...keys].reduce((shown, key) => phoneAsTyped(shown + key, shown), '');
+  it('falls into the groups it is written in here', () => {
+    assert.equal(typed('2'), '2');
+    assert.equal(typed('223'), '22 3');
+    assert.equal(typed('22334455'), '22 334 455');
+  });
+  it('loses its last figure when one is deleted, across a space too', () => {
+    assert.equal(phoneAsTyped('22 334 ', '22 334 4'), '22 334');
+    assert.equal(phoneAsTyped('22', '22 3'), '22');
+  });
+  it('leaves out the country, which is already beside the field', () => {
+    assert.equal(phoneAsTyped('+216 22 334 455', ''), '22 334 455');
+    assert.equal(phoneAsTyped('0021622334455', ''), '22 334 455');
+    assert.equal(typed('21612345'), '21 612 345');
+  });
+  it('is left alone when it is changed in its middle, or is too long to be one', () => {
+    assert.equal(phoneAsTyped('22 34 455', '22 334 455'), '22 34 455');
+    assert.equal(phoneAsTyped('22 334 4556', '22 334 455'), '22 334 4556');
   });
 });

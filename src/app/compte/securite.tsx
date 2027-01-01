@@ -6,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } fro
 
 import { accountApi, type SignedInDevice } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
+import { PhoneCode } from '@/components/phone-code';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -21,7 +22,6 @@ import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
 import { LockedPhoneArt } from '@/illustrations/lock-art';
 import { PASSWORD_MIN, passwordProblem } from '@/lib/account';
-import { tunisianDigits } from '@/lib/checkout';
 import { ltr, shortDate } from '@/lib/format';
 import { feel } from '@/lib/haptics';
 import { Spring } from '@/lib/motion';
@@ -163,7 +163,6 @@ export default function SecurityScreen() {
           onLapsed={lapsed}
           onLinked={() => {
             setOpen(null);
-            feel.done();
             toast({ message: t('security.phoneLinked'), tone: 'success' });
           }}
         />
@@ -330,113 +329,25 @@ function OutRow({ label, busy, onPress }: { label: string; busy: boolean; onPres
  * does, a typed one proves nothing. So it is asked for, then the code.
  */
 function PhoneForm({ onLinked, onLapsed }: { onLinked: () => void; onLapsed: (f: ApiFailure) => Promise<boolean> }) {
-  const { C } = useTheme();
   const styles = useStyles();
-  const { t, rtl, locale } = useI18n();
-  const account = useAccount((s) => s.account);
+  const { locale } = useI18n();
   const setAccount = useAccount((s) => s.setAccount);
-  const [phone, setPhone] = useState(account?.phone ?? '');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<DictKey | null>(null);
-
-  const fail = async (err: unknown) => {
-    const f: ApiFailure = err instanceof ApiError ? err.failure : { kind: 'offline' };
-    if (await onLapsed(f)) return;
-    setError(
-      f.kind === 'invalid' && f.field === 'phone'
-        ? f.reason === 'taken'
-          ? 'security.phoneTaken'
-          : f.reason === 'same'
-            ? 'security.phoneSame'
-            : 'auth.err.phone'
-        : f.kind === 'invalid' && f.field === 'code'
-          ? f.reason === 'too_many' || f.reason === 'expired'
-            ? `auth.err.code.${f.reason}`
-            : 'auth.err.code.wrong'
-          : f.kind === 'rateLimited'
-            ? 'auth.err.rateLimited'
-            : f.kind === 'offline' || f.kind === 'timeout'
-              ? 'state.offlineBody'
-              : 'state.serverBody',
-    );
+  const token = () => {
+    const held = accountToken();
+    if (!held) throw new ApiError({ kind: 'unauthorized' }, 'not signed in');
+    return held;
   };
-
-  const send = async () => {
-    const token = accountToken();
-    const digits = tunisianDigits(phone);
-    if (!token) return;
-    if (!digits) return setError('auth.err.phone');
-    setError(null);
-    setBusy(true);
-    try {
-      await accountApi.sendLinkCode(token, digits, locale);
-      setSent(true);
-      setCode('');
-    } catch (err) {
-      await fail(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const link = async () => {
-    const token = accountToken();
-    const digits = tunisianDigits(phone);
-    if (!token || !digits || code.length !== 6) return;
-    setError(null);
-    setBusy(true);
-    try {
-      const { account: next } = await accountApi.linkPhone(token, digits, code);
-      setAccount(next);
-      onLinked();
-    } catch (err) {
-      await fail(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <View style={styles.form}>
-      <FormField
-        label={t('auth.phoneNumber')}
-        value={phone}
-        onChangeText={(v) => {
-          setPhone(v);
-          setSent(false);
+      <PhoneCode
+        send={async (digits) => accountApi.sendLinkCode(token(), digits, locale)}
+        check={async (digits, code) => (await accountApi.linkPhone(token(), digits, code)).account}
+        meanwhile={onLapsed}
+        onRight={(account) => {
+          setAccount(account);
+          onLinked();
         }}
-        keyboardType="phone-pad"
-        prefix="+216"
-        placeholder="22 334 455"
-        maxLength={30}
-        ltr
       />
-      {sent ? (
-        <FormField
-          label={t('auth.code')}
-          value={code}
-          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
-          autoFocus
-          maxLength={6}
-          ltr
-          onSubmitEditing={() => void link()}
-        />
-      ) : null}
-      {error ? (
-        <Text variant="hint" tone={C.danger} accessibilityLiveRegion="assertive" style={{ textAlign: rtl ? 'right' : 'left' }}>
-          {t(error)}
-        </Text>
-      ) : null}
-      {sent ? (
-        <Button label={t('auth.verify')} onPress={() => void link()} loading={busy} disabled={code.length !== 6} />
-      ) : (
-        <Button label={t('auth.sendCode')} icon="message-square" onPress={() => void send()} loading={busy} />
-      )}
     </View>
   );
 }

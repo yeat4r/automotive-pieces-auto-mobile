@@ -1,43 +1,50 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
-import { Button } from '@/components/ui/button';
-import { FormField } from '@/components/ui/form-field';
-import { Text } from '@/components/ui/text';
+import { Clock } from '@/components/clock';
 import { PhoneSignIn } from '@/components/phone-sign-in';
 import { RoadPhoto } from '@/components/road-photo';
-import { Segmented } from '@/components/ui/segmented';
-import { familyFor, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
-import { themed, useTheme } from '@/hooks/use-theme';
-import { useKeyboardUp } from '@/hooks/use-keyboard-up';
+import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
+import { PageTitle } from '@/components/ui/page-title';
+import { PhotoBack } from '@/components/ui/photo-back';
+import { Text } from '@/components/ui/text';
+import { TextLink } from '@/components/ui/text-link';
+import { Radius, Spacing } from '@/constants/theme';
+import { useKeyboardHeight } from '@/hooks/use-keyboard-up';
 import { useShopSettings } from '@/hooks/use-shop-settings';
+import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
-import { Ease, Spring, timed } from '@/lib/motion';
 import { fieldProblem, isEmail, signupProblems, type SignupField } from '@/lib/account';
+import { Ease, Spring, timed } from '@/lib/motion';
 import { useAccount } from '@/store/account';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 type Method = 'phone' | 'email';
 
 /**
- * Sign in, create an account, or ask for a new password — one screen, three
- * modes, because they are one decision for the customer ("I want my
- * account") and switching between them should not lose what was typed.
+ * Sign in, create an account, or ask for a new password — one page, because
+ * they are one decision for the customer ("I want my account") and switching
+ * between them should not lose what was typed.
  *
- * One line says what an account is for; from the basket (`then=checkout`),
- * that ordering takes one.
- *
- * A new password is chosen on the website's reset page, from the e-mailed
- * link — one reset flow for both front doors, not two.
+ * It opens on the shop's road, whole and from edge to edge, as the welcome
+ * and Apparence do, and asks one question on the sheet over it. The road
+ * gives way to the keyboard, and never altogether (the phone-number sign-in
+ * of Open UI 1085260209).
  *
  * When the shop can send texts, a code by SMS comes first (components/
  * phone-sign-in): no password to remember, and a number with no account
  * opens one on the way. The e-mail and password stay one tap away.
+ *
+ * One line says what an account is for; from the basket (`then=checkout`),
+ * that ordering takes one. A new password is chosen on the website's reset
+ * page, from the e-mailed link — one reset flow for both front doors.
  */
 export default function SignInScreen() {
   const { C } = useTheme();
@@ -46,6 +53,8 @@ export default function SignInScreen() {
   const params = useLocalSearchParams<{ mode?: Mode; then?: string }>();
   const { t, rtl } = useI18n();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const signIn = useAccount((s) => s.signIn);
   const signUp = useAccount((s) => s.signUp);
 
@@ -63,13 +72,21 @@ export default function SignInScreen() {
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<SignupField, DictKey>>>({});
   const [error, setError] = useState<DictKey | null>(null);
+  const [below, setBelow] = useState(0);
   const passwordRef = useRef<TextInputInstance>(null);
 
-  const switchTo = (next: Mode) => {
-    setMode(next);
+  const clean = () => {
     setErrors({});
     setError(null);
     setSent(false);
+  };
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    clean();
+  };
+  const choose = (next: Method) => {
+    setChosen(next);
+    clean();
   };
 
   const general = (failure: ApiFailure): DictKey =>
@@ -137,190 +154,188 @@ export default function SignInScreen() {
   };
 
   const title = mode === 'signup' && method === 'email' ? t('auth.signUp') : mode === 'forgot' && method === 'email' ? t('auth.forgotTitle') : t('auth.signIn');
+  // Whichever way they sign in: what an account is for.
+  const why = t(params.then === 'checkout' ? 'auth.whyOrder' : 'auth.why');
   const err = (f: SignupField) => (errors[f] ? t(errors[f]!) : null);
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title }} />
-      <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-        <View style={styles.column}>
-          <Road />
-          {/* Whichever way they sign in: what an account is for. */}
-          <Text variant="body" tone={C.text} style={{ textAlign: rtl ? 'right' : 'left' }}>
-            {mode === 'forgot' && method === 'email' ? t('auth.forgotWhy') : t(params.then === 'checkout' ? 'auth.whyOrder' : 'auth.why')}
-          </Text>
-
-          {phoneCode ? (
-            <Segmented
-              testID="auth-method"
-              value={method}
-              onChange={(m) => {
-                setChosen(m);
-                setError(null);
-                setErrors({});
-              }}
-              options={[
-                { key: 'phone', label: t('auth.byPhone') },
-                { key: 'email', label: t('auth.byEmail') },
-              ]}
-            />
-          ) : null}
-
-          {method === 'phone' ? (
-            <PhoneSignIn onDone={done} />
-          ) : (
-            <>
-              {mode === 'signup' ? (
-                <FormField
-                  label={t('auth.name')}
-                  value={name}
-                  onChangeText={setName}
-                  autoComplete="name"
-                  textContentType="name"
-                  maxLength={80}
-                  error={err('name')}
-                />
-              ) : null}
-
-              <FormField
-                label={t('auth.email')}
-                placeholder="nom@exemple.tn"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="email"
-                textContentType={mode === 'signup' ? 'emailAddress' : 'username'}
-                maxLength={200}
-                error={err('email')}
-                ltr
-                onSubmitEditing={() => (mode === 'forgot' ? submit() : passwordRef.current?.focus())}
-              />
-
-              {mode === 'signup' ? (
-                <FormField
-                  label={t('auth.phone')}
-                  placeholder="22 334 455"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  maxLength={30}
-                  error={err('phone')}
-                  ltr
-                />
-              ) : null}
-
-              {mode !== 'forgot' ? (
-                <FormField
-                  ref={passwordRef}
-                  label={t('auth.password')}
-                  hint={mode === 'signup' ? t('auth.passwordHint') : null}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  textContentType={mode === 'signup' ? 'newPassword' : 'password'}
-                  maxLength={72}
-                  error={err('password')}
-                  ltr
-                  onSubmitEditing={submit}
-                />
-              ) : null}
-
-              {error ? (
-                <Text variant="hint" tone={C.danger} accessibilityLiveRegion="assertive">
-                  {t(error)}
-                </Text>
-              ) : null}
-              {sent ? (
-                <Text variant="body" tone={C.success} accessibilityLiveRegion="polite">
-                  {t('auth.forgotSent')}
-                </Text>
-              ) : null}
-
-              <Button
-                label={mode === 'signup' ? t('auth.signUp') : mode === 'forgot' ? t('auth.forgotSend') : t('auth.signIn')}
-                onPress={submit}
-                loading={busy}
-              />
-
-              <View style={styles.links}>
-                {mode === 'signin' ? (
-                  <>
-                    <Link label={t('auth.forgot')} onPress={() => switchTo('forgot')} rtl={rtl} />
-                    <Link label={t('auth.noAccount')} onPress={() => switchTo('signup')} rtl={rtl} />
-                  </>
-                ) : mode === 'signup' ? (
-                  <Link label={t('auth.haveAccount')} onPress={() => switchTo('signin')} rtl={rtl} />
+    <View style={styles.root}>
+      <Stack.Screen options={{ title, headerShown: false }} />
+      {/* The clock is on the photograph, which is dark at the top at any hour. */}
+      {focused ? <Clock style="light" /> : null}
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView bounces={false} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+          <Road below={below} />
+          <View style={styles.panel}>
+            <View style={[styles.column, { paddingBottom: insets.bottom + Spacing.three }]} onLayout={(e) => setBelow(Math.round(e.nativeEvent.layout.height))}>
+              <Animated.View key={method === 'phone' ? 'phone' : mode} entering={FadeIn.duration(260).reduceMotion(ReduceMotion.System)} style={styles.step}>
+                {method === 'phone' ? (
+                  <PhoneSignIn onDone={done} page={{ why, foot: <TextLink label={t('auth.byEmail')} onPress={() => choose('email')} testID="auth-method-email" /> }} />
                 ) : (
-                  <Link label={t('auth.back')} onPress={() => switchTo('signin')} rtl={rtl} />
+                  <>
+                    <PageTitle title={title} under={mode === 'forgot' ? t('auth.forgotWhy') : why} />
+                    {mode === 'signup' ? (
+                      <FormField
+                        label={t('auth.name')}
+                        value={name}
+                        onChangeText={setName}
+                        autoCapitalize="words"
+                        autoComplete="name"
+                        textContentType="name"
+                        maxLength={80}
+                        error={err('name')}
+                      />
+                    ) : null}
+
+                    <FormField
+                      label={t('auth.email')}
+                      placeholder="nom@exemple.tn"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      autoComplete="email"
+                      textContentType={mode === 'signup' ? 'emailAddress' : 'username'}
+                      maxLength={200}
+                      error={err('email')}
+                      ltr
+                      onSubmitEditing={() => (mode === 'forgot' ? submit() : passwordRef.current?.focus())}
+                    />
+
+                    {mode === 'signup' ? (
+                      <FormField
+                        label={t('auth.phone')}
+                        placeholder="22 334 455"
+                        value={phone}
+                        onChangeText={setPhone}
+                        keyboardType="phone-pad"
+                        autoComplete="tel"
+                        textContentType="telephoneNumber"
+                        maxLength={30}
+                        error={err('phone')}
+                        ltr
+                      />
+                    ) : null}
+
+                    {mode !== 'forgot' ? (
+                      <FormField
+                        ref={passwordRef}
+                        label={t('auth.password')}
+                        hint={mode === 'signup' ? t('auth.passwordHint') : null}
+                        value={password}
+                        onChangeText={setPassword}
+                        secret
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                        textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+                        maxLength={72}
+                        error={err('password')}
+                        ltr
+                        onSubmitEditing={submit}
+                      />
+                    ) : null}
+                    {mode === 'signin' ? <TextLink label={t('auth.forgot')} onPress={() => switchTo('forgot')} style={[styles.forgot, { alignSelf: rtl ? 'flex-start' : 'flex-end' }]} /> : null}
+
+                    {error ? (
+                      <Text variant="hint" tone={C.danger} accessibilityLiveRegion="assertive" style={{ textAlign: rtl ? 'right' : 'left' }}>
+                        {t(error)}
+                      </Text>
+                    ) : null}
+                    {sent ? (
+                      <Text variant="body" tone={C.success} accessibilityLiveRegion="polite" style={{ textAlign: rtl ? 'right' : 'left' }}>
+                        {t('auth.forgotSent')}
+                      </Text>
+                    ) : null}
+
+                    <Button label={mode === 'signup' ? t('auth.signUp') : mode === 'forgot' ? t('auth.forgotSend') : t('auth.signIn')} onPress={submit} loading={busy} />
+
+                    <View style={styles.links}>
+                      {mode === 'signin' ? (
+                        <TextLink label={t('auth.noAccount')} onPress={() => switchTo('signup')} />
+                      ) : mode === 'signup' ? (
+                        <TextLink label={t('auth.haveAccount')} onPress={() => switchTo('signin')} />
+                      ) : (
+                        <TextLink label={t('auth.back')} onPress={() => switchTo('signin')} />
+                      )}
+                      {phoneCode ? <TextLink label={t('auth.sendCode')} onPress={() => choose('phone')} testID="auth-method-phone" /> : null}
+                    </View>
+                  </>
                 )}
-              </View>
-            </>
-          )}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              </Animated.View>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <PhotoBack otherwise="/compte" />
+    </View>
   );
 }
 
-const ROAD = 176;
+/** What the sheet takes of the road. */
+const OVERLAP = Spacing.four;
+/** Where the car is in its photograph, from the top (components/road-photo). */
+const CAR = 0.56;
 
 /**
  * The shop's road over the form, at the app's own hour: noon by day, the
- * headlights on by night. It gives its room back as soon as somebody types.
+ * headlights on by night. It takes what the form and the keyboard leave, with
+ * the car always in the middle of what is seen of it.
  */
-function Road() {
+function Road({ below }: { /** How tall the form is. */ below: number }) {
   const { dark } = useTheme();
   const styles = useStyles();
   const { rtl } = useI18n();
-  const width = Math.min(useWindowDimensions().width, MaxContentWidth) - Spacing.three * 2;
-  const typing = useKeyboardUp();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const most = Math.round(Math.max(200, Math.min(width * 1.25, height * 0.56)));
+  const least = insets.top + 84;
+  const room = Math.round(Math.max(least, Math.min(most, height - keyboard - below + OVERLAP)));
+  // In a browser window wider than it is tall, the road keeps its proportions in the middle of the page.
+  const across = Math.min(width, Math.round(most * 2.4));
+
   const hour = useSharedValue(dark ? 1 : 0);
   useEffect(() => {
     hour.set(withTiming(dark ? 1 : 0, timed(900, Ease.inOut)));
   }, [dark, hour]);
-  const open = useSharedValue(1);
-  useEffect(() => {
-    open.set(withSpring(typing ? 0 : 1, Spring.smooth));
-  }, [typing, open]);
-  // The column's own gap closes with it.
-  const room = useAnimatedStyle(() => ({ height: ROAD * open.get(), opacity: open.get(), marginBottom: -Spacing.three * (1 - open.get()) }));
-  return (
-    <Animated.View style={[styles.road, room]}>
-      <RoadPhoto width={width} height={ROAD} hour={hour} lit={dark} mirrored={rtl} />
-    </Animated.View>
-  );
-}
 
-function Link({ label, onPress, rtl }: { label: string; onPress: () => void; rtl: boolean }) {
-  const { C } = useTheme();
-  const styles = useStyles();
+  const tall = useSharedValue(room);
+  const measured = useRef(false);
+  useEffect(() => {
+    // The form is known only once it is laid out: the road is at its place from the start, and moves from there.
+    tall.set(measured.current ? withSpring(room, Spring.smooth) : room);
+    if (below) measured.current = true;
+  }, [room, below, tall]);
+
+  const top = insets.top;
+  const window = useAnimatedStyle(() => ({ height: tall.get() }));
+  const photo = useAnimatedStyle(() => {
+    const h = tall.get();
+    const middle = (top + h - OVERLAP) / 2;
+    return { transform: [{ translateY: Math.max(h - most, Math.min(0, middle - most * CAR)) }] };
+  });
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
-      <Text style={{ fontFamily: familyFor('bodySemi', rtl), fontSize: 15, color: C.text, textDecorationLine: 'underline', textAlign: 'center' }}>
-        {label}
-      </Text>
-    </Pressable>
+    <Animated.View style={[styles.road, window]}>
+      <Animated.View style={[{ width: across, height: most }, photo]}>
+        <RoadPhoto width={across} height={most} hour={hour} lit={dark} mirrored={rtl} />
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const useStyles = themed(({ C }) => ({
   root: { flex: 1, backgroundColor: C.background },
-  scroll: { paddingBottom: Spacing.six },
-  column: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    gap: Spacing.three,
-  },
-  road: { borderRadius: Radius.sheet, overflow: 'hidden' },
-  links: { gap: Spacing.one, alignItems: 'center' },
-  link: { minHeight: Tap.min, justifyContent: 'center', paddingHorizontal: Spacing.two },
+  flex: { flex: 1 },
+  scroll: { flexGrow: 1 },
+  road: { overflow: 'hidden', alignItems: 'center', backgroundColor: '#000000' },
+  panel: { flexGrow: 1, marginTop: -OVERLAP, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, backgroundColor: C.background },
+  // A form as wide as a tablet is a form nobody can read across.
+  column: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.four },
+  step: { gap: Spacing.three },
+  forgot: { paddingHorizontal: 0, marginTop: -Spacing.three, marginBottom: -Spacing.two },
+  links: { alignItems: 'center' },
 }));
+
+export { RouteError as ErrorBoundary } from '@/components/ui/route-error';

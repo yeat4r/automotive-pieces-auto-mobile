@@ -8,6 +8,7 @@ import { accountApi } from '@/api/account';
 import { ApiError, type ApiFailure } from '@/api/client';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { CODE, CodeField, useCode } from '@/components/ui/code-field';
 import { FormField } from '@/components/ui/form-field';
 import { Text } from '@/components/ui/text';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
@@ -196,7 +197,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
   const toast = useToast((s) => s.show);
   const [value, setValue] = useState('');
   const [password, setPassword] = useState('');
-  const [code, setCode] = useState('');
+  const entry = useCode();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<DictKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -207,7 +208,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
     setOpened(field);
     setValue(field === 'name' ? (account?.name ?? '') : field === 'email' ? (account?.email ?? '') : '');
     setPassword('');
-    setCode('');
+    entry.type('');
     setSentTo(null);
     setError(null);
   }
@@ -222,6 +223,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
       await signOut();
       return;
     }
+    if (f.kind === 'invalid' && f.field === 'code') entry.wrong(entry.code);
     setError(
       f.kind === 'invalid' && f.field === 'name'
         ? 'checkout.err.customerName'
@@ -273,7 +275,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
         token,
         field === 'name'
           ? { name: next }
-          : { email: next, ...(emailChanged ? (byCode ? { code } : { password }) : {}) },
+          : { email: next, ...(emailChanged ? (byCode ? { code: entry.code } : { password }) : {}) },
       );
       setAccount(saved);
       toast({ message: t('profile.saved'), tone: 'success' });
@@ -285,7 +287,7 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
     }
   };
 
-  const proofReady = !emailChanged || (byCode ? code.length === 6 : password.length > 0);
+  const proofReady = !emailChanged || (byCode ? entry.code.length === CODE : password.length > 0);
 
   return (
     <BottomSheet scrolls visible={field !== null} onClose={onClose} title={field === 'email' ? t('profile.editEmail') : t('profile.editName')}>
@@ -321,17 +323,10 @@ function EditSheet({ field, onClose }: { field: 'name' | 'email' | null; onClose
             <View style={styles.proof}>
               <Text variant="hint">{t('profile.emailProofCode')}</Text>
               {sentTo ? (
-                <FormField
-                  label={t('delete.code')}
-                  hint={t('delete.codeLead', { phone: sentTo })}
-                  value={code}
-                  onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
-                  keyboardType="number-pad"
-                  autoComplete="one-time-code"
-                  textContentType="oneTimeCode"
-                  maxLength={6}
-                  ltr
-                />
+                <>
+                  <Text variant="hint">{t('delete.codeLead', { phone: sentTo })}</Text>
+                  <CodeField label={t('delete.code')} entry={entry} autoFocus onSubmit={() => void save()} />
+                </>
               ) : (
                 <Button label={t('delete.sendCode')} variant="secondary" loading={busy} onPress={() => void sendCode()} />
               )}
