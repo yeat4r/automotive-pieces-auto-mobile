@@ -1,12 +1,13 @@
-import { Feather } from '@expo/vector-icons';
 import { Stack, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Clock } from '@/components/clock';
 import { RoadPhoto } from '@/components/road-photo';
+import { DrawnTick } from '@/components/ui/drawn-tick';
+import { useMarked } from '@/components/ui/mark';
 import { PhotoBack } from '@/components/ui/photo-back';
 import { PressScale } from '@/components/ui/press-scale';
 import { Brand, familyFor, Palettes, Radius, Spacing } from '@/constants/theme';
@@ -14,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { ScreenPreview } from '@/illustrations/screen-preview';
 import { feel } from '@/lib/haptics';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, timed } from '@/lib/motion';
 import { useAppearance, type AppearanceChoice } from '@/store/appearance';
 
 const CHOICES: AppearanceChoice[] = ['auto', 'light', 'dark'];
@@ -120,12 +121,9 @@ export default function AppearanceScreen() {
 
 /** One hour of the day, as a picture of the app at that hour. */
 function Choice({ on, label, hint, choice, width, rtl, ink, onPress }: { on: boolean; label: string; hint?: string; choice: AppearanceChoice; width: number; rtl: boolean; ink: object; onPress: () => void }) {
-  const picked = useSharedValue(on ? 1 : 0);
-  useEffect(() => {
-    picked.set(withSpring(on ? 1 : 0, on ? Spring.bouncy : Spring.smooth));
-  }, [on, picked]);
-  const ring = useAnimatedStyle(() => ({ opacity: Math.min(1, picked.get()), transform: [{ scale: 0.96 + picked.get() * 0.04 }] }));
-  const tick = useAnimatedStyle(() => ({ transform: [{ scale: picked.get() }] }));
+  const { full, written } = useMarked(on);
+  const ring = useAnimatedStyle(() => ({ opacity: Math.min(1, full.get()), transform: [{ scale: 0.96 + full.get() * 0.04 }] }));
+  const tick = useAnimatedStyle(() => ({ transform: [{ scale: full.get() }] }));
   const inner = width - RING * 2;
   return (
     <PressScale
@@ -144,7 +142,7 @@ function Choice({ on, label, hint, choice, width, rtl, ink, onPress }: { on: boo
         <ScreenPreview choice={choice} width={inner} />
         <View pointerEvents="none" style={[styles.edge, { margin: RING }]} />
         <Animated.View style={[styles.tick, rtl ? { left: RING + 6 } : { right: RING + 6 }, tick]}>
-          <Feather name="check" size={15} color={Brand.navy950} />
+          <DrawnTick size={20} color={Brand.navy950} weight={3} done={written} />
         </Animated.View>
       </View>
       <Animated.Text numberOfLines={1} style={[styles.label, { fontFamily: familyFor(on ? 'bodySemi' : 'bodyMedium', rtl) }, ink]}>

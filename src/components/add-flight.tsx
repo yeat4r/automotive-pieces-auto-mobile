@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, FadeOut, interpolate, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInUp, interpolate, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 
 import { PartImage } from '@/components/ui/part-image';
@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/text';
 import { Brand, familyFor, Radius, Spacing, studio, ZIndex } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
-import { Ease, Spring } from '@/lib/motion';
+import { Ease, Move, Spring } from '@/lib/motion';
 import type { Rect } from '@/lib/where';
 
 type Point = { x: number; y: number };
@@ -146,7 +146,7 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
   return (
     <Animated.View
       entering={FadeInUp.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}
-      exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)}
+      exiting={Move.goes}
       style={[styles.said, { right: Spacing.three, top: at.y + 30 }]}
     >
       <Pressable

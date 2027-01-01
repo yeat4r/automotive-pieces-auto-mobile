@@ -1,5 +1,5 @@
 import type { ImageTransition } from 'expo-image';
-import { Easing, FadeIn, FadeInLeft, FadeInRight, FadeOut, FadeOutLeft, FadeOutRight, LinearTransition, ReduceMotion, ZoomIn, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
+import { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, FadeOutLeft, FadeOutRight, LinearTransition, ReduceMotion, ZoomIn, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 
 export { between, landing, rubber, sprung } from './curves';
 
@@ -76,6 +76,8 @@ export const Move = {
   goes: FadeOut.duration(150).easing(Ease.inOut).reduceMotion(ReduceMotion.System),
   /** What stood for a page, under the page as it comes up over it: it holds until that one is there. */
   melts: FadeOut.duration(300).easing(Ease.leave).reduceMotion(ReduceMotion.System),
+  /** A part of the page that an answer has just called for: from a little under its place. */
+  rises: FadeInDown.duration(420).easing(Ease.settle).reduceMotion(ReduceMotion.System),
   /** One more in a row of them. */
   pops: ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System),
 };

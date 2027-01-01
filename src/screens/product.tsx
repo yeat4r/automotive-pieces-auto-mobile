@@ -2,7 +2,7 @@ import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, ZoomIn, type SharedValue } from 'react-native-reanimated';
+import Animated, { LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Product } from '@/api/catalogue';
@@ -33,7 +33,7 @@ import { shortCarName } from '@/lib/car-name';
 import { fitState } from '@/lib/fit';
 import { askedAbout, sharePart } from '@/lib/share-part';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
-import { Spring } from '@/lib/motion';
+import { Move, Spring } from '@/lib/motion';
 import { useI18n } from '@/i18n/provider';
 import { useGarage, vehicleLabel } from '@/store/garage';
 import { track } from '@/services/analytics';
@@ -907,7 +907,7 @@ function DrawnIsland({ product, onWidth }: { product: ProductDetail; onWidth: (w
         testID="product-cart-button"
       >
         {added ? (
-          <Animated.View entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)} style={[styles.islandAdded, row]}>
+          <Animated.View entering={Move.comes} exiting={Move.goes} style={[styles.islandAdded, row]}>
             <Feather name="check" size={15} color={C.success} />
             <Text accessibilityLiveRegion="polite" style={[styles.islandAddedText, { fontFamily: familyFor('bodySemi', rtl) }]}>
               {t('look.islandAdded')}
@@ -925,7 +925,7 @@ function DrawnIsland({ product, onWidth }: { product: ProductDetail; onWidth: (w
         >
           <Feather name="shopping-cart" size={19} color={C.text} />
           {count > 0 ? (
-            <Animated.View key={count} entering={ZoomIn.springify(Spring.bouncy.duration).dampingRatio(Spring.bouncy.dampingRatio).reduceMotion(ReduceMotion.System)} style={[styles.islandBadge, rtl ? { left: -10 } : { right: -10 }]}>
+            <Animated.View key={count} entering={Move.pops} style={[styles.islandBadge, rtl ? { left: -10 } : { right: -10 }]}>
               <Text style={[styles.islandBadgeText, { fontFamily: familyFor('headingStrong', false) }]}>{count > 99 ? '99+' : String(count)}</Text>
             </Animated.View>
           ) : null}

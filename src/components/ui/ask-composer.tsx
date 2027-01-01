@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import type { ReactNode, Ref } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { Border, Brand, familyFor, IconSize, Radius, Spacing, studio, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
@@ -10,14 +10,11 @@ import { useI18n } from '@/i18n/provider';
 import { NavCar } from '@/illustrations/vehicle';
 import { PhotoAdviceArt } from '@/illustrations/ways-art';
 import type { PickedPhoto } from '@/lib/photo';
-import { Spring } from '@/lib/motion';
+import { Move } from '@/lib/motion';
 import { Button } from './button';
 import { MakeLogo } from './make-logo';
 import { PressScale } from './press-scale';
 import { Text } from './text';
-
-/** Rows of the card making room for one another. */
-const making = LinearTransition.springify(Spring.smooth.duration).dampingRatio(1).reduceMotion(ReduceMotion.System);
 
 /**
  * A message to the shop, written as any message is: what it is about, the
@@ -100,9 +97,9 @@ export function AskComposer({
       />
 
       {photos.length ? (
-        <Animated.View entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)} style={[row, styles.shots]}>
+        <Animated.View entering={Move.comes} style={[row, styles.shots]}>
           {photos.map((p, i) => (
-            <Animated.View key={p.uri} layout={making} exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)} style={styles.shot}>
+            <Animated.View key={p.uri} layout={Move.glides} entering={Move.pops} exiting={Move.goes} style={styles.shot}>
               <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
               <Pressable accessibilityRole="button" accessibilityLabel={t('expert.remove')} hitSlop={8} onPress={() => onRemove(i)} style={styles.remove}>
                 <Feather name="x" size={16} color={Brand.white} />

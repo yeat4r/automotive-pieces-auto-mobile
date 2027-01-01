@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion, ZoomIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { ApiError } from '@/api/client';
 import { ordersApi, type Order, type ReturnReason, type ReturnWish } from '@/api/orders';
@@ -31,7 +31,7 @@ import { useI18n } from '@/i18n/provider';
 import { ParcelArt } from '@/illustrations/milestone';
 import { formatDate, ltr } from '@/lib/format';
 import { feel } from '@/lib/haptics';
-import { Ease, Move } from '@/lib/motion';
+import { Move } from '@/lib/motion';
 import { appendPhoto, pickPhoto, type PickedPhoto } from '@/lib/photo';
 import { coverCopy, MAX_RETURN_PHOTOS, returnErrorKey } from '@/lib/returns';
 import { track } from '@/services/analytics';
@@ -291,11 +291,11 @@ function ReturnForm({ order }: { order: Order }) {
 
                 {/* What that reason asks for. */}
                 {rule ? (
-                  <Animated.View key="details" entering={FadeInDown.duration(420).easing(Ease.settle).reduceMotion(ReduceMotion.System)} style={styles.block}>
+                  <Animated.View key="details" entering={Move.rises} style={styles.block}>
                     <Section title={t('returns.form.photos', { n: photos.length })} under={t(rule.photo === 'required' ? 'returns.form.photosRequired' : 'returns.form.photosOptional')} />
                     <View style={[row, styles.slots]}>
                       {photos.map((p, i) => (
-                        <Animated.View key={p.uri} entering={ZoomIn.springify().duration(420).reduceMotion(ReduceMotion.System)} style={styles.slot}>
+                        <Animated.View key={p.uri} layout={Move.glides} entering={Move.pops} exiting={Move.goes} style={styles.slot}>
                           <Image source={{ uri: p.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
                           <Pressable accessibilityRole="button" accessibilityLabel={t('expert.remove')} hitSlop={10} onPress={() => setPhotos((all) => all.filter((_, j) => j !== i))} style={styles.removeBtn}>
                             <Feather name="x" size={14} color={Brand.white} />

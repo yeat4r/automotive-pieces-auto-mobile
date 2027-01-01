@@ -23,15 +23,7 @@ import { DrawnTick } from './drawn-tick';
 export function Mark({ on, size = 24, bare = false, style }: { on: boolean; size?: number; bare?: boolean; style?: StyleProp<ViewStyle> }) {
   const { C } = useTheme();
   const styles = useStyles();
-  const full = useSharedValue(on ? 1 : 0);
-  const written = useSharedValue(on ? 1 : 0);
-  const was = useRef(on);
-  useEffect(() => {
-    if (was.current === on) return;
-    was.current = on;
-    full.set(withSpring(on ? 1 : 0, on ? Spring.bouncy : Spring.leave));
-    written.set(on ? withDelay(WRITES_AFTER, withTiming(1, timed(WRITES, Ease.inOut))) : withTiming(0, timed(ERASED)));
-  }, [on, full, written]);
+  const { full, written } = useMarked(on);
   const disc = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, full.get() * 3)), transform: [{ scale: Math.max(0, full.get()) }] }));
   const round = { width: size, height: size, borderRadius: size / 2 };
   return (
@@ -42,6 +34,20 @@ export function Mark({ on, size = 24, bare = false, style }: { on: boolean; size
       </Animated.View>
     </View>
   );
+}
+
+/** The two movements of it, for a choice that has a drawing of its own (compte/apparence): the disc, and the tick a moment after. */
+export function useMarked(on: boolean) {
+  const full = useSharedValue(on ? 1 : 0);
+  const written = useSharedValue(on ? 1 : 0);
+  const was = useRef(on);
+  useEffect(() => {
+    if (was.current === on) return;
+    was.current = on;
+    full.set(withSpring(on ? 1 : 0, on ? Spring.bouncy : Spring.leave));
+    written.set(on ? withDelay(WRITES_AFTER, withTiming(1, timed(WRITES, Ease.inOut))) : withTiming(0, timed(ERASED)));
+  }, [on, full, written]);
+  return { full, written };
 }
 
 const WRITES_AFTER = 60;

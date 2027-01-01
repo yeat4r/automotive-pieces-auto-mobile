@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
-import Animated, { cancelAnimation, FadeIn, FadeOut, interpolateColor, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Border, familyFor, Spacing } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useShake } from '@/hooks/use-shake';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
-import { Ease, Spring, timed } from '@/lib/motion';
+import { Ease, Move, Spring, timed } from '@/lib/motion';
 import { HELD } from '@/lib/text-size';
 import { Text } from './text';
 
@@ -177,11 +177,11 @@ function Cell({ figure, order, state, next, still }: { figure: string; order: nu
     <Animated.View style={[styles.cell, order === CODE / 2 && styles.half, box]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {/* Once the figure that was there has gone. What comes in or goes out is not what moves by itself: on a phone the two would write over each other. */}
       {figure ? (
-        <Animated.View exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}>
+        <Animated.View exiting={Move.goes}>
           <Figure figure={figure} state={state} />
         </Animated.View>
       ) : next ? (
-        <Animated.View entering={FadeIn.delay(140).duration(120).reduceMotion(ReduceMotion.System)}>
+        <Animated.View entering={Move.follows}>
           <Animated.View style={[styles.caret, caret]} />
         </Animated.View>
       ) : null}
