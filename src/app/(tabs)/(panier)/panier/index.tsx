@@ -481,7 +481,7 @@ function EmptyCart({ bottom }: { bottom: number }) {
       <View style={styles.emptyColumn}>
         {roomy ? (
           // What was looked at before shows its head over the tab bar; without it the drawing has that room.
-          <BasketScene width={scene} room={seen ? 0 : height - insets.top - bottom - UNDER_SCENE} families={top} onOpen={open} />
+          <BasketScene width={scene} room={seen ? 0 : height - insets.top - bottom - UNDER_SCENE} families={top} />
         ) : (
           <View style={styles.centre}>
             <BasketArt width={Math.min(200, scene * 0.6)} />

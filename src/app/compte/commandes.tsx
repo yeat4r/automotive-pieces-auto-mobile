@@ -12,6 +12,7 @@ import { OrderRoad } from '@/components/ui/order-road';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { Thumbs } from '@/components/ui/thumbs';
+import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
@@ -94,7 +95,6 @@ export default function OrdersScreen() {
               order={o}
               detail={details?.[o.ref] ?? null}
               loading={live.status === 'loading'}
-              onPress={() => router.push({ pathname: '/suivi/[ref]', params: { ref: o.ref } })}
             />
           ))
         )}
@@ -105,7 +105,7 @@ export default function OrdersScreen() {
   );
 }
 
-function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; detail: Order | null; loading: boolean; onPress: () => void }) {
+function OrderCard({ order, detail, loading }: { order: PlacedOrder; detail: Order | null; loading: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, locale, rtl } = useI18n();
@@ -122,50 +122,56 @@ function OrderCard({ order, detail, loading, onPress }: { order: PlacedOrder; de
   const moving = face?.on ? face : null;
 
   return (
-    <PressScale accessibilityRole="button" accessibilityLabel={[name, order.ref].filter(Boolean).join(', ')} onPress={onPress} style={styles.card} scaleTo={0.98}>
-      <View style={[row, styles.top]}>
-        <Thumbs families={families} />
-        <View style={styles.flex}>
-          {name ? (
-            <Text numberOfLines={2} style={[styles.name, align, { fontFamily: familyFor('bodySemi', rtl) }]}>
-              {name}
-            </Text>
-          ) : loading ? (
-            <Skeleton style={styles.nameSkeleton} />
-          ) : (
-            <Text style={[styles.name, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('done.items', { n: order.itemCount })}</Text>
-          )}
-          {more > 0 ? (
-            <Text variant="hint" style={align}>
-              {t('orders.more', { n: more })}
-            </Text>
-          ) : null}
-          {detail && !moving ? <StatusPill status={detail.status} method={detail.deliveryMethod} /> : null}
-        </View>
-        <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
-      </View>
-      {/* Still on its way: where, and for when, without opening it. */}
-      {moving ? (
-        <View style={styles.way}>
-          <View style={[row, styles.wayHead]}>
-            <Text style={[styles.wayState, { fontFamily: familyFor('bodySemi', rtl) }]}>{moving.status}</Text>
-            <Text style={[styles.flex, styles.wayWhen, { textAlign: rtl ? 'left' : 'right' }, moving.late && { color: C.danger }]} variant="hint" numberOfLines={1}>
-              {moving.line}
-            </Text>
-          </View>
-          <OrderRoad step={moving.step} steps={moving.steps} icon={detail?.deliveryMethod === 'PICKUP' ? 'package' : 'truck'} />
-        </View>
-      ) : null}
-      <View style={[row, styles.foot]}>
-        <View style={styles.flex}>
-          <Text variant="hint" style={align}>
-            {t('orders.placed', { date: formatDate(order.placedAt, locale) })}
-          </Text>
-          <Text style={[styles.ref, align, { fontFamily: familyFor('body', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
-        </View>
-        <Text style={[styles.total, { fontFamily: familyFor('headingStrong', rtl) }]}>{formatDT(order.total)}</Text>
-      </View>
-    </PressScale>
+    <ZoomLink href={{ pathname: '/suivi/[ref]', params: { ref: order.ref } }}>
+      <PressScale accessibilityRole="button" accessibilityLabel={[name, order.ref].filter(Boolean).join(', ')} style={styles.door} scaleTo={0.98}>
+        <ZoomFrom style={styles.card}>
+          <>
+            <View style={[row, styles.top]}>
+              <Thumbs families={families} />
+              <View style={styles.flex}>
+                {name ? (
+                  <Text numberOfLines={2} style={[styles.name, align, { fontFamily: familyFor('bodySemi', rtl) }]}>
+                    {name}
+                  </Text>
+                ) : loading ? (
+                  <Skeleton style={styles.nameSkeleton} />
+                ) : (
+                  <Text style={[styles.name, align, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('done.items', { n: order.itemCount })}</Text>
+                )}
+                {more > 0 ? (
+                  <Text variant="hint" style={align}>
+                    {t('orders.more', { n: more })}
+                  </Text>
+                ) : null}
+                {detail && !moving ? <StatusPill status={detail.status} method={detail.deliveryMethod} /> : null}
+              </View>
+              <Feather name={rtl ? 'chevron-left' : 'chevron-right'} size={IconSize.large} color={C.textMuted} />
+            </View>
+            {/* Still on its way: where, and for when, without opening it. */}
+            {moving ? (
+              <View style={styles.way}>
+                <View style={[row, styles.wayHead]}>
+                  <Text style={[styles.wayState, { fontFamily: familyFor('bodySemi', rtl) }]}>{moving.status}</Text>
+                  <Text style={[styles.flex, styles.wayWhen, { textAlign: rtl ? 'left' : 'right' }, moving.late && { color: C.danger }]} variant="hint" numberOfLines={1}>
+                    {moving.line}
+                  </Text>
+                </View>
+                <OrderRoad step={moving.step} steps={moving.steps} icon={detail?.deliveryMethod === 'PICKUP' ? 'package' : 'truck'} />
+              </View>
+            ) : null}
+            <View style={[row, styles.foot]}>
+              <View style={styles.flex}>
+                <Text variant="hint" style={align}>
+                  {t('orders.placed', { date: formatDate(order.placedAt, locale) })}
+                </Text>
+                <Text style={[styles.ref, align, { fontFamily: familyFor('body', rtl) }]}>{t('orders.ref', { ref: order.ref })}</Text>
+              </View>
+              <Text style={[styles.total, { fontFamily: familyFor('headingStrong', rtl) }]}>{formatDT(order.total)}</Text>
+            </View>
+          </>
+        </ZoomFrom>
+      </PressScale>
+    </ZoomLink>
   );
 }
 
@@ -196,6 +202,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   scroll: { paddingBottom: Spacing.six },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three },
   flex: { flex: 1, gap: 4 },
+  door: { borderRadius: Radius.card },
   card: {
     backgroundColor: C.card,
     borderRadius: Radius.card,

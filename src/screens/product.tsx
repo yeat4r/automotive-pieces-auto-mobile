@@ -1,7 +1,7 @@
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
+import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle, type HostInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring, ZoomIn, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,6 +29,7 @@ import { useShopSettings } from '@/hooks/use-shop-settings';
 import { useToastAbove } from '@/hooks/use-toast-above';
 import { shortCarName } from '@/lib/car-name';
 import { fitState } from '@/lib/fit';
+import { askedAbout, sharePart } from '@/lib/share-part';
 import { formatDT, ltr, yearSpan } from '@/lib/format';
 import { Spring } from '@/lib/motion';
 import { useI18n } from '@/i18n/provider';
@@ -39,6 +40,7 @@ import { useCheckout } from '@/store/checkout';
 import { delaySpan, deliveryDelay, estimateFor } from '@/lib/checkout';
 import { estimateDays } from '@/lib/estimate-text';
 import { useRecentParts } from '@/store/recent-parts';
+import type { Rect } from '@/store/basket-bar';
 import { useCartCount } from '@/store/cart';
 import { ProductTile } from '@/components/ui/product-tile';
 import { Rail } from '@/components/ui/rail';
@@ -242,23 +244,22 @@ function ProductBody({
   // customers lost the way to the basket); the island says the add itself.
   const launch = useFlight((s) => s.launch);
   const addButton = useRef<HostInstance>(null);
+  const picture = useRef<HostInstance>(null);
   const { width: screenWidth } = useWindowDimensions();
   const commit = () => {
     if (!addToCart(product, qty, { silent: true })) return;
     feel.done();
     setQty(1);
-    // The part flies from the button to the basket up in the header (components/add-flight).
+    // The part's own picture leaves the page for the basket up in the header
+    // (components/add-flight); from the button once the page has covered it.
     const fallback = { x: screenWidth - 38, y: insets.top + (Platform.OS === 'ios' ? 22 : 28) };
-    const fly = (to: { x: number; y: number }) =>
-      addButton.current?.measureInWindow((x, y, w, h) =>
-        launch({
-          from: { x: x + w / 2, y: y + h / 2 },
-          to,
-          slug: product.familySlug,
-          imageUrl: product.gallery[0] ? `${API_BASE_URL}${product.gallery[0]}` : null,
-          confirm: SYSTEM_GLASS,
-        }),
-      );
+    const fly = (to: { x: number; y: number }) => {
+      const leave = (from: Rect) => launch({ from, to, small: 22, slug: product.familySlug, imageUrl: product.gallery[0] ? `${API_BASE_URL}${product.gallery[0]}` : null, confirm: SYSTEM_GLASS });
+      picture.current?.measureInWindow((x, top, width, height) => {
+        if (width && top + height / 2 > insets.top + 90) return leave({ x, y: top, width, height });
+        addButton.current?.measureInWindow((bx, by, w, h) => leave({ x: bx + w / 2 - 28, y: by + h / 2 - 28, width: 56, height: 56 }));
+      });
+    };
     const cart = SYSTEM_GLASS ? null : cartSpot.current;
     if (cart) cart.measureInWindow((x, y, w, h) => fly(w ? { x: x + w / 2, y: y + h / 2 } : fallback));
     else fly(fallback);
@@ -381,7 +382,7 @@ function ProductBody({
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
       >
-        <ProductStage product={product} y={y}>
+        <ProductStage product={product} y={y} picture={picture}>
           <ShoppingFor />
         </ProductStage>
         <View style={styles.sheet}>
@@ -467,7 +468,7 @@ function ProductBody({
                     <FitAction icon="grid" label={t('look.seeFitsMine', { make: active.makeName })} on={fit.bg} onPress={() => router.push({ pathname: '/famille/[family]', params: { family: product.familySlug } })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' ? (
-                    <FitAction icon="message-circle" label={t('expert.askShop')} on={fit.bg} onPress={() => router.push({ pathname: '/demande', params: asked(product) })} />
+                    <FitAction icon="message-circle" label={t('expert.askShop')} on={fit.bg} onPress={() => router.push({ pathname: '/demande', params: askedAbout(product) })} />
                   ) : null}
                   {product.fitment === 'UNKNOWN' && settings?.contact.whatsapp ? (
                     // A quiet one with the green mark, not a green button: the
@@ -843,9 +844,9 @@ function SystemIsland({ product }: { product: ProductDetail }) {
       <Stack.Toolbar.Button
         icon="camera"
         accessibilityLabel={t('search.sendPhoto')}
-        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...asked(product) } })}
+        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...askedAbout(product) } })}
       />
-      <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel={t('product.share')} onPress={() => shareProduct(product)} />
+      <Stack.Toolbar.Button icon="square.and.arrow.up" accessibilityLabel={t('product.share')} onPress={() => sharePart(product)} />
       <Stack.Toolbar.Button
         accessibilityLabel={count > 0 ? `${t('look.cartButton')}, ${t('look.viewCartN', { n: count })}` : t('look.cartButton')}
         onPress={() => router.navigate('/panier')}
@@ -885,12 +886,12 @@ function DrawnIsland({ product, onWidth }: { product: ProductDetail; onWidth: (w
     >
       <IslandButton
         accessibilityLabel={t('search.sendPhoto')}
-        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...asked(product) } })}
+        onPress={() => router.push({ pathname: '/demande', params: { photo: '1', ...askedAbout(product) } })}
         style={styles.islandBtn}
       >
         <Feather name="camera" size={19} color={C.text} />
       </IslandButton>
-      <IslandButton accessibilityLabel={t('product.share')} onPress={() => shareProduct(product)} style={styles.islandBtn}>
+      <IslandButton accessibilityLabel={t('product.share')} onPress={() => sharePart(product)} style={styles.islandBtn}>
         <Feather name="share" size={19} color={C.text} />
       </IslandButton>
       <IslandButton
@@ -963,13 +964,6 @@ function IslandButton({
       {children}
     </Pressable>
   );
-}
-
-/** The part a question to the shop is about, as that page shows it (app/demande). */
-const asked = (product: ProductDetail) => ({ sku: product.sku, name: product.name, family: product.familySlug, ...(product.imageUrl ? { image: product.imageUrl } : {}) });
-
-function shareProduct(product: ProductDetail) {
-  Share.share({ message: `${product.name} — ${API_BASE_URL}/produit/${product.slug}` }).catch(() => undefined);
 }
 
 function Fact({ icon, title, value }: { icon: React.ComponentProps<typeof Feather>['name']; title: string; value: string }) {

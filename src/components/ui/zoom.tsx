@@ -1,6 +1,6 @@
 import { Link, useRouter, type Href } from 'expo-router';
-import { cloneElement, type ReactElement } from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { cloneElement, type ReactElement, type Ref } from 'react';
+import { Platform, StyleSheet, View, type HostInstance, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
  * From iOS 18 the system itself takes a tile to its page: the picture that
@@ -32,14 +32,14 @@ export function ZoomLink({ href, onOpen, children }: { href: Href; onOpen?: () =
   );
 }
 
-/** The picture the page grows out of: one to a card, inside its `ZoomLink`. */
-export function ZoomFrom({ style, children }: { style?: StyleProp<ViewStyle>; children: ReactElement }) {
-  const picture = (
-    <View collapsable={false} style={StyleSheet.flatten(style)}>
+/** The picture the page grows out of: one to a card, inside its `ZoomLink`. `picture` is told where it is, for what else leaves from it. */
+export function ZoomFrom({ style, picture, children }: { style?: StyleProp<ViewStyle>; picture?: Ref<HostInstance>; children: ReactElement }) {
+  const held = (
+    <View ref={picture} collapsable={false} style={StyleSheet.flatten(style)}>
       {children}
     </View>
   );
-  return ZOOMS ? <Link.AppleZoom>{picture}</Link.AppleZoom> : picture;
+  return ZOOMS ? <Link.AppleZoom>{held}</Link.AppleZoom> : held;
 }
 
 /** Where that picture is on the page. */

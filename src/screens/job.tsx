@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { jobsApi, type JobDetail, type Product } from '@/api/catalogue';
@@ -33,9 +33,9 @@ import { isJob, JOB_LOOKS, picksOf, sumOf, type JobId, type Pick } from '@/lib/j
 import { Spring } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { track } from '@/services/analytics';
+import { useBasketBar } from '@/store/basket-bar';
 import { useCart } from '@/store/cart';
 import { useGarage } from '@/store/garage';
-import { useToast } from '@/store/toast';
 
 /**
  * A job — "Faire la vidange" — as the shopping list it is.
@@ -116,7 +116,6 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
   const open = (product: Product) => router.push({ pathname: '/produit/[slug]', params: { slug: product.slug } });
 
   const addToCart = useAddToCart();
-  const toast = useToast((s) => s.show);
   const addAll = () => {
     const on = picks.flatMap((p) => (p.on && p.product ? [p.product] : []));
     // Stops at the first the basket has no room for, which says so itself.
@@ -125,7 +124,9 @@ function List({ id, detail, failed, onBack }: { id: JobId; detail: JobDetail | n
     feel.done();
     track('job_added', { job: id, parts: added.length, total });
     setTicked((was) => ({ ...was, ...Object.fromEntries(picks.map((p) => [p.kind.slug, false])) }));
-    toast({ message: t('job.added', { n: added.length }), action: { label: t('product.viewCart'), onPress: () => router.navigate('/panier') } });
+    AccessibilityInfo.announceForAccessibility(t('job.added', { n: added.length }));
+    const [first, ...others] = added;
+    useBasketBar.getState().show({ productId: first.id, slug: first.familySlug, imageUrl: first.imageUrl }, others.map((p) => p.id));
   };
 
   const { width } = useWindowDimensions();

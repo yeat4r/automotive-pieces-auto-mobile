@@ -1,5 +1,4 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
@@ -14,6 +13,7 @@ import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Rail } from './rail';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /**
  * "Que voulez-vous faire ?" — the way in for someone who knows the work and
@@ -50,7 +50,6 @@ function JobCard({ id, confirmed }: { id: JobId; confirmed: number }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  const router = useRouter();
   const engineId = useGarage((s) => s.active?.engineId);
   const look = JOB_LOOKS[id];
   // One confirmed out of several says less than what the job takes.
@@ -58,31 +57,32 @@ function JobCard({ id, confirmed }: { id: JobId; confirmed: number }) {
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
   const said = counted ? t('job.confirmed', { n: confirmed }) : t(look.what);
   return (
-    <PressScale
-      accessibilityRole="button"
-      accessibilityLabel={`${t(look.name)}, ${said}`}
-      // The page is asked for as the finger lands, and is there by the time it lifts.
-      onPressIn={() => void jobsApi.get(id, engineId).catch(() => undefined)}
-      onPress={() => router.push({ pathname: '/travaux/[job]', params: { job: id } })}
-      style={styles.card}
-      scaleTo={0.96}
-      testID={`job-${id}`}
-    >
-      <View style={styles.stage}>
-        <JobArt id={id} size={86} />
-      </View>
-      <View style={styles.words}>
-        <Text style={[styles.name, align, { fontFamily: familyFor('heading', rtl) }]} numberOfLines={2}>
-          {t(look.name)}
-        </Text>
-        <View style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          {counted ? <Feather name="check-circle" size={13} color={C.success} style={styles.glyph} /> : null}
-          <Text variant="hint" tone={counted ? C.success : C.textMuted} numberOfLines={2} style={styles.shrink}>
-            {said}
+    <ZoomLink href={{ pathname: '/travaux/[job]', params: { job: id } }}>
+      <PressScale
+        accessibilityRole="button"
+        accessibilityLabel={`${t(look.name)}, ${said}`}
+        // The page is asked for as the finger lands, and is there by the time it lifts.
+        onPressIn={() => void jobsApi.get(id, engineId).catch(() => undefined)}
+        style={styles.card}
+        scaleTo={0.96}
+        testID={`job-${id}`}
+      >
+        <ZoomFrom style={styles.stage}>
+          <JobArt id={id} size={86} />
+        </ZoomFrom>
+        <View style={styles.words}>
+          <Text style={[styles.name, align, { fontFamily: familyFor('heading', rtl) }]} numberOfLines={2}>
+            {t(look.name)}
           </Text>
+          <View style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+            {counted ? <Feather name="check-circle" size={13} color={C.success} style={styles.glyph} /> : null}
+            <Text variant="hint" tone={counted ? C.success : C.textMuted} numberOfLines={2} style={styles.shrink}>
+              {said}
+            </Text>
+          </View>
         </View>
-      </View>
-    </PressScale>
+      </PressScale>
+    </ZoomLink>
   );
 }
 

@@ -22,6 +22,7 @@ import { SearchDocked } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Glass, LIQUID_GLASS } from '@/components/ui/glass';
 import { Text } from '@/components/ui/text';
+import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { MakeLogo } from '@/components/ui/make-logo';
 import { LiveOrderCard } from '@/components/ui/live-order-card';
 import { MakeRail } from '@/components/ui/make-rail';
@@ -133,8 +134,6 @@ export default function HomeScreen() {
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   // Wider with a larger text setting, by as much as the names grow.
   const cat = Math.round(84 * Math.min(useTextScale(), FAMILY_GROWS));
-  const openFamily = (f: Family) =>
-    router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } });
 
   // First launch: the welcome, once. Only from here — a link into the app
   // opens what it points at.
@@ -281,20 +280,20 @@ export default function HomeScreen() {
                   </View>
                 ))
               : rail.map((f) => (
-                  <PressScale
-                    key={f.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                    onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
-                    onPress={() => openFamily(f)}
-                    style={[styles.cat, { width: cat }]}
-                    scaleTo={0.94}
-                  >
-                    <View style={styles.catDisc}>
-                      <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
-                    </View>
-                    <FamilyName name={f.name} room={cat} style={styles.catName} />
-                  </PressScale>
+                  <ZoomLink key={f.id} href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
+                    <PressScale
+                      accessibilityRole="button"
+                      accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                      onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
+                      style={[styles.cat, { width: cat }]}
+                      scaleTo={0.94}
+                    >
+                      <ZoomFrom style={styles.catDisc}>
+                        <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
+                      </ZoomFrom>
+                      <FamilyName name={f.name} room={cat} style={styles.catName} />
+                    </PressScale>
+                  </ZoomLink>
                 ))}
           </Rail>
           {/* The way in for whoever knows the work and not the parts. */}

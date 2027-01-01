@@ -2,10 +2,9 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SYSTEM_TAB_BAR, tabBarFootprint } from '@/components/tab-bar';
-import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, TabBarHeight, Tap, ZIndex } from '@/constants/theme';
+import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap, ZIndex } from '@/constants/theme';
+import { useFootRoom } from '@/hooks/use-foot-room';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Ease, Spring } from '@/lib/motion';
@@ -19,12 +18,13 @@ const WITH_ACTION_MS = 5000;
 /**
  * The one toast, drawn once at the root.
  *
- * Dark, not green, even for "ajouté au panier": a green slab at the bottom of
- * the screen reads as an alert, and this is a receipt. The check glyph
- * carries the "it worked".
+ * Dark, not green, even for good news: a green slab at the bottom of the
+ * screen reads as an alert, and this is a receipt. The check glyph carries
+ * the "it worked". What goes into the basket has a bar of its own
+ * (components/basket-bar).
  *
- * It sits above the tab bar's height whether or not the current screen has
- * one, and above the page's own bar where that is taller (hooks/use-toast-above).
+ * It sits over the tab bar, or over the page's own bar where that is taller
+ * (hooks/use-foot-room).
  *
  * Announced to the screen reader, because a toast is otherwise invisible to
  * someone who cannot see it slide in; and it does not steal focus, because a
@@ -35,8 +35,7 @@ export function ToastHost() {
   const styles = useStyles();
   const toast = useToast((s) => s.toast);
   const hide = useToast((s) => s.hide);
-  const above = useToast((s) => s.above);
-  const insets = useSafeAreaInsets();
+  const { room } = useFootRoom();
   const { rtl } = useI18n();
 
   useEffect(() => {
@@ -49,7 +48,7 @@ export function ToastHost() {
   if (!toast) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.layer, { bottom: Math.max(above, SYSTEM_TAB_BAR ? insets.bottom + TabBarHeight : tabBarFootprint(insets.bottom)) + Spacing.two }]}>
+    <View pointerEvents="box-none" style={[styles.layer, { bottom: room + Spacing.two }]}>
       <Animated.View
         key={toast.id}
         entering={FadeInDown.springify(Spring.smooth.duration).dampingRatio(0.86).reduceMotion(ReduceMotion.System)}

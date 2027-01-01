@@ -1,15 +1,17 @@
 import { Feather } from '@expo/vector-icons';
-import { View } from 'react-native';
+import { useRef } from 'react';
+import { View, type HostInstance } from 'react-native';
 
 import type { Product } from '@/api/catalogue';
 import { productApi } from '@/api/product';
 import { useGarage } from '@/store/garage';
-import { Brand, familyFor, plate, Radius, Spacing, studio, type ThemeColor } from '@/constants/theme';
+import { familyFor, plate, Radius, Spacing, studio, Tap, type ThemeColor } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
-import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { fitState, FIT_LOOK } from '@/lib/fit';
+import { usePickUp } from '@/store/peek';
+import { AddButton } from './add-button';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Price } from './price';
@@ -25,9 +27,14 @@ import { ZoomFrom, ZoomLink } from './zoom';
  * badge, shortened to fit a column, and a tile never drops it: in a grid
  * it is the one thing that separates two parts that look alike.
  *
- * A small "+" adds one without leaving the grid — beside the tile's own
- * button, never inside it, and absent for a part that cannot be bought or
- * is known not to fit (that one needs the product page's explanation).
+ * A "+" on the picture's corner adds one without leaving the grid, and says
+ * from then on how many are in the basket (ui/add-button) — beside the
+ * tile's own button, never inside it, and absent for a part that cannot be
+ * bought or is known not to fit (that one needs the product page's
+ * explanation). On the picture and not at the foot, where it stood on the
+ * end of a long price.
+ *
+ * Held, it comes up off the page with what can be done with it (components/peek).
  */
 const STOCK: Record<Product['availability'], { tone: ThemeColor; key: DictKey }> = {
   IN_STOCK: { tone: 'success', key: 'stock.inStock' },
@@ -35,15 +42,19 @@ const STOCK: Record<Product['availability'], { tone: ThemeColor; key: DictKey }>
   UNAVAILABLE: { tone: 'textFaint', key: 'stock.unavailable' },
 };
 
-/** The "+" (44) and a gap, kept free at the end of the price and stock lines. */
-const ADD_ROOM = 44 + Spacing.one;
+/** The picture's height, and how far in from its corner the "+" stands. */
+const ART = 116;
+const IN = 6;
+/** How long it is held before it comes up. */
+export const HOLD = 320;
 
 export function ProductTile({ product, maker = true }: { product: Product; /** Off on a maker's own page, where every part is its. */ maker?: boolean }) {
   const { C } = useTheme();
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const engineId = useGarage((st) => st.active?.engineId);
-  const addToCart = useAddToCart();
+  const picture = useRef<HostInstance>(null);
+  const { place, up, pickUp } = usePickUp(product);
   const quickAdd = product.availability !== 'UNAVAILABLE' && product.fitment !== 'DOES_NOT_FIT';
   const state = fitState(product);
   const fit = state ? { icon: FIT_LOOK[state].icon, iconTone: FIT_LOOK[state].iconTone, tone: FIT_LOOK[state].tone, key: FIT_LOOK[state].short } : null;
@@ -54,16 +65,20 @@ export function ProductTile({ product, maker = true }: { product: Product; /** O
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
 
   return (
-    <View style={styles.wrap}>
+    <View ref={place} collapsable={false} style={[styles.wrap, up && styles.up]}>
       <ZoomLink href={{ pathname: '/produit/[slug]', params: { slug: product.slug } }}>
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={[product.brand, product.name, fit ? t(fit.key) : null, stockLine].filter(Boolean).join(', ')}
           onPressIn={() => productApi.prefetch(product, engineId)}
+          onLongPress={pickUp}
+          delayLongPress={HOLD}
+          accessibilityActions={[{ name: 'longpress', label: t('peek.more') }]}
+          onAccessibilityAction={pickUp}
           style={styles.tile}
           pressedStyle={styles.pressed}
         >
-          <ZoomFrom style={[styles.art, product.imageUrl ? styles.photo : null]}>
+          <ZoomFrom picture={picture} style={[styles.art, product.imageUrl ? styles.photo : null]}>
             <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={96} label={product.name} tagIllustration plate />
           </ZoomFrom>
           <View style={[styles.body, start]}>
@@ -83,9 +98,7 @@ export function ProductTile({ product, maker = true }: { product: Product; /** O
                 </Text>
               </View>
             ) : null}
-            {/* Clear of the "+" in the corner: a long price ("118,00 DT" under
-                "138,60 DT") ran under it and lost its last digits. */}
-            <View style={[styles.foot, start, quickAdd && (rtl ? { paddingLeft: ADD_ROOM } : { paddingRight: ADD_ROOM })]}>
+            <View style={[styles.foot, start]}>
               <View style={styles.price}>
                 <Price value={product.price} compareAt={product.compareAtPrice} />
               </View>
@@ -99,35 +112,16 @@ export function ProductTile({ product, maker = true }: { product: Product; /** O
           </View>
         </PressScale>
       </ZoomLink>
-      {quickAdd ? (
-        <PressScale
-          accessibilityRole="button"
-          accessibilityLabel={t('product.quickAdd', { name: product.name })}
-          onPress={() => addToCart(product)}
-          hitSlop={4}
-          scaleTo={0.9}
-          style={[styles.add, rtl ? { left: Spacing.two } : { right: Spacing.two }]}
-          pressedStyle={{ backgroundColor: C.accentPressed }}
-        >
-          <Feather name="plus" size={20} color={C.onAccent} />
-        </PressScale>
-      ) : null}
+      {quickAdd ? <AddButton product={product} picture={picture} style={styles.add} /> : null}
     </View>
   );
 }
 
 const useStyles = themed(({ C, Elevation }) => ({
   wrap: { flex: 1 },
-  add: {
-    position: 'absolute',
-    bottom: Spacing.two,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: Brand.gold500,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // Held under the finger (components/peek): its place is kept.
+  up: { opacity: 0 },
+  add: { top: Spacing.two + ART - Tap.min - IN, left: Spacing.two + IN, right: Spacing.two + IN },
   tile: {
     flex: 1,
     backgroundColor: C.card,
@@ -139,7 +133,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   pressed: { backgroundColor: C.surface },
   photo: plate(C),
   art: {
-    height: 116,
+    height: ART,
     borderRadius: 14,
     ...studio(C),
     alignItems: 'center',

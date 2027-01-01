@@ -1,11 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { memo } from 'react';
-import { Text as Letters, View } from 'react-native';
+import { memo, useRef } from 'react';
+import { Text as Letters, View, type HostInstance } from 'react-native';
 
 import { productApi } from '@/api/product';
 import type { SearchResult } from '@/api/search';
 import { Border, familyFor, plate, Radius, studio, Tap, type ThemeColor } from '@/constants/theme';
-import { useAddToCart } from '@/hooks/use-add-to-cart';
 import { themed, useTheme } from '@/hooks/use-theme';
 import type { DictKey } from '@/i18n/dictionaries';
 import { useI18n } from '@/i18n/provider';
@@ -13,9 +12,12 @@ import { fitState, FIT_LOOK } from '@/lib/fit';
 import { formatDT } from '@/lib/format';
 import { fold, matched } from '@/lib/words';
 import { useGarage } from '@/store/garage';
+import { usePickUp } from '@/store/peek';
+import { AddButton } from './add-button';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
 import { Price } from './price';
+import { HOLD } from './product-tile';
 import { Text } from './text';
 import { ZoomFrom, ZoomLink } from './zoom';
 
@@ -51,7 +53,8 @@ export const ResultRow = memo(function ResultRow({ product, query, first, last, 
   const styles = useStyles();
   const { t, rtl } = useI18n();
   const engineId = useGarage((s) => s.active?.engineId);
-  const addToCart = useAddToCart();
+  const picture = useRef<HostInstance>(null);
+  const { place, up, pickUp } = usePickUp(product);
   const quickAdd = product.availability !== 'UNAVAILABLE' && product.fitment !== 'DOES_NOT_FIT';
   const state = fitState(product);
   const stock = STOCK[product.availability];
@@ -60,18 +63,22 @@ export const ResultRow = memo(function ResultRow({ product, query, first, last, 
   const maker = product.brand && !fold(product.name).includes(fold(product.brand)) ? product.brand : null;
   const said = product.match === 'reference' ? t('search.matchReference') : null;
   return (
-    <View style={[styles.wrap, first && styles.first, last && styles.last]} testID="result-row">
+    <View ref={place} collapsable={false} style={[styles.wrap, first && styles.first, last && styles.last, up && styles.up]} testID="result-row">
       {first ? null : <View style={[styles.rule, rtl ? { marginRight: INSET } : { marginLeft: INSET }]} />}
       <ZoomLink href={{ pathname: '/produit/[slug]', params: { slug: product.slug } }} onOpen={onOpen}>
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={[said, maker, product.name, state ? t(FIT_LOOK[state].short) : null, t(stock.key), formatDT(product.price)].filter(Boolean).join(', ')}
           onPressIn={() => productApi.prefetch(product, engineId)}
+          onLongPress={pickUp}
+          delayLongPress={HOLD}
+          accessibilityActions={[{ name: 'longpress', label: t('peek.more') }]}
+          onAccessibilityAction={pickUp}
           style={[styles.row, row, quickAdd && (rtl ? styles.roomLeft : styles.roomRight), first && styles.first, last && styles.last]}
           pressedStyle={styles.pressed}
           scaleTo={0.985}
         >
-          <ZoomFrom style={[styles.art, product.imageUrl ? styles.photo : null]}>
+          <ZoomFrom picture={picture} style={[styles.art, product.imageUrl ? styles.photo : null]}>
             <PartImage slug={product.familySlug} imageUrl={product.imageUrl} size={product.imageUrl ? 52 : 46} />
           </ZoomFrom>
           <View style={styles.words}>
@@ -117,25 +124,14 @@ export const ResultRow = memo(function ResultRow({ product, query, first, last, 
           </View>
         </PressScale>
       </ZoomLink>
-      {quickAdd ? (
-        <PressScale
-          accessibilityRole="button"
-          accessibilityLabel={t('product.quickAdd', { name: product.name })}
-          onPress={() => addToCart(product)}
-          hitSlop={4}
-          scaleTo={0.9}
-          style={[styles.add, rtl ? { left: EDGE } : { right: EDGE }]}
-          pressedStyle={{ backgroundColor: C.accentPressed }}
-        >
-          <Feather name="plus" size={20} color={C.onAccent} />
-        </PressScale>
-      ) : null}
+      {quickAdd ? <AddButton product={product} picture={picture} style={styles.add} /> : null}
     </View>
   );
 });
 
 const useStyles = themed(({ C }) => ({
   wrap: { backgroundColor: C.card },
+  up: { opacity: 0.25 },
   first: { borderTopLeftRadius: Radius.card, borderTopRightRadius: Radius.card },
   last: { borderBottomLeftRadius: Radius.card, borderBottomRightRadius: Radius.card },
   rule: { height: Border.hairline, backgroundColor: C.border },
@@ -151,5 +147,5 @@ const useStyles = themed(({ C }) => ({
   facts: { alignItems: 'center', flexWrap: 'wrap', columnGap: 9 },
   fact: { alignItems: 'center', gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  add: { position: 'absolute', bottom: EDGE, width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  add: { bottom: EDGE, left: INSET, right: EDGE },
 }));

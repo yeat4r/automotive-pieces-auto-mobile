@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance, type ScrollViewInstance } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePinchGesture } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -55,9 +55,10 @@ export function useStage() {
  * stage by day, a plate of its own by night.
  *
  * The light is on before the part is there (`product` null, while the shop
- * answers): the part arrives on it, and nothing blinks.
+ * answers): the part arrives on it, and nothing blinks. `picture` is where it
+ * stands: what flies to the basket leaves from there.
  */
-export function ProductStage({ product, y, children }: { product: ProductDetail | null; y: SharedValue<number>; children: ReactNode }) {
+export function ProductStage({ product, y, picture, children }: { product: ProductDetail | null; y: SharedValue<number>; picture?: Ref<HostInstance>; children: ReactNode }) {
   const { dark } = useTheme();
   const styles = useStyles();
   const { top, room, height } = useStage();
@@ -86,7 +87,9 @@ export function ProductStage({ product, y, children }: { product: ProductDetail 
       <View style={[styles.column, { paddingTop: top + Spacing.one }]}>
         <View style={{ height: CAR - Spacing.one }}>{children}</View>
         <Animated.View style={[{ height: room }, part]}>
-          <ZoomTo style={styles.target}>{product ? <Gallery product={product} /> : null}</ZoomTo>
+          <View ref={picture} collapsable={false} style={styles.target}>
+            <ZoomTo style={styles.target}>{product ? <Gallery product={product} /> : null}</ZoomTo>
+          </View>
         </Animated.View>
       </View>
     </View>

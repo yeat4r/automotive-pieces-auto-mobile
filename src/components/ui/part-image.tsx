@@ -124,12 +124,12 @@ function IllustrationTag() {
   );
 }
 
-/** The same on a small plate, one of many: said in the corner, under the breath. */
+/** The same on a small plate, one of many: said in the near corner, under the breath; the far one has the "+". */
 function PlateTag() {
   const { C } = useTheme();
   const { t, rtl } = useI18n();
   return (
-    <View style={[styles.plateTag, rtl ? { left: 9 } : { right: 9 }]} pointerEvents="none">
+    <View style={[styles.plateTag, rtl ? { right: 9 } : { left: 9 }]} pointerEvents="none">
       <Text maxFontSizeMultiplier={HELD} tone={C.textMuted} style={styles.plateTagText}>{t('look.illustration')}</Text>
     </View>
   );

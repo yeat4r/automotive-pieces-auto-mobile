@@ -1,38 +1,46 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, View } from 'react-native';
-import Animated, {
-  FadeInUp,
-  FadeOut,
-  ReduceMotion,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp, FadeOut, interpolate, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 
 import { PartImage } from '@/components/ui/part-image';
 import { Text } from '@/components/ui/text';
-import { Brand, familyFor, Radius, Spacing, ZIndex } from '@/constants/theme';
+import { Brand, familyFor, Radius, Spacing, studio, ZIndex } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { Ease, Spring } from '@/lib/motion';
+import type { Rect } from '@/store/basket-bar';
 
 type Point = { x: number; y: number };
 
 /**
- * A part on its way into the basket: from the button that added it, in an
- * arc, to the basket in the header — the motion that says "it went in" on
- * every phone. On iOS 26 the header's buttons are the system's own (the
- * product page's SystemIsland) and cannot open to "✓ Ajouté" as the drawn
- * island does; there the flight lands on a small "Ajouté au panier" under
- * the basket instead (`confirm`), a tap from it.
+ * A part on its way into the basket. It is the part's own picture that
+ * leaves, from where it is on the screen and as large as it is there, and
+ * grows small along a throw — to the pile on the basket's bar from a list
+ * (components/basket-bar), to the basket in the header from the part's page.
+ * A disc that came out of the button said "something went in"; the picture
+ * says what.
+ *
+ * On iOS 26 the product page's buttons are the system's own (SystemIsland)
+ * and cannot open to "✓ Ajouté" as the drawn island does; there the flight
+ * lands on a small "Ajouté au panier" under the basket instead (`confirm`),
+ * a tap from it.
  *
  * Drawn once at the root, over the headers, in window coordinates.
  */
-type Flight = { id: number; from: Point; to: Point; slug: string; imageUrl: string | null; confirm: boolean };
+type Flight = {
+  id: number;
+  /** The picture, where it is. */
+  from: Rect;
+  /** The middle of where it goes, and how large it is when it gets there. */
+  to: Point;
+  small: number;
+  slug: string;
+  imageUrl: string | null;
+  confirm: boolean;
+};
 
 type FlightState = {
   flight: Flight | null;
@@ -45,9 +53,10 @@ export const useFlight = create<FlightState>()((set) => ({
   launch: (f) => set({ flight: { ...f, id: next++ } }),
 }));
 
-const FLY_MS = 700;
+export const FLY_MS = 620;
 const SAID_MS = 2200;
-const TOKEN = 52;
+/** A picture larger than this leaves at this size: it is on its way before anybody could say. */
+const LARGEST = 220;
 
 export function AddFlightHost() {
   const styles = useStyles();
@@ -86,7 +95,7 @@ export function AddFlightHost() {
   );
 }
 
-/** The part itself, shrinking along an arc into the basket. */
+/** The part itself, growing small along a throw into the basket. */
 function Token({ flight }: { flight: Flight }) {
   const { Elevation } = useTheme();
   const styles = useStyles();
@@ -94,21 +103,33 @@ function Token({ flight }: { flight: Flight }) {
   useEffect(() => {
     progress.set(withTiming(1, { duration: FLY_MS, easing: Ease.inOut, reduceMotion: ReduceMotion.System }));
   }, [progress]);
-  const { from, to } = flight;
+  const { from, to, small } = flight;
+  const side = Math.min(LARGEST, from.width, from.height);
+  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const end = small / side;
+  // Up first, then down into the basket: a throw, not a slide. The point it bends round is over the higher of the two.
+  const bend = { x: start.x + (to.x - start.x) * 0.34, y: Math.min(start.y, to.y) - 70 };
+  const lean = to.x < start.x ? -9 : 9;
   const style = useAnimatedStyle(() => {
     const t = progress.get();
-    // Up first, then down into the basket: a throw, not a slide.
-    const lift = -140 * 4 * t * (1 - t);
-    const x = from.x + (to.x - from.x) * t;
-    const y = from.y + (to.y - from.y) * t + lift;
+    const a = (1 - t) * (1 - t);
+    const b = 2 * (1 - t) * t;
     return {
-      opacity: t > 0.85 ? (1 - t) / 0.15 : 1,
-      transform: [{ translateX: x - TOKEN / 2 }, { translateY: y - TOKEN / 2 }, { scale: 1 - 0.6 * t }],
+      opacity: interpolate(t, [0.9, 1], [1, 0], 'clamp'),
+      transform: [
+        { translateX: a * start.x + b * bend.x + t * t * to.x - side / 2 },
+        { translateY: a * start.y + b * bend.y + t * t * to.y - side / 2 },
+        { rotate: `${Math.sin(Math.PI * t) * lean}deg` },
+        { scale: interpolate(t, [0, 0.16, 1], [1, 1.04, end]) },
+      ],
     };
   });
+  // Nothing behind it while it is still on the page it is leaving.
+  const ground = useAnimatedStyle(() => ({ opacity: interpolate(progress.get(), [0, 0.22], [0, 1], 'clamp') }));
   return (
-    <Animated.View pointerEvents="none" style={[styles.token, Elevation.lifted, style]}>
-      <PartImage slug={flight.slug} imageUrl={flight.imageUrl} size={TOKEN - 12} />
+    <Animated.View pointerEvents="none" style={[styles.token, { width: side, height: side }, style]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.ground, { borderRadius: Math.min(side / 2, 13 / end) }, Elevation.lifted, ground]} />
+      <PartImage slug={flight.slug} imageUrl={flight.imageUrl} size={Math.round(side * 0.82)} />
     </Animated.View>
   );
 }
@@ -148,19 +169,8 @@ function Said({ at, onDone }: { at: Point; onDone: () => void }) {
 
 const useStyles = themed(({ C }) => ({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: ZIndex.toast },
-  token: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: TOKEN,
-    height: TOKEN,
-    borderRadius: TOKEN / 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: C.card,
-    borderWidth: 2,
-    borderColor: Brand.gold500,
-  },
+  token: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
+  ground: { ...studio(C) },
   said: { position: 'absolute' },
   saidPill: {
     alignItems: 'center',

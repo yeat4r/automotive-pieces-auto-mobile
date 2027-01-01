@@ -13,6 +13,7 @@ import { PressScale } from '@/components/ui/press-scale';
 import { Rail } from '@/components/ui/rail';
 import { RecentParts } from '@/components/ui/recent-parts';
 import { Text } from '@/components/ui/text';
+import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
 import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
@@ -119,21 +120,21 @@ export function SearchIdle({ reference, family, families, onSearch }: { referenc
           <Text style={heading}>{t('search.scopeFamilies')}</Text>
           <View style={[row, styles.grid]}>
             {families.map((f) => (
-              <PressScale
-                key={f.id}
-                accessibilityRole="button"
-                accessibilityLabel={f.name}
-                onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
-                onPress={() => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } })}
-                style={[row, styles.family]}
-                pressedStyle={{ backgroundColor: C.surfacePressed }}
-                scaleTo={0.97}
-              >
-                <View style={styles.disc}>
-                  <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 40 : 34} fit="cover" />
-                </View>
-                <FamilyName name={f.name} room={room} base={13} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }]} />
-              </PressScale>
+              <ZoomLink key={f.id} href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
+                <PressScale
+                  accessibilityRole="button"
+                  accessibilityLabel={f.name}
+                  onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
+                  style={[row, styles.family]}
+                  pressedStyle={{ backgroundColor: C.surfacePressed }}
+                  scaleTo={0.97}
+                >
+                  <ZoomFrom style={styles.disc}>
+                    <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 40 : 34} fit="cover" />
+                  </ZoomFrom>
+                  <FamilyName name={f.name} room={room} base={13} style={[styles.familyName, align, { fontFamily: familyFor('bodyMedium', rtl) }]} />
+                </PressScale>
+              </ZoomLink>
             ))}
           </View>
         </View>

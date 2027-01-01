@@ -17,6 +17,7 @@ import { SearchDocked, SearchLauncher } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Empty, Failed } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
+import { ZoomFrom, ZoomLink } from '@/components/ui/zoom';
 import { Brand, familyFor, IconSize, MaxContentWidth, Radius, Spacing, studioDisc, Tap } from '@/constants/theme';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
@@ -81,7 +82,6 @@ export default function CatalogueScreen() {
   );
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
-  const open = (f: Family) => router.push({ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } });
   const onSale = deals.status === 'loaded' ? deals.data.products : [];
 
   return (
@@ -121,20 +121,20 @@ export default function CatalogueScreen() {
               ) : (
                 <View style={[styles.grid, row]} testID="family-grid">
                   {byStock.map((f) => (
-                    <PressScale
-                      key={f.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                      onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
-                      onPress={() => open(f)}
-                      style={[styles.cell, { width: `${100 / columns}%` }]}
-                      scaleTo={0.94}
-                    >
-                      <View style={styles.disc}>
-                        <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
-                      </View>
-                      <FamilyName name={f.name} room={cell} style={styles.name} />
-                    </PressScale>
+                    <ZoomLink key={f.id} href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
+                      <PressScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                        onPressIn={() => productsApi.prefetchFamily(f.slug, engineId)}
+                        style={[styles.cell, { width: `${100 / columns}%` }]}
+                        scaleTo={0.94}
+                      >
+                        <ZoomFrom style={styles.disc}>
+                          <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 64 : 44} label={f.name} fit="cover" drawn />
+                        </ZoomFrom>
+                        <FamilyName name={f.name} room={cell} style={styles.name} />
+                      </PressScale>
+                    </ZoomLink>
                   ))}
                 </View>
               )}

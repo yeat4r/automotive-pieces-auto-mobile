@@ -1,6 +1,5 @@
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -11,7 +10,9 @@ import { themed, useTheme } from '@/hooks/use-theme';
 import { useResource } from '@/hooks/use-resource';
 import { useI18n } from '@/i18n/provider';
 import { findMark, MarkGlyph } from './make-logo';
+import { PressScale } from './press-scale';
 import { Text } from './text';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /**
  * "Nos marques" — the parts makers the shop actually carries, most parts
@@ -26,7 +27,6 @@ import { Text } from './text';
 export function BrandStrip() {
   const styles = useStyles();
   const { t, rtl } = useI18n();
-  const router = useRouter();
   const load = useCallback((signal: AbortSignal) => catalogueApi.brands(signal), []);
   const brands = useResource(load);
   if (brands.status !== 'loaded' || brands.data.length === 0) return null;
@@ -39,43 +39,44 @@ export function BrandStrip() {
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {list.map((b) => (
-          <BrandTile key={b.id} brand={b} onPress={() => router.push({ pathname: '/marque/[brand]', params: { brand: b.slug, brandName: b.name } })} />
+          <BrandTile key={b.id} brand={b} />
         ))}
       </ScrollView>
     </View>
   );
 }
 
-function BrandTile({ brand, onPress }: { brand: PartsBrand; onPress: () => void }) {
+function BrandTile({ brand }: { brand: PartsBrand }) {
   const { C, dark } = useTheme();
   const styles = useStyles();
   const mark = findMark('parts', brand.slug) ?? findMark('parts', brand.name);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={brand.name}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, dark && brand.logoUrl ? styles.plate : null, pressed && styles.pressed]}
-    >
-      {brand.logoUrl ? (
-        <Image
-          source={{ uri: brand.logoUrl.startsWith('http') ? brand.logoUrl : `${API_BASE_URL}${brand.logoUrl}` }}
-          style={styles.logo}
-          contentFit="contain"
-        />
-      ) : mark ? (
-        <View style={styles.markRow}>
-          <MarkGlyph mark={mark} size={22} color={C.mark} />
-          <Text numberOfLines={1} style={styles.word}>
-            {brand.name}
-          </Text>
-        </View>
-      ) : (
-        <Text numberOfLines={1} style={styles.word}>
-          {brand.name}
-        </Text>
-      )}
-    </Pressable>
+    <ZoomLink href={{ pathname: '/marque/[brand]', params: { brand: brand.slug, brandName: brand.name } }}>
+      <PressScale accessibilityRole="button" accessibilityLabel={brand.name} style={styles.door} scaleTo={0.96}>
+        <ZoomFrom style={[styles.tile, dark && brand.logoUrl ? styles.plate : null]}>
+          <>
+            {brand.logoUrl ? (
+              <Image
+                source={{ uri: brand.logoUrl.startsWith('http') ? brand.logoUrl : `${API_BASE_URL}${brand.logoUrl}` }}
+                style={styles.logo}
+                contentFit="contain"
+              />
+            ) : mark ? (
+              <View style={styles.markRow}>
+                <MarkGlyph mark={mark} size={22} color={C.mark} />
+                <Text numberOfLines={1} style={styles.word}>
+                  {brand.name}
+                </Text>
+              </View>
+            ) : (
+              <Text numberOfLines={1} style={styles.word}>
+                {brand.name}
+              </Text>
+            )}
+          </>
+        </ZoomFrom>
+      </PressScale>
+    </ZoomLink>
   );
 }
 
@@ -99,6 +100,7 @@ const useStyles = themed(({ C, Elevation }) => ({
   head: { alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 20, lineHeight: 26, color: C.text },
   row: { gap: Spacing.two, paddingVertical: Spacing.one },
+  door: { borderRadius: Radius.tile },
   tile: {
     minWidth: 104,
     height: 56,

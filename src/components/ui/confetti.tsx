@@ -31,6 +31,32 @@ function scatter(i: number, salt: number) {
   return v - Math.floor(v);
 }
 
+/**
+ * A few bits of the same paper, thrown up from a point: a small good thing,
+ * where it happens. Once, when `on`; nothing with Reduce Motion.
+ */
+export function Burst({ on, count = 12 }: { on: boolean; count?: number }) {
+  const reduce = useReduceMotion();
+  const { dark } = useTheme();
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: count }, (_, i) => {
+        const angle = -Math.PI * (0.06 + scatter(i, 5) * 0.88);
+        const speed = 120 + scatter(i, 6) * 130;
+        return { key: i, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, spin: (scatter(i, 7) > 0.5 ? 1 : -1) * (200 + scatter(i, 8) * 400), colour: (dark ? NIGHT : DAY)[i % DAY.length], shape: i % 3 };
+      }),
+    [count, dark],
+  );
+  if (!on || reduce) return null;
+  return (
+    <View style={styles.point} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      {pieces.map(({ key, ...p }) => (
+        <Piece key={key} {...p} small />
+      ))}
+    </View>
+  );
+}
+
 export function Popper({ on }: { on: boolean }) {
   const reduce = useReduceMotion();
   const { dark } = useTheme();
@@ -71,7 +97,7 @@ export function Popper({ on }: { on: boolean }) {
   );
 }
 
-function Piece({ vx, vy, spin, colour, shape }: { vx: number; vy: number; spin: number; colour: string; shape: number }) {
+function Piece({ vx, vy, spin, colour, shape, small = false }: { vx: number; vy: number; spin: number; colour: string; shape: number; small?: boolean }) {
   const time = useSharedValue(0);
   useEffect(() => {
     time.set(withTiming(1, { duration: LIFE, easing: Easing.linear }));
@@ -85,13 +111,15 @@ function Piece({ vx, vy, spin, colour, shape }: { vx: number; vy: number; spin: 
       transform: [{ translateX: vx * air }, { translateY: vy * air + 150 * s * s * 0.62 }, { rotate: `${spin * air}deg` }, { scaleY: Math.cos(s * 9 + vx) * 0.45 + 0.55 }],
     };
   });
-  return <Animated.View style={[styles.piece, shape === 0 ? styles.ribbon : shape === 1 ? styles.square : styles.dot, { backgroundColor: colour }, fly]} />;
+  return <Animated.View style={[styles.piece, small && styles.pieceSmall, shape === 0 ? styles.ribbon : shape === 1 ? styles.square : styles.dot, { backgroundColor: colour }, fly]} />;
 }
 
 const styles = StyleSheet.create({
   box: { width: 72, height: 66, alignItems: 'center', justifyContent: 'center' },
   horn: { fontSize: 50, lineHeight: 62 },
   piece: { position: 'absolute', left: 44, top: 20 },
+  point: { position: 'absolute', width: 0, height: 0 },
+  pieceSmall: { left: -3, top: -3 },
   ribbon: { width: 5, height: 13, borderRadius: 2 },
   square: { width: 8, height: 8, borderRadius: 1.5 },
   dot: { width: 7, height: 7, borderRadius: 4 },

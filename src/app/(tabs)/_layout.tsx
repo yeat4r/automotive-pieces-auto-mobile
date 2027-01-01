@@ -6,6 +6,7 @@ import { Brand, familyFor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { TabIcon } from '@/illustrations/tab-icons';
 import { useI18n } from '@/i18n/provider';
+import { useBasketBar } from '@/store/basket-bar';
 import { useCartCount } from '@/store/cart';
 
 /**
@@ -122,6 +123,7 @@ function SystemTabs() {
 function DrawnTabs() {
   const { t } = useI18n();
   const cartCount = useCartCount();
+  const landed = useBasketBar((s) => s.landed);
 
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
@@ -156,7 +158,7 @@ function DrawnTabs() {
           tabBarLabel: t('tab.cart'),
           tabBarBadge: cartCount > 0 ? (cartCount > 99 ? '99+' : cartCount) : undefined,
           tabBarAccessibilityLabel: cartCount > 0 ? `${t('tab.cart')}, ${t('a11y.cartCount', { n: cartCount })}` : t('tab.cart'),
-          tabBarIcon: ({ focused, color }) => <TabIcon name="cart" active={focused} color={color} />,
+          tabBarIcon: ({ focused, color }) => <TabIcon name="cart" active={focused} color={color} beat={landed} />,
         }}
       />
       <Tabs.Screen

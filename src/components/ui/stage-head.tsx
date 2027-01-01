@@ -14,6 +14,7 @@ import { useGarage } from '@/store/garage';
 import { Dock, DOCK } from './dock';
 import { MakeLogo } from './make-logo';
 import { Text } from './text';
+import { ZoomTo } from './zoom';
 
 /** The picture's side, and how far down the sheet starts to cover it. */
 const ART = 150;
@@ -81,7 +82,10 @@ export function StageHead({
         {action}
       </View>
       <Animated.View style={[styles.art, { top: insets.top + Spacing.two + bar, width: size, height: size }, rtl ? { left: Spacing.three } : { right: Spacing.three }, far]} pointerEvents="none">
-        {art(size)}
+        {/* Where the system brings the card that was tapped here itself, this is what its picture becomes. */}
+        <ZoomTo style={styles.target}>
+          <>{art(size)}</>
+        </ZoomTo>
       </Animated.View>
       <View style={{ minHeight: size - Spacing.one, justifyContent: 'space-between' }}>
         <Text style={[styles.line, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start', maxWidth: Math.min(width, MaxContentWidth) - Spacing.three * 3 - size }]}>{line ?? ' '}</Text>
@@ -172,7 +176,8 @@ const useStyles = themed(({ C, Elevation }) => ({
   back: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', marginHorizontal: -Spacing.two },
   title: { flex: 1, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, color: C.text, paddingHorizontal: Spacing.two },
   titleLong: { fontSize: 22, lineHeight: 27 },
-  art: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  art: { position: 'absolute' },
+  target: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   line: { paddingTop: Spacing.two, fontSize: 15, lineHeight: 20, color: C.textMuted },
   car: {
     alignItems: 'center',

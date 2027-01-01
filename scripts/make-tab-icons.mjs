@@ -38,7 +38,8 @@ for (const night of [false, true]) {
   const page = await context.newPage();
   await page.goto(APP_URL, { waitUntil: 'networkidle', timeout: 120_000 });
   await page.waitForTimeout(3000);
-  const grab = () => page.$$eval('[role="tab"] svg', (els) => els.map((e) => e.outerHTML));
+  // Each glyph is drawn in pieces, so that they can move: laid one on the other they are the picture.
+  const grab = () => page.$$eval('[role="tab"]', (tabs) => tabs.map((tab) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">${[...tab.querySelectorAll('svg')].map((e) => e.innerHTML).join('')}</svg>`));
   for (let i = 0; i < NAMES.length; i++) {
     await page.locator('[role="tab"]').nth(i).click();
     await page.waitForTimeout(1200);

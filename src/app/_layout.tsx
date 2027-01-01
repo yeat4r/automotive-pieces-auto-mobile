@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components/ui/toast';
 import { AddFlightHost } from '@/components/add-flight';
+import { BasketBar } from '@/components/basket-bar';
 import { useAppFonts } from '@/hooks/use-app-fonts';
 import { ThemeProvider, useTheme } from '@/hooks/use-theme';
 import { I18nProvider, useI18n } from '@/i18n/provider';
@@ -17,6 +18,7 @@ import { Clock, useClock } from '@/components/clock';
 import { useStackOptions } from '@/components/stack-options';
 import { NotificationRouter } from '@/components/notification-router';
 import { OrderWatch } from '@/components/order-watch';
+import { Peek } from '@/components/peek';
 import { Preloader } from '@/components/preloader';
 import { WidgetSync } from '@/components/widget-sync';
 import { setAnalyticsContext, track } from '@/services/analytics';
@@ -143,8 +145,11 @@ function Shell({ launching }: { launching: boolean }) {
           <Stack.Screen name="gestion" options={{ headerShown: false }} />
         </Stack>
       </LocaleProvider>
-      {/* Above every screen, so "Ajouté au panier" survives the navigation
-          that follows it. */}
+      {/* Above every screen, so what they say survives the navigation that
+          follows it: the basket when something goes in, and everything else. */}
+      {/* A part held under the finger, over the page it was in. */}
+      <Peek />
+      <BasketBar />
       <ToastHost />
       {/* A part flying into the basket, over the headers it lands in. */}
       <AddFlightHost />

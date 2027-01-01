@@ -13,6 +13,7 @@ import { useGarage } from '@/store/garage';
 import { FamilyName } from './family-name';
 import { PartImage } from './part-image';
 import { PressScale } from './press-scale';
+import { ZoomFrom, ZoomLink } from './zoom';
 
 /** Where each hangs round the basket: across, as a share of the width, and down, in points. The best filled first. */
 const PLACES = [
@@ -38,7 +39,7 @@ export const SCENE_HOLDS = PLACES.length;
  * a little more of it, rather than leave a hand's width of nothing under the
  * buttons.
  */
-export function BasketScene({ width, room, families, onOpen }: { width: number; room: number; families: Family[]; onOpen: (family: Family) => void }) {
+export function BasketScene({ width, room, families }: { width: number; room: number; families: Family[] }) {
   const { C } = useTheme();
   const { rtl } = useI18n();
   const k = Math.min(1.24, Math.max(1, room / OWN));
@@ -81,13 +82,13 @@ export function BasketScene({ width, room, families, onOpen }: { width: number; 
         </Animated.View>
       </View>
       {shown.map((f, i) => (
-        <Falling key={f.id} family={f} order={i} r={r} room={Math.min(96, width * 0.26)} {...place(i)} from={{ x: width / 2, y: top + tall * 0.42 }} onOpen={() => onOpen(f)} />
+        <Falling key={f.id} family={f} order={i} r={r} room={Math.min(96, width * 0.26)} {...place(i)} from={{ x: width / 2, y: top + tall * 0.42 }} />
       ))}
     </View>
   );
 }
 
-function Falling({ family, order, x, y, r, room, from, onOpen }: { family: Family; order: number; x: number; y: number; r: number; room: number; from: { x: number; y: number }; onOpen: () => void }) {
+function Falling({ family, order, x, y, r, room, from }: { family: Family; order: number; x: number; y: number; r: number; room: number; from: { x: number; y: number } }) {
   const styles = useStyles();
   const { t } = useI18n();
   const engineId = useGarage((s) => s.active?.engineId);
@@ -103,19 +104,14 @@ function Falling({ family, order, x, y, r, room, from, onOpen }: { family: Famil
   });
   return (
     <Animated.View style={[styles.place, { left: x - room / 2, top: y - r, width: room }, moving]}>
-      <PressScale
-        accessibilityRole="button"
-        accessibilityLabel={`${family.name}, ${t('catalog.partCount', { n: family.productCount })}`}
-        onPressIn={() => productsApi.prefetchFamily(family.slug, engineId)}
-        onPress={onOpen}
-        style={styles.family}
-        scaleTo={0.92}
-      >
-        <View style={[styles.disc, { width: r * 2, height: r * 2, borderRadius: r }, family.imageUrl ? styles.plate : null]}>
-          <PartImage slug={family.slug} imageUrl={family.imageUrl} size={Math.round(r * (family.imageUrl ? 1.6 : 1.4))} label={family.name} drawn />
-        </View>
-        <FamilyName name={family.name} room={room} style={styles.name} />
-      </PressScale>
+      <ZoomLink href={{ pathname: '/famille/[family]', params: { family: family.slug, familyName: family.name } }}>
+        <PressScale accessibilityRole="button" accessibilityLabel={`${family.name}, ${t('catalog.partCount', { n: family.productCount })}`} onPressIn={() => productsApi.prefetchFamily(family.slug, engineId)} style={styles.family} scaleTo={0.92}>
+          <ZoomFrom style={[styles.disc, { width: r * 2, height: r * 2, borderRadius: r }, family.imageUrl ? styles.plate : null]}>
+            <PartImage slug={family.slug} imageUrl={family.imageUrl} size={Math.round(r * (family.imageUrl ? 1.6 : 1.4))} label={family.name} drawn />
+          </ZoomFrom>
+          <FamilyName name={family.name} room={room} style={styles.name} />
+        </PressScale>
+      </ZoomLink>
     </Animated.View>
   );
 }
