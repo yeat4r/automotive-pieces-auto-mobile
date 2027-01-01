@@ -1,7 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, TextInput, View, type TextInputInstance } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { catalogueApi, jobsApi } from '@/api/catalogue';
@@ -15,11 +16,13 @@ import { Rail } from '@/components/ui/rail';
 import { Failed } from '@/components/ui/states';
 import { VehicleBar } from '@/components/ui/vehicle-bar';
 import { familyFor, IconSize, MaxContentWidth, Radius, Spacing, Tap } from '@/constants/theme';
+import { useSearchBox } from '@/hooks/use-open-search';
 import { useResource } from '@/hooks/use-resource';
 import { themed, useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { feel } from '@/lib/haptics';
 import { jobFor } from '@/lib/jobs';
+import { Ease, Spring, timed } from '@/lib/motion';
 import { track } from '@/services/analytics';
 import { useGarage } from '@/store/garage';
 import { useRecentSearches } from '@/store/recent-searches';
@@ -46,6 +49,10 @@ type State =
  * maker — is one row of pills between the two, so that nothing stands in
  * the way of the first part. Pressing search does two more things: it keeps
  * the query, and it tells the shop's demand log when nothing was found.
+ *
+ * The field is the box that was pressed to get here: it goes up from where
+ * that was to its place beside the way back, and what the page holds comes up
+ * under it. The way back takes it down again (hooks/use-open-search).
  *
  * With a car in the garage every part carries its verdict against it, and
  * the line over the results names the car: a green tick means nothing unless
@@ -176,10 +183,10 @@ export default function SearchScreen() {
   // Offered only when it would leave something out.
   const canNarrow = found !== null && fitting > 0 && fitting < found.products.length;
   // With no part to show, the families and the makers are the answer and stand in the list (SearchResults).
-  const beside = state.status !== 'idle' && found !== null && found.products.length > 0;
+  const aside = state.status !== 'idle' && found !== null && found.products.length > 0;
   const pills = [
     family ? <Pill key="inside" label={family.name} off spoken={t('search.leaveFamily')} onPress={leave} testID="search-inside" /> : null,
-    beside && canNarrow ? (
+    aside && canNarrow ? (
       <Pill
         key="fits"
         label={t('search.fits')}
@@ -195,7 +202,7 @@ export default function SearchScreen() {
         testID="search-fits"
       />
     ) : null,
-    ...(beside
+    ...(aside
       ? [
           ...found.families.map((f) => <Pill key={f.slug} label={f.name} picture={<PartImage slug={f.familySlug} size={24} />} onPress={() => openFamily(f)} />),
           ...found.brands.map((b) => <Pill key={b.name} label={b.name} picture={<MakeLogo name={b.name} kind="parts" size={30} lifted={false} />} onPress={() => search(b.name)} />),
@@ -203,94 +210,125 @@ export default function SearchScreen() {
       : []),
   ].filter((pill) => pill !== null);
 
+  // Up from the box that was pressed, and back down to it.
+  const { width } = useWindowDimensions();
+  const [from] = useState(() => useSearchBox.getState().from);
+  const up = useSharedValue(from ? 0 : 1);
+  useEffect(() => {
+    useSearchBox.setState({ from: null });
+    up.set(withSpring(1, Spring.smooth));
+  }, [up]);
+  const edge = Math.max(0, (width - MaxContentWidth) / 2) + Spacing.three;
+  const beside = Tap.min + Spacing.one;
+  const travel = useAnimatedStyle(() => {
+    if (!from) return {};
+    const p = up.get();
+    // What its two ends and its top still have to go.
+    const left = from.x - edge - (rtl ? 0 : beside);
+    const right = width - from.x - from.width - edge - (rtl ? beside : 0);
+    return { marginLeft: interpolate(p, [0, 1], [left, 0]), marginRight: interpolate(p, [0, 1], [right, 0]), transform: [{ translateY: interpolate(p, [0, 1], [from.y + (from.height - Tap.primary) / 2 - insets.top - Spacing.two, 0]) }] };
+  });
+  const arrow = useAnimatedStyle(() => ({ opacity: interpolate(up.get(), [0.25, 1], [0, 1], 'clamp') }));
+  const under = useAnimatedStyle(() => ({ opacity: interpolate(up.get(), [0.2, 0.9], [0, 1], 'clamp'), transform: [{ translateY: (1 - up.get()) * 36 }] }));
+  const goBack = () => {
+    if (from) up.set(withTiming(0, timed(220, Ease.inOut)));
+    router.back();
+  };
+
   const placeholder = family ? t('search.inside', { family: family.name }) : t(reference ? 'search.referencePlaceholder' : 'search.fieldHint');
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
-      <Stack.Screen options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen options={{ headerShown: false, animation: 'fade', animationDuration: 260 }} />
 
       {/* The box. A real input from the first frame, focused, so the
           keyboard is already up when the screen lands. */}
-      <View style={styles.column}>
+      <View style={[styles.column, styles.over]}>
         <View style={[styles.bar, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('a11y.back')}
-            onPress={() => router.back()}
-            hitSlop={6}
-            style={({ pressed }) => [styles.back, pressed && { backgroundColor: C.surfacePressed }]}
-          >
-            <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={IconSize.large} color={C.text} />
-          </Pressable>
+          <Animated.View style={arrow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('a11y.back')}
+              onPress={goBack}
+              hitSlop={6}
+              style={({ pressed }) => [styles.back, pressed && { backgroundColor: C.surfacePressed }]}
+            >
+              <Feather name={rtl ? 'arrow-right' : 'arrow-left'} size={IconSize.large} color={C.text} />
+            </Pressable>
+          </Animated.View>
 
-          <Glass tone="light" style={[styles.field, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
-            <View style={styles.glyph}>
-              {waiting && slow === question ? <ActivityIndicator size="small" color={C.textMuted} /> : <Feather name="search" size={IconSize.medium} color={C.text} />}
-            </View>
-            <TextInput
-              ref={input}
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => search()}
-              autoFocus
-              returnKeyType="search"
-              autoCorrect={false}
-              autoCapitalize={reference ? 'characters' : 'none'}
-              placeholder={placeholder}
-              placeholderTextColor={C.textFaint}
-              accessibilityLabel={family || reference ? placeholder : t('search.placeholder')}
-              style={[styles.input, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
-              testID="search-field"
-            />
-            {query ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('search.clear')}
-                onPress={() => {
-                  setQuery('');
-                  input.current?.focus();
-                }}
-                style={styles.clear}
-              >
-                <Feather name="x-circle" size={IconSize.medium} color={C.textMuted} />
-              </Pressable>
-            ) : null}
-          </Glass>
+          <Animated.View style={[styles.travel, travel]}>
+            <Glass tone="light" style={[styles.field, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+              <View style={styles.glyph}>
+                {waiting && slow === question ? <ActivityIndicator size="small" color={C.textMuted} /> : <Feather name="search" size={IconSize.medium} color={C.text} />}
+              </View>
+              <TextInput
+                ref={input}
+                value={query}
+                onChangeText={setQuery}
+                onSubmitEditing={() => search()}
+                autoFocus
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize={reference ? 'characters' : 'none'}
+                placeholder={placeholder}
+                placeholderTextColor={C.textFaint}
+                accessibilityLabel={family || reference ? placeholder : t('search.placeholder')}
+                style={[styles.input, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', writingDirection: rtl ? 'rtl' : 'ltr' }]}
+                testID="search-field"
+              />
+              {query ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('search.clear')}
+                  onPress={() => {
+                    setQuery('');
+                    input.current?.focus();
+                  }}
+                  style={styles.clear}
+                >
+                  <Feather name="x-circle" size={IconSize.medium} color={C.textMuted} />
+                </Pressable>
+              ) : null}
+            </Glass>
+          </Animated.View>
         </View>
       </View>
 
-      {pills.length ? (
-        <Rail keyboardShouldPersistTaps="handled" style={styles.rail} contentContainerStyle={[styles.pills, { flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="search-pills">
-          {pills}
-        </Rail>
-      ) : state.status === 'idle' ? (
-        <View style={[styles.column, styles.vehicle]}>
-          <VehicleBar />
-        </View>
-      ) : (
-        <View style={styles.noPills} />
-      )}
+      <Animated.View style={[styles.under, under]}>
+        {pills.length ? (
+          <Rail keyboardShouldPersistTaps="handled" style={styles.rail} contentContainerStyle={[styles.pills, { flexDirection: rtl ? 'row-reverse' : 'row' }]} testID="search-pills">
+            {pills}
+          </Rail>
+        ) : state.status === 'idle' ? (
+          <View style={[styles.column, styles.vehicle]}>
+            <VehicleBar />
+          </View>
+        ) : (
+          <View style={styles.noPills} />
+        )}
 
-      {state.status === 'idle' ? (
-        <SearchIdle reference={reference} family={family} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
-      ) : state.status === 'failed' ? (
-        <Failed failure={state.failure} onRetry={() => setAttempt((n) => n + 1)} />
-      ) : !answer ? (
-        <SearchWaiting />
-      ) : nothing ? (
-        <SearchNone query={trimmed} didYouMean={answer.data.didYouMean} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
-      ) : (
-        <SearchResults
-          answer={answer}
-          family={family}
-          job={job}
-          fitsOnly={fitsOnly}
-          onSearch={search}
-          onFamily={openFamily}
-          onLeave={leave}
-          onOpen={() => recents.add(trimmed)}
-        />
-      )}
+        {state.status === 'idle' ? (
+          <SearchIdle reference={reference} family={family} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
+        ) : state.status === 'failed' ? (
+          <Failed failure={state.failure} onRetry={() => setAttempt((n) => n + 1)} />
+        ) : !answer ? (
+          <SearchWaiting />
+        ) : nothing ? (
+          <SearchNone query={trimmed} didYouMean={answer.data.didYouMean} families={families.status === 'loaded' ? families.data : []} onSearch={search} />
+        ) : (
+          <SearchResults
+            answer={answer}
+            family={family}
+            job={job}
+            fitsOnly={fitsOnly}
+            onSearch={search}
+            onFamily={openFamily}
+            onLeave={leave}
+            onOpen={() => recents.add(trimmed)}
+          />
+        )}
+      </Animated.View>
     </View>
   );
 }
@@ -301,7 +339,11 @@ const useStyles = themed(({ C }) => ({
   bar: { alignItems: 'center', gap: Spacing.one, paddingTop: Spacing.two },
   back: { width: Tap.min, height: Tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.pill },
   // A capsule of liquid glass (components/ui/glass), as the tab bar is.
-  field: { flex: 1, alignItems: 'center', gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three, borderRadius: Radius.pill },
+  // On its way up it passes over what the page holds.
+  over: { zIndex: 2 },
+  travel: { flex: 1 },
+  under: { flex: 1 },
+  field: { alignItems: 'center', gap: Spacing.two, minHeight: Tap.primary, paddingHorizontal: Spacing.three, borderRadius: Radius.pill },
   // As wide as either of the two it holds, so the words do not move when one takes the other's place.
   glyph: { width: 20, alignItems: 'center' },
   input: {

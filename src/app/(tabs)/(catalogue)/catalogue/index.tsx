@@ -59,7 +59,6 @@ import { ltr } from '@/lib/format';
 export default function CatalogueScreen() {
   const { C } = useTheme();
   const styles = useStyles();
-  const router = useRouter();
   const { t, rtl } = useI18n();
   const { width } = useWindowDimensions();
   // Four across on a phone, six on a tablet, fewer where a quarter of the

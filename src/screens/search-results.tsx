@@ -3,9 +3,11 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, View, type FlatListInstance } from 'react-native';
+import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Family, Job } from '@/api/catalogue';
 import type { SearchResult } from '@/api/search';
+import { Arrive } from '@/components/arrive';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Group } from '@/components/ui/group';
@@ -27,6 +29,7 @@ import { RENDERS } from '@/illustrations/renders';
 import { NavCar } from '@/illustrations/vehicle';
 import { shortCarName } from '@/lib/car-name';
 import { isJob, JOB_LOOKS } from '@/lib/jobs';
+import { timed } from '@/lib/motion';
 import { track } from '@/services/analytics';
 import { useGarage, vehicleLabel } from '@/store/garage';
 
@@ -90,6 +93,11 @@ export function SearchResults({
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
   }, [data.query, outside, fitsOnly]);
+
+  const come = useSharedValue(0);
+  useEffect(() => {
+    come.set(withTiming(1, timed(700, Easing.linear)));
+  }, [come]);
 
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   const align = { textAlign: rtl ? ('right' as const) : ('left' as const) };
@@ -174,7 +182,10 @@ export function SearchResults({
       renderItem={({ item, index }) => (
         <>
           {exact > 0 && index === exact ? <Text style={[styles.title, align, styles.close, { fontFamily: familyFor('heading', rtl) }]}>{t('search.close')}</Text> : null}
-          <ResultRow product={item} query={data.query} first={index === 0 || index === exact} last={index === products.length - 1 || index === exact - 1} onOpen={onOpen} />
+          {/* The first answers come up into their places one after the other; the ones a further letter brings are simply there. */}
+          <Arrive by={come} order={Math.min(index, 7)} rise={22}>
+            <ResultRow product={item} query={data.query} first={index === 0 || index === exact} last={index === products.length - 1 || index === exact - 1} onOpen={onOpen} />
+          </Arrive>
         </>
       )}
       initialNumToRender={8}

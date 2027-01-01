@@ -18,6 +18,7 @@ import { FAMILY_GROWS, FamilyName } from '@/components/ui/family-name';
 import { PartImage } from '@/components/ui/part-image';
 import { PressScale } from '@/components/ui/press-scale';
 import { PromoBanner } from '@/components/ui/promo-banner';
+import { SearchHint } from '@/components/ui/search-hint';
 import { SearchDocked } from '@/components/ui/search-launcher';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Glass, LIQUID_GLASS } from '@/components/ui/glass';
@@ -38,6 +39,7 @@ import { useGarage } from '@/store/garage';
 import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { useOpenSearch } from '@/hooks/use-open-search';
 import { useSvgId } from '@/hooks/use-svg-id';
 import { JobRail } from '@/components/ui/job-rail';
 import { Rail } from '@/components/ui/rail';
@@ -131,6 +133,7 @@ export default function HomeScreen() {
     [families],
   );
 
+  const { box: searchBox, open: openSearch } = useOpenSearch();
   const row = { flexDirection: rtl ? ('row-reverse' as const) : ('row' as const) };
   // Wider with a larger text setting, by as much as the names grow.
   const cat = Math.round(84 * Math.min(useTextScale(), FAMILY_GROWS));
@@ -239,13 +242,12 @@ export default function HomeScreen() {
                 <Pressable
                   accessibilityRole="search"
                   accessibilityLabel={t('home.searchA11y')}
-                  onPress={() => router.push('/recherche')}
+                  onPress={openSearch}
                   style={({ pressed }) => [styles.searchRow, row, pressed && styles.cardPressed]}
                 >
+                  <View ref={searchBox} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" />
                   <Feather name="search" size={20} color={C.text} />
-                  <Text grow={1.35} numberOfLines={1} style={[styles.flex, styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]}>
-                    {t('home.searchHint')}
-                  </Text>
+                  <SearchHint rest={t('home.searchHint')} grow={1.35} style={[styles.searchText, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left' }]} />
                   <View style={styles.searchGo}>
                     <Feather name={rtl ? 'arrow-left' : 'arrow-right'} size={18} color={C.onAccent} />
                   </View>

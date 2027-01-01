@@ -116,22 +116,18 @@ function Lifted({ part, from, leaving, onGone }: { part: Product; from: Rect; le
     letGo();
     router.push({ pathname: '/produit/[slug]', params: { slug: part.slug } });
   };
-  const actions: { icon: React.ComponentProps<typeof Feather>['name']; label: string; act: () => void }[] = [
-    ...(buyable
-      ? [
-          {
-            icon: 'shopping-cart' as const,
-            label: t('product.add'),
-            act: () => {
-              if (addToCart(part, 1, { from: picture })) feel.done();
-              letGo();
-            },
-          },
-        ]
-      : []),
-    { icon: 'message-circle', label: t('expert.askShop'), act: () => { letGo(); router.push({ pathname: '/demande', params: askedAbout(part) }); } },
-    { icon: 'share', label: t('product.share'), act: () => { letGo(); sharePart(part); } },
-  ];
+  const add = () => {
+    if (addToCart(part, 1, { from: picture })) feel.done();
+    letGo();
+  };
+  const ask = () => {
+    letGo();
+    router.push({ pathname: '/demande', params: askedAbout(part) });
+  };
+  const share = () => {
+    letGo();
+    sharePart(part);
+  };
 
   return (
     <View style={styles.layer} accessibilityViewIsModal testID="peek">
@@ -174,17 +170,27 @@ function Lifted({ part, from, leaving, onGone }: { part: Product; from: Rect; le
           </PressScale>
         </Animated.View>
         <Animated.View style={[styles.menu, { width: Math.min(width, 268), alignSelf: 'center' }, list]}>
-          {actions.map((a, i) => (
-            <Pressable key={a.icon} accessibilityRole="button" onPress={a.act} style={({ pressed }) => [styles.action, row, i > 0 && styles.rule, pressed && styles.pressed]}>
-              <Text grow={1.4} style={[styles.actionText, align, { fontFamily: familyFor('bodyMedium', rtl) }]}>
-                {a.label}
-              </Text>
-              <Feather name={a.icon} size={19} color={C.text} />
-            </Pressable>
-          ))}
+          {buyable ? <Action first icon="shopping-cart" label={t('product.add')} onPress={add} /> : null}
+          <Action first={!buyable} icon="message-circle" label={t('expert.askShop')} onPress={ask} />
+          <Action icon="share" label={t('product.share')} onPress={share} />
         </Animated.View>
       </View>
     </View>
+  );
+}
+
+/** One of the things to do with it, its sign at the far end of the row as in the phone's own menus. */
+function Action({ icon, label, onPress, first = false }: { icon: React.ComponentProps<typeof Feather>['name']; label: string; onPress: () => void; first?: boolean }) {
+  const { C } = useTheme();
+  const styles = useStyles();
+  const { rtl } = useI18n();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.action, { flexDirection: rtl ? 'row-reverse' : 'row' }, !first && styles.rule, pressed && styles.pressed]}>
+      <Text grow={1.4} style={[styles.actionText, { textAlign: rtl ? 'right' : 'left', fontFamily: familyFor('bodyMedium', rtl) }]}>
+        {label}
+      </Text>
+      <Feather name={icon} size={19} color={C.text} />
+    </Pressable>
   );
 }
 

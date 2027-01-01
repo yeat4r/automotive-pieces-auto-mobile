@@ -1,12 +1,13 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { IconSize, Radius, Spacing, Tap } from '@/constants/theme';
+import { useOpenSearch } from '@/hooks/use-open-search';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/i18n/provider';
 import { HELD, useTextScale } from '@/lib/text-size';
 import { Glass } from './glass';
+import { SearchHint } from './search-hint';
 import { Text } from './text';
 
 /**
@@ -14,9 +15,12 @@ import { Text } from './text';
  * of the catalogue.
  *
  * It looks like a field and it is a button: tapping it opens the search
- * screen with a real input already focused and the keyboard up. A live
- * input here would have to share the home screen with the keyboard, and on
- * a 320pt phone the keyboard would cover everything the customer typed for.
+ * screen with a real input already focused and the keyboard up, and the box
+ * itself goes up to its place there (hooks/use-open-search). A live input
+ * here would have to share the home screen with the keyboard, and on a 320pt
+ * phone the keyboard would cover everything the customer typed for.
+ *
+ * While nobody touches it, it names what can be asked for (ui/search-hint).
  *
  * A capsule of liquid glass (components/ui/glass), as the tab bar is:
  * `tone="brand"` the bright one over the navy hero, `tone="light"` the frost
@@ -27,12 +31,13 @@ export function SearchDocked() {
   const { C } = useTheme();
   const short = useTextScale() > 1.08;
   const { t, rtl } = useI18n();
-  const router = useRouter();
+  const { box, open } = useOpenSearch();
   return (
     <Pressable
+      ref={box}
       accessibilityRole="search"
       accessibilityLabel={t('search.placeholder')}
-      onPress={() => router.push('/recherche')}
+      onPress={open}
       style={({ pressed }) => [styles.docked, { flexDirection: rtl ? 'row-reverse' : 'row', backgroundColor: pressed ? C.surfacePressed : C.surface }]}
       testID="search-docked"
     >
@@ -47,7 +52,7 @@ export function SearchDocked() {
 export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' }) {
   const { C } = useTheme();
   const { t, rtl } = useI18n();
-  const router = useRouter();
+  const { box, open } = useOpenSearch();
   const brand = tone === 'brand';
   // Fewer words, once a larger text setting would cut them.
   const short = useTextScale() > 1.08;
@@ -57,13 +62,12 @@ export function SearchLauncher({ tone = 'light' }: { tone?: 'brand' | 'light' })
       <Pressable
         accessibilityRole="search"
         accessibilityLabel={t('search.placeholder')}
-        onPress={() => router.push('/recherche')}
+        onPress={open}
         style={({ pressed }) => [styles.box, { flexDirection: rtl ? 'row-reverse' : 'row' }, pressed && { backgroundColor: C.glassPressed }]}
       >
+        <View ref={box} collapsable={false} style={StyleSheet.absoluteFill} pointerEvents="none" />
         <Feather name="search" size={IconSize.medium} color={C.text} />
-        <Text variant="body" tone={C.textMuted} grow={1.4} numberOfLines={1} style={styles.label}>
-          {t(short ? 'search.fieldHint' : 'search.placeholder')}
-        </Text>
+        <SearchHint rest={t(short ? 'search.fieldHint' : 'search.placeholder')} grow={1.4} style={{ color: C.textMuted, textAlign: rtl ? 'right' : 'left' }} />
       </Pressable>
     </Glass>
   );
