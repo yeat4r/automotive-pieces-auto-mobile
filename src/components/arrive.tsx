@@ -1,27 +1,37 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { timed } from '@/lib/motion';
-import { useLaunch } from '@/store/launch';
+import { COMING, launchClock, useLaunch } from '@/store/launch';
 
 /** What has already come in, this launch: coming back to a screen is not arriving. */
 const seen = new Set<string>();
 
 /**
  * A screen's first arrival: its pieces come up into place one after the
- * other, once, as the launch screen lifts. About a second, all told, and the
- * page is live from its first frame — nothing waits for it.
+ * other, once. About a second, all told, and the page is live from its first
+ * frame — nothing waits for it.
+ *
+ * The page the app opens on comes in with the launch screen's own clock, so
+ * that what leaves and what arrives are one movement.
  */
 export function useArrival(name: string): SharedValue<number> {
-  const over = useLaunch((s) => s.over);
-  const progress = useSharedValue(seen.has(name) ? 1 : 0);
+  const [opening] = useState(() => !useLaunch.getState().over);
+  const own = useSharedValue(seen.has(name) ? 1 : 0);
   useEffect(() => {
-    if (!over || seen.has(name)) return;
-    seen.add(name);
-    progress.set(withTiming(1, timed(1200, Easing.linear)));
-  }, [over, name, progress]);
-  return progress;
+    const come = () => {
+      if (seen.has(name)) return;
+      seen.add(name);
+      if (!opening) own.set(withTiming(1, timed(COMING, Easing.linear)));
+    };
+    if (useLaunch.getState().over) return come();
+    // Heard rather than read: the moment the launch screen goes is no moment to draw the page again.
+    return useLaunch.subscribe((s) => {
+      if (s.over) come();
+    });
+  }, [name, opening, own]);
+  return opening ? launchClock : own;
 }
 
 /**

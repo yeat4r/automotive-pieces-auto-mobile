@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { catalogueApi, productsApi, type Family } from '@/api/catalogue';
 import { Arrive, useArrival } from '@/components/arrive';
 import { Clock } from '@/components/clock';
+import { HeadLogo } from '@/components/head-logo';
 import { BrandStrip } from '@/components/ui/brand-strip';
 import { CareDueStrip } from '@/components/ui/care-due';
 import { AdviceCard } from '@/components/ui/advice-card';
@@ -34,8 +35,10 @@ import { useResource } from '@/hooks/use-resource';
 import { useTabBarSpace } from '@/hooks/use-tab-bar-space';
 import { NavCar } from '@/illustrations/vehicle';
 import { useI18n } from '@/i18n/provider';
+import { sprung } from '@/lib/motion';
 import { useTextScale } from '@/lib/text-size';
 import { useGarage } from '@/store/garage';
+import { COMING, launchClock } from '@/store/launch';
 import { useOnboarding } from '@/store/onboarding';
 import { unreadAnswers, useQuestions } from '@/store/questions';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
@@ -44,14 +47,16 @@ import { useSvgId } from '@/hooks/use-svg-id';
 import { JobRail } from '@/components/ui/job-rail';
 import { Rail } from '@/components/ui/rail';
 
-const LOGO = require('@/assets/images/logo-lockup.png');
-
 /** The owner's photograph of the car on the evening road, and where the car is in it. */
 const HOME_ROAD = require('@/assets/images/home-road.webp');
 /** The same after dark, on black, its headlights on (scripts/make-night-photos.py). */
 const HOME_NIGHT = require('@/assets/images/home-road-night.webp');
 const HOME_LIGHTS = require('@/assets/images/home-road-lights.webp');
 const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
+
+/** As the launch screen opens onto it: the road settles back, and the white sheet comes up from under the screen. */
+const SETTLE = { duration: 1000, dampingRatio: 1 };
+const RISE = { duration: 620, dampingRatio: 0.86 };
 
 /**
  * Accueil — the reference's home, top to bottom, on the shop's data.
@@ -70,9 +75,10 @@ const ROAD = { w: 1672, h: 941, carX: 0.574, carY: 0.425 };
  *
  * It moves, and at rest it is the mock-up again. The photograph goes slower
  * than the page over it, so the road has depth; once the search has scrolled
- * away it comes back in a bar under the clock, with the bell; and the first
- * time the app opens, the pieces of the navy part come up one by one as the
- * launch screen lifts.
+ * away it comes back in a bar under the clock, with the bell. And when the
+ * app opens, the launch screen becomes this page: its name lands on the logo,
+ * the road settles back, the pieces of the navy part come up one by one and
+ * the white sheet rises from under the screen, by one clock (store/launch).
  */
 export default function HomeScreen() {
   const { C, dark } = useTheme();
@@ -82,7 +88,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { t, rtl } = useI18n();
   const active = useGarage((s) => s.active);
   const vehicleLine = useVehicleLine();
@@ -123,9 +129,15 @@ export default function HomeScreen() {
   const far = useAnimatedStyle(() => ({
     transform: [
       { translateY: y.get() > 0 ? y.get() * 0.34 : y.get() * 0.5 },
-      { scale: interpolate(y.get(), [-300, 0], [1.35, 1], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) },
+      {
+        scale:
+          interpolate(y.get(), [-300, 0], [1.35, 1], { extrapolateLeft: Extrapolation.EXTEND, extrapolateRight: Extrapolation.CLAMP }) *
+          (1.16 - 0.16 * sprung(launchClock.get() * COMING - 20, SETTLE)),
+      },
     ],
   }));
+  const under = Math.max(0, height - heroH + Spacing.six);
+  const rise = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - sprung(launchClock.get() * COMING - 230, RISE)) * under }] }));
 
   // Every family, most parts first — a rail to browse, not four fixed tiles.
   const rail = useMemo<Family[]>(
@@ -174,7 +186,7 @@ export default function HomeScreen() {
 
           <View style={[styles.column, { paddingTop: insets.top + Spacing.two }]}>
             <View style={[styles.topRow, row]}>
-              <Image source={LOGO} style={styles.logo} contentFit="contain" accessibilityLabel={t('app.name')} />
+              <HeadLogo width={168} height={30} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('home.bell')}
@@ -189,7 +201,7 @@ export default function HomeScreen() {
             </View>
 
             {/* The car every result is judged against, and the way to change it. */}
-            <Arrive by={arrival} order={1} fade={!LIQUID_GLASS}>
+            <Arrive by={arrival} order={1.8} fade={!LIQUID_GLASS}>
               <Glass tone="bright" style={styles.card}>
                 <Pressable
                   accessibilityRole="button"
@@ -225,19 +237,19 @@ export default function HomeScreen() {
 
             {/* The words, on the road under the car. */}
             <View style={{ height: narrow ? 64 : 92 }} />
-            <Arrive by={arrival} order={2}>
+            <Arrive by={arrival} order={2.5}>
               <Text style={[styles.title, narrow && styles.titleNarrow, { fontFamily: familyFor('hero', rtl), textAlign: rtl ? 'right' : 'left' }]}>
                 {`${t('home.title1')}\n${t('home.title2')}`}
               </Text>
             </Arrive>
-            <Arrive by={arrival} order={3}>
+            <Arrive by={arrival} order={3.1}>
               <Text style={[styles.tagline, { fontFamily: familyFor('body', rtl), textAlign: rtl ? 'right' : 'left', alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
                 {t('home.tagline')}
               </Text>
             </Arrive>
 
             {/* The search, white, its gold arrow at the end. */}
-            <Arrive by={arrival} order={4} fade={!LIQUID_GLASS}>
+            <Arrive by={arrival} order={3.7} fade={!LIQUID_GLASS}>
               <Glass tone="bright" style={styles.search}>
                 <Pressable
                   accessibilityRole="search"
@@ -258,7 +270,7 @@ export default function HomeScreen() {
         </View>
 
         {/* The white sheet, pulled up over the road. */}
-        <View style={[styles.sheet, { paddingBottom: tabBarSpace }]}>
+        <Animated.View style={[styles.sheet, { paddingBottom: tabBarSpace }, rise]}>
           {/* The order on its way, first while there is one. */}
           <LiveOrderCard />
 
@@ -281,21 +293,23 @@ export default function HomeScreen() {
                     <Skeleton style={styles.catSkeleton} />
                   </View>
                 ))
-              : rail.map((f) => (
-                  <ZoomLink key={f.id} href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
-                    <PressScale
-                      accessibilityRole="button"
-                      accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
-                      onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
-                      style={[styles.cat, { width: cat }]}
-                      scaleTo={0.94}
-                    >
-                      <ZoomFrom style={styles.catDisc}>
-                        <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
-                      </ZoomFrom>
-                      <FamilyName name={f.name} room={cat} style={styles.catName} />
-                    </PressScale>
-                  </ZoomLink>
+              : rail.map((f, i) => (
+                  <Arrive key={f.id} by={launchClock} order={3 + Math.min(i, 5) * 0.5} rise={44}>
+                    <ZoomLink href={{ pathname: '/famille/[family]', params: { family: f.slug, familyName: f.name } }}>
+                      <PressScale
+                        accessibilityRole="button"
+                        accessibilityLabel={`${f.name}, ${t('catalog.partCount', { n: f.productCount })}`}
+                        onPressIn={() => productsApi.prefetchFamily(f.slug, active?.engineId)}
+                        style={[styles.cat, { width: cat }]}
+                        scaleTo={0.94}
+                      >
+                        <ZoomFrom style={styles.catDisc}>
+                          <PartImage slug={f.slug} imageUrl={f.imageUrl} size={f.imageUrl ? 72 : 50} label={f.name} fit="cover" />
+                        </ZoomFrom>
+                        <FamilyName name={f.name} room={cat} style={styles.catName} />
+                      </PressScale>
+                    </ZoomLink>
+                  </Arrive>
                 ))}
           </Rail>
           {/* The way in for whoever knows the work and not the parts. */}
@@ -319,7 +333,7 @@ export default function HomeScreen() {
           <View style={[styles.column, styles.adviceWrap]}>
             <AdviceCard />
           </View>
-        </View>
+        </Animated.View>
       </Animated.ScrollView>
       {gauge}
 
@@ -354,7 +368,6 @@ const useStyles = themed(({ C, Elevation }) => ({
     paddingHorizontal: Spacing.three,
   },
   topRow: { alignItems: 'center', justifyContent: 'space-between', minHeight: Tap.min },
-  logo: { width: 168, height: 30 },
   bell: { width: Tap.min, height: Tap.min, borderRadius: Tap.min / 2, alignItems: 'center', justifyContent: 'center' },
   bellPressed: { backgroundColor: 'rgba(255,255,255,0.14)' },
   bellDot: { position: 'absolute', top: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: Brand.gold500, borderWidth: 1.5, borderColor: C.deep },

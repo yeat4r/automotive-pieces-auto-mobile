@@ -1,3 +1,4 @@
+/* global expect */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ExpoRoot } from 'expo-router';
@@ -12,7 +13,10 @@ const app = getMockContext('./src/app');
 /** Let the shop answer and the screen settle. The clock is the real one; a recorded shop answers at once. */
 export const settle = (ms = process.env.RECORD === '1' ? 900 : 450) => act(async () => void (await new Promise((done) => setTimeout(done, ms))));
 
-/** The app opened at a page, on a phone that knows this much. */
+/** The launch screen's whole time on a slow day, and a little over. */
+const LAUNCH = 6000;
+
+/** The app opened at a page, on a phone that knows this much, once the launch screen has gone. */
 export async function open(page, { welcomed = true, signedIn = true, car = true, locale = null } = {}) {
   complaints.length = 0;
   keychain.clear();
@@ -22,6 +26,8 @@ export async function open(page, { welcomed = true, signedIn = true, car = true,
   if (car) await AsyncStorage.setItem('apa-vehicle', JSON.stringify({ state: { vehicles: [who.car], active: who.car }, version: 0 }));
   if (signedIn) keychain.set('apa-account.session', 'customer').set('apa-staff.session', 'staff');
   await render(<ExpoRoot context={app} location={page} />);
+  for (const since = Date.now(); screen.queryByTestId('preloader') && Date.now() - since < LAUNCH; ) await settle(100);
+  expect(screen.queryByTestId('preloader')).toBeNull();
   await settle();
 }
 

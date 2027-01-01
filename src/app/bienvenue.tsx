@@ -1,12 +1,13 @@
 import { Feather } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Arrive, useArrival } from '@/components/arrive';
 import { Clock } from '@/components/clock';
+import { HeadLogo } from '@/components/head-logo';
 import { RoadPhoto } from '@/components/road-photo';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -19,8 +20,6 @@ import { track } from '@/services/analytics';
 import { useAccount } from '@/store/account';
 import { Ease, Spring, timed } from '@/lib/motion';
 import { useOnboarding } from '@/store/onboarding';
-
-const LOGO = require('../../assets/images/logo-lockup.png');
 
 /** The hour of each step: the end of the day, dusk, night with the headlights on. */
 const HOURS = [0, 0.55, 1];
@@ -77,6 +76,8 @@ export default function WelcomeScreen() {
   }, [step, hour]);
   // The road takes what the words leave, the same at every step so it never jumps.
   const [room, setRoom] = useState(Math.round(height * 0.4));
+  // The first step comes up piece by piece behind the launch screen; the next ones come in from the side.
+  const arrival = useArrival('welcome');
 
   if (alreadyDone) return <Redirect href="/" />;
 
@@ -98,7 +99,7 @@ export default function WelcomeScreen() {
         <View style={styles.shade} pointerEvents="none" />
         <View style={styles.floor} pointerEvents="none" />
         <View style={[styles.column, styles.top, { flexDirection: rtl ? 'row-reverse' : 'row', top: insets.top + Spacing.two }]}>
-          <Image source={LOGO} style={styles.logo} contentFit="contain" accessibilityLabel={t('app.name')} />
+          <HeadLogo width={176} height={32} />
           <Pressable accessibilityRole="button" onPress={() => done('home', `skip-${step + 1}`)} style={styles.skip} hitSlop={8}>
             <Text style={[styles.skipText, { fontFamily: familyFor('bodySemi', rtl) }]}>{t('welcome.skip')}</Text>
           </Pressable>
@@ -113,33 +114,37 @@ export default function WelcomeScreen() {
                 {/* The language before anything else is read. The phone's
                     language picked one already (French, or Arabic); this is
                     the one-tap correction, not a question. */}
-                <View style={[styles.langs, small && styles.langsSmall, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
-                  {locales.map((l) => (
-                    <Pressable
-                      key={l}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: l === locale }}
-                      onPress={() => setLocale(l)}
-                      style={[styles.lang, small && styles.langSmall, l === locale && styles.langOn]}
-                    >
-                      <Text style={[styles.langText, l === locale && styles.langTextOn, { fontFamily: familyFor('bodySemi', l === 'ar') }]}>
-                        {localeMeta[l].label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-                <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
-                  {t('look.slogan1')} {t('look.slogan2')}
-                  <Text style={[styles.title, small && styles.titleSmall, styles.accent, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('look.slogan2Accent')}</Text>
-                </Text>
+                <Arrive by={arrival} order={1}>
+                  <View style={[styles.langs, small && styles.langsSmall, { flexDirection: rtl ? 'row-reverse' : 'row' }]} accessibilityRole="radiogroup">
+                    {locales.map((l) => (
+                      <Pressable
+                        key={l}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: l === locale }}
+                        onPress={() => setLocale(l)}
+                        style={[styles.lang, small && styles.langSmall, l === locale && styles.langOn]}
+                      >
+                        <Text style={[styles.langText, l === locale && styles.langTextOn, { fontFamily: familyFor('bodySemi', l === 'ar') }]}>
+                          {localeMeta[l].label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </Arrive>
+                <Arrive by={arrival} order={1.7}>
+                  <Text style={[styles.title, small && styles.titleSmall, align, { fontFamily: familyFor('headingStrong', rtl) }]} accessibilityRole="header">
+                    {t('look.slogan1')} {t('look.slogan2')}
+                    <Text style={[styles.title, small && styles.titleSmall, styles.accent, { fontFamily: familyFor('headingStrong', rtl) }]}>{t('look.slogan2Accent')}</Text>
+                  </Text>
+                </Arrive>
                 <View style={[styles.lines, small && styles.linesSmall]}>
-                  {lines.map((l) => (
-                    <View key={l.icon} style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
+                  {lines.map((l, i) => (
+                    <Arrive key={l.icon} by={arrival} order={2.4 + i * 0.6} style={[styles.line, { flexDirection: rtl ? 'row-reverse' : 'row' }]}>
                       <View style={styles.lineIcon}>
                         {l.icon === 'car' ? <NavCar size={16} color="#000000" /> : l.icon === 'cash' ? <AccountIcon name="cash" size={16} color="#000000" weight={2} /> : <Feather name={l.icon} size={16} color="#000000" />}
                       </View>
                       <Text style={[styles.lineText, align, { fontFamily: familyFor('body', rtl) }]}>{l.text}</Text>
-                    </View>
+                    </Arrive>
                   ))}
                 </View>
               </>
@@ -161,7 +166,7 @@ export default function WelcomeScreen() {
           </Animated.View>
         </ScrollView>
 
-        <View style={[styles.column, styles.actions]}>
+        <Arrive by={arrival} order={5} style={[styles.column, styles.actions]}>
           <View
             style={[styles.dots, { flexDirection: rtl ? 'row-reverse' : 'row' }]}
             accessible
@@ -199,7 +204,7 @@ export default function WelcomeScreen() {
               </Pressable>
             </>
           )}
-      </View>
+        </Arrive>
       </View>
     </View>
   );
@@ -228,7 +233,6 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 132, backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.34) 54%, rgba(0,0,0,0) 100%)' },
   floor: { position: 'absolute', bottom: -OVERLAP, left: 0, right: 0, height: 190, backgroundImage: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 48%, rgba(0,0,0,0.92) 82%, #000000 100%)' },
   top: { position: 'absolute', alignItems: 'center', justifyContent: 'space-between' },
-  logo: { width: 176, height: 32 },
   skip: { minHeight: Tap.min, minWidth: Tap.min, justifyContent: 'center', alignItems: 'center' },
   skipText: { fontSize: 15, color: '#ebebf0' },
   panel: { flexShrink: 1 },

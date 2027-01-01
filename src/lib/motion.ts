@@ -1,5 +1,7 @@
 import { Easing, ReduceMotion, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 
+export { between, landing, rubber, sprung } from './curves';
+
 /**
  * How things move, in one place.
  *
@@ -39,22 +41,3 @@ export const Ease = {
 
 /** A curve with the phone's own wish about motion already in it. */
 export const timed = (duration: number, easing: WithTimingConfig['easing'] = Ease.settle): WithTimingConfig => ({ duration, easing, reduceMotion: ReduceMotion.System });
-
-/**
- * Where something let go at this speed would come to rest by itself. What it
- * does next is decided on that and not on where the finger left it: a short
- * quick flick is as clear as a long slow drag.
- */
-export const landing = (at: number, velocity: number) => {
-  'worklet';
-  return at + velocity * 0.2;
-};
-
-/**
- * How far something goes when it is pulled past its end: less and less, and
- * never further than `most`. The system's own scroll views use this curve.
- */
-export const rubber = (pulled: number, most: number) => {
-  'worklet';
-  return (1 - 1 / ((pulled * 0.55) / most + 1)) * most;
-};

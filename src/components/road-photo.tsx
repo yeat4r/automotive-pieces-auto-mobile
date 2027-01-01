@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { Ease } from '@/lib/motion';
+import { useLaunch } from '@/store/launch';
 
 const DAY = require('@/assets/images/garage-road.webp');
 const NIGHT = require('@/assets/images/garage-road-night.webp');
@@ -46,7 +47,12 @@ export function RoadPhoto({ width, height, hour, lit, mirrored = false }: { widt
   const breath = useSharedValue(0);
   useEffect(() => {
     if (still) return arrive.set(1);
-    arrive.set(withTiming(1, { duration: 1900, easing: Ease.settle }));
+    const settle = () => arrive.set(withTiming(1, { duration: 1900, easing: Ease.settle }));
+    if (useLaunch.getState().over) return settle();
+    // Under the launch screen nobody would see it: it comes to rest as the dark opens onto it.
+    return useLaunch.subscribe((s) => {
+      if (s.over) settle();
+    });
   }, [still, arrive]);
   useEffect(() => {
     if (still || !focused) return;
